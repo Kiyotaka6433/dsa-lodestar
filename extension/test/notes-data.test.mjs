@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
+import { ROOT } from './tools/mock-vscode.mjs';
+import { checkNotes } from './tools/check-notes.mjs';
+const core = createRequire(import.meta.url)(path.join(ROOT, 'media', 'visualizer.js')), window = {};
+vm.runInNewContext(readFileSync(path.join(ROOT, 'media', 'visualizer-notes-data.js'), 'utf8'), { window });
+const notes = JSON.parse(JSON.stringify(window.DSA_NOTES));
+test('every lesson has a note and every note a lesson', () => assert.deepEqual(core.algorithms.map((a) => a.id).filter((id) => !notes[id]).concat(Object.keys(notes).filter((id) => !core.byId.has(id))), []));
+test('every note is complete and its worked input runs', () => assert.deepEqual(checkNotes(notes, core), []));
+test('every lesson except the six basic sorts starts with a beginner explanation, and the built file is up to date', () => {
+  const sorts = ['bubble', 'insertion', 'selection', 'merge', 'quick', 'heapsort'];
+  assert.deepEqual(Object.keys(notes).filter((id) => !notes[id].start).sort(), sorts.sort());
+  const dir = path.join(ROOT, '..', 'content', 'notes');
+  if (!existsSync(dir)) return;
+  const sources = Object.assign({}, ...readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(path.join(dir, f), 'utf8'))));
+  assert.deepEqual(Object.keys(sources).filter((id) => !isDeepStrictEqual(sources[id], notes[id])), [], 'run build-notes.mjs --write');
+});

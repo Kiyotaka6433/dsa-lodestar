@@ -1,0 +1,66 @@
+/* Problem page. Colours come from palette.css. Contrast is measured against the dimmed picture: keep --ash and --nerv text on solid boxes. */
+:root { --ui: 'Bahnschrift', 'Arial Narrow', sans-serif; --hazard: repeating-linear-gradient(-45deg, var(--gash) 0 11px, var(--void) 11px 22px); }
+html { background: var(--void); }
+body { margin: 0; background: transparent; color: var(--white); font: 14px/1.65 var(--vscode-font-family); padding: 0 22px 40px; max-width: 860px; }
+
+/* SEELE monolith, pinned to the right. The file is untouched: the dimming is the layer on top. */
+.bg { position: fixed; z-index: -1; top: 0; right: 0; height: 100vh; aspect-ratio: 16 / 9; pointer-events: none; }
+.bg img { display: block; width: 100%; height: 100%; max-width: none; padding: 0; border-radius: 0; background: none; }
+.bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--void), transparent 30%), linear-gradient(rgb(3 3 5 / .86) 0 11%, rgb(3 3 5 / .3) 24% 66%, rgb(3 3 5 / .93) 88%); }
+
+header { margin: 0 0 16px; }
+header::before { content: ""; display: block; height: 12px; margin: 0 -22px 18px; background: var(--hazard); border-bottom: 2px solid var(--gash); }
+.tag, nav span, .hints h2, main strong.example, main p:has(+ ul) > strong:only-child { display: inline-block; background: var(--blood); color: var(--white); font: 700 12px/1 var(--ui); font-stretch: condensed; letter-spacing: .16em; text-transform: uppercase; padding: 5px 18px 5px 10px; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+.tag { margin: 0 0 10px; } .tag::before { content: "極秘 " / ""; }
+h1 { font: 700 38px/1 var(--ui); font-stretch: condensed; letter-spacing: -.01em; margin: 0 0 12px; text-shadow: 0 0 22px rgb(219 74 80 / .55); }
+h2 { font-size: 15px; color: var(--bone); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.diff, .topic { font: 600 12px/1.6 var(--ui); padding: 1px 10px; border: 1px solid var(--seam); background: var(--void); color: var(--bone); }
+.diff { font-weight: 700; letter-spacing: .1em; text-transform: uppercase; border-color: currentColor; }
+.easy { color: var(--berserk); } .medium { color: var(--lcl); } .hard { color: var(--nerv); }
+nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+nav span { margin-right: 4px; }
+
+button { color: var(--bone); padding: 7px 15px; font: 600 14px/1.3 var(--ui); letter-spacing: .03em; cursor: pointer; }
+button:hover, button.primary { color: var(--white); } button.primary { font-weight: 700; }
+/* The outline is two stacked cut shapes: a normal border would be sliced off at the corners. */
+button { --c: 8px; --edge: var(--seam); --fill: var(--cage); position: relative; isolation: isolate; border: 0; border-radius: 0; background: var(--edge); clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); }
+button::before { content: ""; position: absolute; inset: 1px; z-index: -1; background: var(--fill); clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); transition: background .15s; }
+button:hover { --edge: var(--nerv); --fill: var(--scab); }
+button:focus-visible { --edge: var(--white); outline: none; } button:focus-visible::before { inset: 2px; }
+button.primary { --edge: var(--nerv); --fill: linear-gradient(100deg, var(--blood), #8A1C26); } button.primary:hover { --fill: #8A2029; }
+
+main { border-top: 1px solid var(--blood); margin-top: 18px; padding-top: 6px; }
+pre { background: rgb(8 7 11 / .9); border-left: 3px solid var(--gash); padding: 10px 14px; overflow-x: auto; white-space: pre-wrap; font: 13px/1.6 var(--vscode-editor-font-family); }
+code { font-family: var(--vscode-editor-font-family); font-size: 13px; background: var(--armor); color: var(--lcl); padding: 1px 5px; }
+pre code { background: none; padding: 0; }
+img { max-width: 100%; height: auto; background: #fff; padding: 6px; border-radius: 2px; }
+a { color: #9DB9D6; }
+.example-block { background: rgb(8 7 11 / .9); border-left: 3px solid var(--gash); padding: 4px 14px; margin: 10px 0; }
+.example-io { font-family: var(--vscode-editor-font-family); color: var(--atfield); }
+
+/* Verdict. Pattern green is a pass, anything else sounds the alarm. */
+#results { --tone: var(--nerv); position: relative; background: var(--cage); border: 1px solid var(--tone); border-left-width: 6px; margin: 14px 0; padding: 0 0 8px; }
+#results.ok { --tone: var(--berserk); }
+#results h2 { position: relative; overflow: hidden; margin: 0 0 6px; padding: 16px 16px 14px; color: var(--white); font: 700 25px/1.05 var(--ui); font-stretch: condensed; letter-spacing: .02em; text-transform: uppercase; }
+#results.ok h2 { color: #ACD465; background: linear-gradient(90deg, #16220A, var(--cage)); border-bottom: 1px solid var(--berserk); text-shadow: 0 0 18px rgb(147 191 69 / .6); }
+#results.bad h2 { padding-top: 28px; background: linear-gradient(90deg, #4A0F16, var(--scab)); text-shadow: 0 0 16px rgb(219 74 80 / .8); }
+#results.bad h2::before { content: ""; position: absolute; inset: 0 0 auto; height: 12px; background: var(--hazard); }
+#results h2::after { position: absolute; right: 16px; bottom: 8px; font: 700 30px/1 'Yu Mincho', 'MS Mincho', serif; color: var(--tone); opacity: .38; }
+#results.ok h2::after { content: "正常" / ""; } #results.bad h2::after { content: "警報" / ""; }
+.case { border-top: 1px solid var(--seam); padding: 6px 0; margin: 0 14px; } .case:nth-of-type(1) { border-top: 0; }
+.case b { display: inline-block; min-width: 84px; font: 700 14px var(--ui); letter-spacing: .06em; }
+.pass b, .order b { color: var(--berserk); } .shown b { color: var(--unit00); } .fail b, .error b, .crash b, .timeout b { color: var(--nerv); }
+.case .ms { color: var(--ash); font-size: 12px; margin-left: 8px; }
+.case pre { margin: 6px 0; padding: 6px 10px; font-size: 12px; border-left-color: var(--tone); }
+#results > pre { margin: 0 14px 6px; }
+.hints { margin-top: 24px; } .hints details { background: rgb(8 7 11 / .9); border-left: 3px solid var(--blood); padding: 5px 12px; margin: 6px 0; } .hints summary { cursor: pointer; color: var(--bone); }
+summary:focus-visible, a:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  #results h2 { animation: verdict .32s cubic-bezier(.2, .8, .2, 1); }
+  #results.bad h2::before { animation: alarm .5s steps(1) 4; }
+}
+@keyframes verdict { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes alarm { 50% { opacity: .15; } }
+/* Lessons that teach this problem's pattern. */
+.learn button { padding: 5px 12px; font-size: 13px; }

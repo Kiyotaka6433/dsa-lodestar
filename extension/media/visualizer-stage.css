@@ -1,0 +1,202 @@
+/* Diagrams on the stage: arrays, tables, trees, graphs, geometry. Loaded after visualizer.css. */
+/* Every state has its own outline as well as its own colour:
+   cmp corner brackets, mov side rails, ok solid base and badge, win rail that spans a range,
+   cur dotted ring, piv cut corners, bad hatching, dim dashes. */
+.stage { --ease: .2s cubic-bezier(.3, .7, .2, 1); --line: color-mix(in srgb, var(--seam) 85%, var(--ash)); }
+.stage .panel { position: relative; }
+.stage .p-label { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; letter-spacing: .05em; }
+.stage .p-label::before { content: ""; width: 3px; height: 12px; background: var(--gash); transform: skewX(-18deg); }
+@keyframes stage-in { from { opacity: 0; } }
+
+/* Arrays */
+.p-cells { gap: 6px 4px; }
+.cell { min-width: 40px; position: relative; }
+.cell .box { --face: var(--cage); position: relative; min-width: 40px; min-height: 38px; font-size: 15px; font-variant-numeric: tabular-nums;
+  border-color: var(--line); background: linear-gradient(color-mix(in srgb, var(--face) 80%, var(--armor)), var(--face));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ash) 14%, transparent), 0 3px 8px var(--void); transition: border-color var(--ease), color var(--ease); }
+.cell[class*="c-"] .box { --face: color-mix(in srgb, var(--k) 20%, var(--plug)); border-color: color-mix(in srgb, var(--k) 78%, var(--plug)); }
+.cell:not([class*="c-"]) .box { background: linear-gradient(color-mix(in srgb, var(--cage) 60%, var(--armor)), var(--cage)); }
+.cell.c-cmp .box { border-color: transparent; }
+.cell.c-cmp .box::after { content: ""; position: absolute; inset: -2px; pointer-events: none;
+  background: linear-gradient(var(--k), var(--k)) 0 0 / 11px 2px, linear-gradient(var(--k), var(--k)) 0 0 / 2px 11px, linear-gradient(var(--k), var(--k)) 100% 0 / 11px 2px, linear-gradient(var(--k), var(--k)) 100% 0 / 2px 11px,
+    linear-gradient(var(--k), var(--k)) 0 100% / 11px 2px, linear-gradient(var(--k), var(--k)) 0 100% / 2px 11px, linear-gradient(var(--k), var(--k)) 100% 100% / 11px 2px, linear-gradient(var(--k), var(--k)) 100% 100% / 2px 11px; background-repeat: no-repeat; }
+.cell.c-mov .box { border-width: 1px 3px; }
+.cell.c-ok .box { border-bottom-width: 3px; }
+.cell.c-cur .box { border-style: dotted; border-width: 2px; }
+.cell.c-piv .box { border-width: 1px; clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); background: linear-gradient(135deg, var(--k) 8px, transparent 8.5px), linear-gradient(-45deg, var(--k) 8px, transparent 8.5px), var(--face); }
+.cell.c-bad .box { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--k) 26%, var(--plug)) 0 4px, var(--plug) 4px 8px); }
+.cell.c-dim { --k: var(--seam); }
+.cell.c-dim .box { background: none; border-color: var(--seam); color: var(--ash); box-shadow: none; }
+.cell.c-win .box { border-top-width: 3px; }
+.p-cells .cell.c-win + .cell.c-win .box::before { content: ""; position: absolute; left: -6px; top: -3px; width: 6px; height: 3px; background: color-mix(in srgb, var(--k) 78%, var(--plug)); }
+.stage .idx { width: 100%; margin-top: 3px; text-align: center; border-top: 1px solid var(--armor); font-size: 11px; line-height: 17px; }
+.cell[class*="c-"]:not(.c-dim) .idx, .bar-col[class*="c-"]:not(.c-dim) .idx { color: var(--bone); border-top-color: var(--k); }
+
+/* The value that stood here one step ago */
+.was { position: absolute; left: 4px; top: 3px; z-index: 1; font: 10px/12px var(--mono); color: var(--lcl); opacity: .85; pointer-events: none; text-decoration-thickness: 1px; }
+.p-table td:has(.was) { position: relative; }
+
+/* Arrows and brackets over cells: where a value came from, and which stretch is in use */
+.stage { position: relative; }
+.stage .panel { --room: 0px; }
+.p-cells, .p-bars, .p-list { padding-top: var(--room); row-gap: calc(var(--room) + 6px); }
+.trails { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 2; }
+.trails .tr-arc, .trails .tr-span, .trails .tr-label { --k: var(--unit08); }
+.trails .c-cmp { --k: var(--magi); } .trails .c-ok { --k: var(--berserk); } .trails .c-win { --k: var(--unit00); } .trails .c-cur { --k: var(--atfield); }
+.trails .c-piv { --k: var(--unit01); } .trails .c-bad { --k: var(--nerv); } .trails .c-path { --k: var(--caution); } .trails .c-dim { --k: var(--ash); }
+.trails path { fill: none; }
+.trails .under { stroke: var(--plug); stroke-width: 5; opacity: .75; }
+.trails .line { stroke: var(--k); stroke-width: 2; }
+.trails .tip { fill: var(--k); }
+.trails .tr-span { stroke: var(--k); stroke-width: 2; }
+.trails rect { fill: var(--plug); stroke: color-mix(in srgb, var(--k) 45%, var(--plug)); }
+.trails text { fill: color-mix(in srgb, var(--k) 70%, var(--white)); font: 11px var(--mono); text-anchor: middle; dominant-baseline: central; }
+
+/* Pointers */
+.stage .ptrs { height: calc(var(--ptr-lines) * 18px + 6px); gap: 1px; }
+.ptr { position: relative; padding: 0 5px; line-height: 17px; font-size: 12px; color: var(--lcl); background: var(--plug); }
+.ptr:first-child { margin-top: 5px; }
+.ptr:first-child::before { content: ""; position: absolute; left: 50%; top: -5px; width: 9px; height: 5px; margin-left: -4.5px; background: var(--lcl); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+
+/* One size for the whole run, set by fitStage() */
+.stage.fit { padding-top: calc(10px + var(--top, 0px)); }
+.stage.fit .panel { padding-left: var(--in, 0px); }
+.stage.fit .panel:has(> .net-wrap) { padding-left: 0; }
+.stage.fit .panel > :is(.p-cells, .p-list, .p-grid, .table-wrap) { zoom: var(--z); }
+.stage.fit .p-net { max-height: var(--net-max) !important; max-width: 100% !important; min-width: 0 !important; }
+.stage.split { display: grid; grid-template-columns: var(--left) minmax(0, 1fr); grid-template-rows: repeat(var(--n), auto) 1fr; column-gap: 26px; }
+.stage.split { row-gap: 6px; }
+.stage.split .panel { grid-column: 2; min-width: 0; padding-top: 4px; }
+.stage.split .panel:not(.main) .p-label { margin-bottom: 4px; }
+.stage.split .panel.main { grid-column: 1; grid-row: 1 / span calc(var(--n) + 1); border-top: 0; padding-top: 0; position: sticky; top: 0; align-self: start; }
+.stage.split .panel:not(.main) { border-left: 1px solid var(--armor); margin-left: -13px; padding-left: 12px; }
+.stage.split .panel.main > :is(.p-cells, .p-list, .p-grid, .table-wrap) { zoom: var(--zm); }
+.stage.split .panel.main .p-net { max-height: var(--main-max) !important; }
+.stage.split .panel.main + .panel { border-top: 0; padding-top: 0; }
+
+/* Bars */
+.p-bars { min-height: 150px; padding-top: calc(var(--room) + 6px); }
+.stage .bar { border-top-width: 3px; background: linear-gradient(color-mix(in srgb, var(--k) 46%, var(--plug)), color-mix(in srgb, var(--k) 14%, var(--plug))); box-shadow: inset 1px 0 0 color-mix(in srgb, var(--k) 38%, transparent), inset -1px 0 0 color-mix(in srgb, var(--k) 38%, transparent); transition: border-color var(--ease); }
+.stage .bar.neg { border-top-width: 0; border-bottom-width: 3px; background: linear-gradient(color-mix(in srgb, var(--k) 14%, var(--plug)), color-mix(in srgb, var(--k) 46%, var(--plug))); }
+.stage .c-cmp .bar { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--k) 50%, var(--plug)) 0 5px, color-mix(in srgb, var(--k) 26%, var(--plug)) 5px 10px); }
+.stage .c-mov .bar { box-shadow: inset 3px 0 0 var(--k), inset -3px 0 0 var(--k); }
+.stage .c-piv .bar { background: repeating-linear-gradient(color-mix(in srgb, var(--k) 48%, var(--plug)) 0 6px, color-mix(in srgb, var(--k) 22%, var(--plug)) 6px 8px); }
+.stage .c-dim .bar { background: none; border-style: dashed; }
+.p-bars .track { border-bottom: 1px solid var(--line); }
+.p-bars .bar-val { font-size: 13px; }
+
+/* Linked lists */
+.p-list .box { min-height: 40px; min-width: 44px; }
+.stage .link { position: relative; width: 32px; height: 40px; font-size: 0; color: var(--ash); }
+.stage .link:not(:empty)::before { content: ""; position: absolute; left: 2px; right: 2px; top: 50%; height: 2px; margin-top: -1px; background: currentColor; }
+.stage .link:not(:empty)::after { content: ""; position: absolute; right: 0; top: 50%; width: 9px; height: 10px; margin-top: -5px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.stage .link.l { color: var(--berserk); } .stage .link.x { color: var(--nerv); }
+.stage .link.l::after { right: auto; left: 0; transform: scaleX(-1); }
+.stage .link.x::before { background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 8px); }
+.stage .link.x:not(:empty)::after { right: 10px; width: 12px; height: 12px; margin-top: -6px; clip-path: polygon(15% 0, 50% 35%, 85% 0, 100% 15%, 65% 50%, 100% 85%, 85% 100%, 50% 65%, 15% 100%, 0 85%, 35% 50%, 0 15%); }
+.stage .nil { height: 40px; }
+
+/* Trees and graphs. The groups carry the position, so a node that moves glides with its edges. */
+.p-net .at, .p-net .pt { transition: transform var(--ease); animation: stage-in .2s ease-out; }
+.p-net .link-g { animation: stage-in .2s ease-out; }
+.p-net { overflow: visible; }
+.p-net circle { fill: none; stroke-width: 1; }
+.p-net .node .disc { stroke: color-mix(in srgb, var(--k) 88%, var(--plug)); stroke-width: 2; fill: var(--cage); transition: fill var(--ease), stroke var(--ease); }
+.p-net .node[class*="c-"] .disc { fill: color-mix(in srgb, var(--k) 24%, var(--plug)); stroke: var(--k); }
+.p-net .node .inner { fill: none; stroke: color-mix(in srgb, var(--k) 20%, transparent); }
+.p-net .node[class*="c-"] .inner { fill: none; stroke: color-mix(in srgb, var(--k) 34%, transparent); }
+.p-net .node .halo, .p-net .node[class*="c-"] .halo { fill: none; stroke: none; }
+.p-net .node.c-cmp .halo { stroke: var(--k); stroke-width: 2.4; stroke-dasharray: 17.67 17.67; stroke-dashoffset: 8.84; }
+.p-net .node.c-mov .halo { stroke: var(--k); stroke-width: 2; stroke-dasharray: 26 44.69; stroke-dashoffset: 13; }
+.p-net .node.c-cur .halo { stroke: var(--k); stroke-width: 2; stroke-dasharray: 2 4.43; }
+.p-net .node.c-win .halo { stroke: var(--k); stroke-width: 1.2; }
+.p-net .node.c-piv .halo { stroke: var(--k); stroke-width: 3.5; stroke-dasharray: 10 13.56; }
+.p-net .node.c-ok .disc { stroke-width: 3; }
+.p-net .node.c-bad .disc { stroke-dasharray: 5 3; }
+.p-net .badge { fill: none; stroke: none; }
+.p-net .node.c-ok .badge { fill: var(--k); stroke: var(--plug); stroke-width: 2; }
+.p-net .val { font-weight: 600; }
+.p-net .tag { fill: var(--lcl); }
+.p-net .hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+.p-net .edge { stroke-width: 1.5; stroke-linecap: butt; transition: d var(--ease), stroke var(--ease), stroke-width var(--ease); }
+.p-net .head { stroke: none; transition: d var(--ease), fill var(--ease); }
+.p-net .c-cur.edge, .p-net .c-cur.head { --k: var(--atfield); } .p-net .c-win.edge, .p-net .c-win.head { --k: var(--unit00); }
+.p-net .c-mov.edge, .p-net .c-mov.head { --k: var(--unit08); } .p-net .c-piv.edge, .p-net .c-piv.head { --k: var(--unit01); }
+.p-net .edge[class*="c-"]:not(.c-dim) { stroke-width: 2.8; }
+.p-net .edge.c-path, .p-net .edge.c-cur { stroke-dasharray: 9 3; }
+.p-net .edge.c-dim { stroke-dasharray: 2 4; }
+.p-net .plate { fill: var(--plug); stroke: var(--seam); stroke-width: 1; }
+.p-net .num { fill: var(--lcl); }
+.p-net .weight, .p-net .weight-loop { stroke: none; pointer-events: none; }
+.p-net .weight[class*=" c-"]:not(.c-dim) .num { fill: var(--white); font-weight: 700; }
+.p-net .weight.c-cmp .plate { stroke: var(--magi); } .p-net .weight.c-ok .plate { stroke: var(--berserk); }
+.p-net .weight.c-path .plate { stroke: var(--caution); } .p-net .weight.c-bad .plate { stroke: var(--nerv); }
+.p-net .weight.c-dim .num { fill: var(--ash); }
+
+.p-net .node.c-dim { --k: var(--seam); }
+.p-net .node.c-dim .disc { fill: none; stroke-dasharray: 3 4; } .p-net .node.c-dim .inner { stroke: none; } .p-net .node.c-dim :is(.val, .tag) { fill: var(--ash); }
+
+/* Geometry */
+.p-geo .grid { stroke: color-mix(in srgb, var(--seam) 48%, transparent); stroke-width: 1; }
+.p-geo .axis { stroke: color-mix(in srgb, var(--ash) 60%, var(--plug)); stroke-width: 1.2; }
+.p-geo .tick { fill: var(--ash); stroke: var(--plug); stroke-width: 3px; paint-order: stroke; }
+.p-geo .ty { text-anchor: end; }
+.p-geo .region { --k: var(--ash); fill: color-mix(in srgb, var(--k) 9%, transparent); stroke: none; }
+.p-geo .region.c-cmp { --k: var(--magi); } .p-geo .region.c-ok { --k: var(--berserk); } .p-geo .region.c-win { --k: var(--unit00); }
+.p-geo .region.c-path { --k: var(--caution); } .p-geo .region.c-mov { --k: var(--unit08); } .p-geo .region.c-cur { --k: var(--atfield); } .p-geo .region.c-bad { --k: var(--nerv); }
+.p-geo circle.edge { fill: none; stroke: var(--k); transition: stroke var(--ease); }
+.p-geo .edge { stroke-linecap: round; }
+.p-geo .pt { --k: var(--unit00); }
+.p-geo .pt.c-cmp { --k: var(--magi); } .p-geo .pt.c-ok { --k: var(--berserk); }
+.p-geo .pt .dot { fill: var(--k); stroke: var(--plug); stroke-width: 1.5; }
+.p-geo .pt .halo { fill: color-mix(in srgb, var(--k) 12%, transparent); stroke: color-mix(in srgb, var(--k) 45%, transparent); }
+.p-geo .pt.c-cmp .halo { stroke: var(--k); stroke-width: 2; stroke-dasharray: 7.07 7.07; stroke-dashoffset: 3.53; }
+.p-geo .pt.mark path { fill: color-mix(in srgb, var(--k) 45%, var(--plug)); stroke: var(--k); stroke-width: 1.6; }
+.p-geo .pt .tag { fill: var(--white); stroke: none; }
+
+/* How inspected things (visualizer-play.js) look on these drawings */
+.stage .p-net .node:is([data-pl-on], [data-pl-pin], [data-pl-moving], :focus-visible) :is(.halo, .inner) { stroke-width: 1; stroke-dasharray: none; }
+.stage .panel .link-g:is([data-pl-on], [data-pl-pin], [data-pl-near]) :is(.edge, .head) { opacity: 1; }
+.stage .panel .link-g[data-pl-on] .edge { stroke: var(--white); } .stage .panel .link-g[data-pl-on] .head { fill: var(--white); }
+.stage .panel .link-g[data-pl-pin] .edge { stroke: var(--lcl); } .stage .panel .link-g[data-pl-pin] .head { fill: var(--lcl); }
+.stage .p-geo .pt[data-pl-on] .halo { stroke: var(--white); stroke-width: 2; stroke-dasharray: none; }
+.stage .p-geo .pt[data-pl-pin] .halo { stroke: var(--lcl); stroke-width: 2; stroke-dasharray: none; }
+.stage .p-net .link-g, .stage .p-geo .pt { cursor: pointer; }
+
+/* Tables: headers stay in view while a long table scrolls inside its own box. */
+.stage .table-wrap { overflow: auto; max-height: max(300px, 52vh); width: fit-content; max-width: 100%; border: 1px solid var(--armor); scrollbar-width: thin; scrollbar-color: var(--seam) transparent; }
+.stage .p-table { border-collapse: separate; border-spacing: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.stage .p-table th { position: sticky; z-index: 1; background: var(--plug); color: var(--ash); padding: 6px 10px; font-size: 12px; transition: color var(--ease); }
+.stage .p-table thead th { top: 0; z-index: 2; border-bottom: 1px solid var(--seam); }
+.stage .p-table tbody th { left: 0; border-right: 1px solid var(--seam); }
+.stage .p-table .corner { left: 0; z-index: 3; border-right: 1px solid var(--seam); }
+.stage .p-table th.hot { color: var(--magi); font-weight: 700; }
+.stage .p-table thead th.hot { box-shadow: inset 0 -2px 0 var(--magi); } .stage .p-table tbody th.hot { box-shadow: inset -2px 0 0 var(--magi); }
+.stage .p-table td { --heat: 0%; min-width: 40px; height: 34px; padding: 0 9px; border: 0; border-right: 1px solid var(--armor); border-bottom: 1px solid var(--armor); outline: 0; background: color-mix(in srgb, var(--unit01) var(--heat), var(--cage)); transition: background-color var(--ease); }
+.stage .p-table td.c-cmp { --k: var(--magi); } .stage .p-table td.c-piv { --k: var(--unit01); } .stage .p-table td.c-bad { --k: var(--nerv); }
+.stage .p-table td[class*="c-"]:not(.c-dim) { background: color-mix(in srgb, var(--k) 24%, var(--plug)); box-shadow: inset 0 0 0 1px var(--k); font-weight: 600; }
+.stage .p-table td.c-mov, .stage .p-table td.c-cmp { box-shadow: inset 0 0 0 2px var(--k); }
+.stage .p-table td.c-ok { box-shadow: inset 0 -3px 0 var(--k), inset 0 0 0 1px var(--k); }
+.stage .p-table td.c-win { box-shadow: inset 0 2px 0 var(--k), inset 0 0 0 1px color-mix(in srgb, var(--k) 45%, transparent); }
+.stage .p-table td.c-cur { box-shadow: none; outline: 2px dotted var(--k); outline-offset: -3px; }
+
+/* Grids */
+.p-grid { gap: 3px; max-width: calc(var(--cols) * 44px); }
+.p-grid.board { gap: 0; border: 1px solid var(--seam); box-shadow: 0 0 0 4px var(--plug), 0 0 0 5px var(--armor); margin-top: 6px; margin-bottom: 6px; }
+.stage .g { box-shadow: inset 0 0 0 1px var(--armor); transition: background-color var(--ease), box-shadow var(--ease); }
+.stage .board .g { box-shadow: none; }
+.stage .g.c-seen { background: color-mix(in srgb, var(--k) 17%, var(--plug)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 26%, var(--plug)); }
+.stage .g.c-cmp { box-shadow: inset 0 0 0 2px var(--k); }
+.stage .g.c-win { box-shadow: inset 0 0 0 1px var(--k), inset 0 3px 0 var(--k); }
+.stage .g.c-ok { box-shadow: inset 0 0 0 1px var(--k), inset 0 -3px 0 var(--k); }
+.stage .g.c-path { box-shadow: inset 0 0 0 1px var(--k), inset 0 0 0 4px var(--plug), inset 0 0 0 5px color-mix(in srgb, var(--k) 60%, var(--plug)); }
+.stage .g.c-wall { background: repeating-linear-gradient(-45deg, var(--seam) 0 4px, var(--armor) 4px 8px); box-shadow: none; }
+.stage .g.c-bad { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--k) 38%, var(--plug)) 0 4px, color-mix(in srgb, var(--k) 14%, var(--plug)) 4px 8px); box-shadow: inset 0 0 0 1px var(--k); }
+.stage .g.end { box-shadow: inset 0 0 0 2px var(--lcl); }
+
+/* Jumps, first draws and very fast playback change at once. */
+.stage.still, .stage.still * { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .stage *, .stage *::before, .stage *::after { transition: none !important; animation: none !important; } }
+@media (max-width: 480px) { .cell, .cell .box { min-width: 36px; } }
+/* On phones a drawing that needs scrolling downwards still fits the width */
+@media (max-width: 600px) { .stage:not(.fit) .p-net { max-width: 100% !important; min-width: 0 !important; height: auto; } }

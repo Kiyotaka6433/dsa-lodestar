@@ -1,0 +1,3348 @@
+{
+  "bfs": {
+    "idea": "The picture of spreading water needs two guarantees in code. A ring must be finished before the next one starts, and no cell may be numbered twice. The queue gives the first, the distance table gives the second.",
+    "when": [
+      "Fewest moves, and every move costs the same",
+      "Grid, maze or state graph with small implicit neighbour lists",
+      "Nearest target from one or several sources"
+    ],
+    "derive": [
+      {
+        "text": "Call the cells at distance k ring k. Ring 0 is S alone."
+      },
+      {
+        "text": "Take a shortest path to a cell in ring k + 1 and look at the last step. The cell before it is reached after k steps. It cannot have a smaller distance, or the whole path would be shorter. So it lies in ring k.",
+        "math": "ring k + 1 = new neighbours of ring k"
+      },
+      {
+        "text": "So one ring is enough to find the next. You need the cells of the current ring and a mark on all cells that already have a number."
+      },
+      {
+        "text": "The rings do not have to be stored separately. While cells of ring k are taken from the front, their new neighbours line up behind the rest of ring k. So ring k is used up before ring k + 1 begins."
+      },
+      {
+        "text": "The table `dist` is also the mark. The value −1 means no number yet. A cell is numbered when it enters the queue, and never again.",
+        "math": "dist[new] = dist[current] + 1"
+      }
+    ],
+    "proof": "True at every step: the distances in the queue never fall from front to back and differ by at most 1. Popping distance d and appending d + 1 preserves it. Hence cells are popped in nondecreasing distance. By induction on k, each cell of L(k + 1) is first discovered from a cell of L(k), so it receives exactly k + 1.",
+    "cost": "Each open cell enters the queue once and tests 4 neighbours, so the work is at most 4 · rows · cols. `dist` has rows · cols entries and the queue never exceeds that.",
+    "breaks": [
+      {
+        "if": "moves have different costs",
+        "then": "Fewest moves stops meaning cheapest. If a direct edge costs 9 and a two-edge detour costs 1 + 1, BFS returns the direct edge."
+      },
+      {
+        "if": "a stack replaces the queue",
+        "then": "Layers mix, and `dist` becomes the length of some path, not the shortest."
+      }
+    ],
+    "traps": [
+      "Assign `dist` at push time. Assigning at pop time lets several neighbours enqueue the same cell.",
+      "Test bounds before reading `g[r][c]`. The order inside the `||` chain matters.",
+      "Each queue entry is a heap-allocated vector. `pair` or r · cols + c is much faster on large grids."
+    ],
+    "worked": {
+      "inputs": {
+        "grid": "S..\n.#.\n..E"
+      },
+      "steps": [
+        "Pop (0,0), d = 0: push (0,1) and (1,0) with 0 + 1 = 1.",
+        "Pop (0,1), d = 1: (1,1) is a wall, push (0,2) with 2.",
+        "Pop (1,0), d = 1: push (2,0) with 2.",
+        "Pop (0,2), d = 2: push (1,2) with 3. Pop (2,0): push (2,1) with 3.",
+        "Pop (1,2), d = 3: push E = (2,2) with 4.",
+        "Pop (2,1), d = 3: E already has 4, so nothing is pushed.",
+        "Pop (2,2): return 4."
+      ],
+      "result": "4 moves, equal to the Manhattan distance 2 + 2, so the wall costs nothing here."
+    },
+    "compare": {
+      "head": [
+        "",
+        "BFS",
+        "DFS",
+        "Dijkstra"
+      ],
+      "rows": [
+        [
+          "Frontier",
+          "FIFO queue",
+          "stack",
+          "min-heap"
+        ],
+        [
+          "Shortest path",
+          "yes, unit costs",
+          "no",
+          "yes, costs ≥ 0"
+        ],
+        [
+          "Work on V cells",
+          "O(V)",
+          "O(V)",
+          "O(V log V)"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Could the function return as soon as E is discovered, not popped?",
+        "a": "Yes. The first assignment is already final by the layer argument. It saves at most the remainder of the current layer and part of the next."
+      },
+      {
+        "q": "How do you get the distance to the nearest of several sources in one run?",
+        "a": "Push all sources with distance 0. This equals a super source joined to each by a zero-cost edge, and this queue property still holds at the start."
+      },
+      {
+        "q": "Why can the queue never hold distances 3, 4 and 5 together?",
+        "a": "A 5 is appended only when a 4 is popped, which requires every 3 to have left the front already."
+      }
+    ],
+    "related": [
+      "dfs",
+      "zero-one-bfs",
+      "dijkstra",
+      "graph-bfs"
+    ],
+    "start": {
+      "ask": "You stand on a square of a grid and may step up, right, down or left, but not into walls. What is the smallest number of steps to a target? In the grid S.# above ..E, with S at the top left, E is 3 steps away. The method that finds this is called breadth-first search, BFS for short.",
+      "words": [
+        {
+          "term": "Grid",
+          "means": "rows and columns of cells. Cell (1, 2) is row 1, column 2, both counted from 0"
+        },
+        {
+          "term": "Neighbour",
+          "means": "one of the up to four cells that share a side with a cell"
+        },
+        {
+          "term": "Queue",
+          "means": "a waiting line: new things join at the back, the next one is taken from the front"
+        },
+        {
+          "term": "Distance",
+          "means": "the smallest number of steps from S to a cell"
+        }
+      ],
+      "slow": "You could try every possible path and keep the shortest. The number of paths explodes: on an open grid each extra step multiplies it, and a 10 by 10 grid already has far more paths than you can list. Most of them pass through the same cells again and again, and work out the same distances anew.",
+      "trick": "Think of water that spreads from S. After one second it covers all cells one step away, after two seconds all cells two steps away. When the water first reaches a cell, no shorter way can exist, or it would have been wet earlier. So each cell gets its number once and is never touched again. A queue makes the water spread evenly: cells found first are also used first.",
+      "walk": {
+        "inputs": {
+          "grid": "S.#\n..E"
+        },
+        "steps": [
+          "S = (0, 0) gets 0 and joins the queue.",
+          "Take (0, 0). Its neighbours (0, 1) and (1, 0) are new, so both get 0 + 1 = 1.",
+          "Take (0, 1). To its right is a wall. Below it, (1, 1) is new and gets 1 + 1 = 2.",
+          "Take (1, 0). Its neighbours (0, 0) and (1, 1) already have numbers. They keep them, because those came first.",
+          "Take (1, 1). E = (1, 2) is new and gets 2 + 1 = 3.",
+          "Take (1, 2). It is E, so the shortest path has 3 steps."
+        ]
+      },
+      "use": "Use it for the fewest moves when every move costs the same: mazes, knight moves on a chessboard, changing one word into another letter by letter."
+    }
+  },
+  "dfs": {
+    "idea": "The chalk mark is the whole trick. What remains is to turn it into a short function and to see why a marked cell may be refused even while its own call is not finished yet.",
+    "when": [
+      "Reachability, region size or flood fill",
+      "Any path will do",
+      "The answer depends on when a call finishes, as in cycles, bridges and topological order"
+    ],
+    "derive": [
+      {
+        "text": "E can be reached from a cell u in two ways only: u is E, or some open neighbour of u can reach E. The function `dfs` says the same thing, so it asks its neighbours one after the other."
+      },
+      {
+        "text": "Without marks this never ends. The call for u asks v, and v asks u again."
+      },
+      {
+        "text": "A marked cell is in one of two states. If its call has finished with false, everything beyond it was tried in vain. Asking again gives the same answer."
+      },
+      {
+        "text": "If its call is still open, it is on the stack below us. It will try its remaining directions itself when we return, so nothing is lost by refusing it now."
+      },
+      {
+        "text": "In both cases refusing is safe. So one mark per cell, set on entry and never removed, is enough, and each cell is entered at most once."
+      },
+      {
+        "text": "When E is reached, the open calls are exactly the cells from S to E, because each cell was called by the one before it. That is the path."
+      }
+    ],
+    "proof": "If the search returns false while E is reachable, take a path from S to E and its first unseen cell w. Its predecessor u was seen, so the loop of u ran to completion and examined w. At that moment w was unseen, so it would have been entered. This is a contradiction. If the search returns true, the active calls form a real path.",
+    "cost": "At most rows · cols entries, each with 4 neighbour tests, gives O(rows · cols). A snake-shaped maze can make the recursion as deep as the number of open cells, so the stack has the same bound.",
+    "breaks": [
+      {
+        "if": "`seen` is cleared on return",
+        "then": "The search enumerates simple paths. On an open grid without a reachable E that is exponential."
+      },
+      {
+        "if": "the path length is used as a distance",
+        "then": "An open 3 × 3 grid can return 8 steps where 2 suffice, as in the worked trace."
+      }
+    ],
+    "traps": [
+      "`seen[nr][nc]` is tested in the caller, so S itself must be open and in bounds.",
+      "Pass `g` and `seen` by reference. Copying a grid per call costs O(rows · cols) each time.",
+      "A 1000 × 1000 grid can require about 10⁶ frames, enough to overflow a typical default stack."
+    ],
+    "worked": {
+      "inputs": {
+        "grid": "S..\n...\nE.."
+      },
+      "steps": [
+        "Direction order is up, right, down, left.",
+        "(0,0): up is outside, go right to (0,1), then right to (0,2).",
+        "(0,2): up and right are outside, go down to (1,2), then (2,2).",
+        "(2,2): up is seen, right and down are outside, so go left to (2,1).",
+        "(2,1): up is tried before left, so enter (1,1) although E is adjacent.",
+        "(1,1): up and right are seen, down is seen, go left to (1,0).",
+        "(1,0): up and right are seen, go down to (2,0) = E. Depth is 9 cells, so 9 − 1 = 8 steps."
+      ],
+      "result": "E is found by an 8-step path that covers all 9 cells. The shortest path has 2 steps."
+    },
+    "recall": [
+      {
+        "q": "At (2,1), E was directly to the left. Why was it not taken?",
+        "a": "Up precedes left in `DIRS`, and DFS finishes the whole up branch first. That branch reached E by itself."
+      },
+      {
+        "q": "Would trying down first guarantee the shortest path?",
+        "a": "No. It fixes this grid, but any fixed order can be defeated by moving E or adding walls."
+      },
+      {
+        "q": "Why does backtracking need no undo of `seen`?",
+        "a": "For reachability, a cell that failed cannot succeed later: all cells it could use are either seen by it or are still being explored by an active caller."
+      }
+    ],
+    "related": [
+      "bfs",
+      "graph-dfs",
+      "directed-cycle",
+      "components"
+    ],
+    "start": {
+      "ask": "Can you get from S to E in a maze at all, and along which way? In the maze S.. above .## above E.. the answer is yes: go down twice. Walking on as far as you can and turning back only at dead ends is called depth-first search, DFS for short.",
+      "words": [
+        {
+          "term": "Recursion",
+          "means": "a function that calls itself for a smaller or neighbouring task"
+        },
+        {
+          "term": "Call stack",
+          "means": "the list of calls that have begun but not returned. The newest one is on top"
+        },
+        {
+          "term": "Backtrack",
+          "means": "to return from a call and go on where the caller stopped"
+        }
+      ],
+      "slow": "Without any memory you would walk in circles: cell A sends you to B and B sends you back to A, forever. Forbidding only cells of the current path stops the circles, but then the same dead end is explored again from every path that touches it. On an open grid the number of such paths grows exponentially.",
+      "trick": "Do what you would do in a real maze with a piece of chalk. Mark every cell when you enter it, and never enter a marked cell. If all ways on are blocked, walk back one cell and try the next direction there. The mark can stay forever: if a cell could not lead to E, coming back by another way will not change that. The computer remembers the way back for you, because each cell is one unfinished function call.",
+      "walk": {
+        "inputs": {
+          "grid": "S..\n.##\nE.."
+        },
+        "steps": [
+          "Directions are always tried in the order up, right, down, left.",
+          "Enter (0, 0). Up is the border, so go right to (0, 1), then right again to (0, 2).",
+          "At (0, 2) up and right are the border, below is a wall, and left is marked. Dead end: go back to (0, 1).",
+          "At (0, 1) the cell below is a wall and left is marked. Go back to (0, 0).",
+          "At (0, 0) the next direction is down: enter (1, 0), then (2, 0), which is E.",
+          "Three calls are still open: (0, 0), (1, 0), (2, 0). They are the path, 2 steps long."
+        ]
+      },
+      "use": "Use it when any way will do or when you must visit everything connected: filling an area, counting islands, checking whether two places are connected. For the shortest way use BFS."
+    }
+  },
+  "dijkstra": {
+    "idea": "The trick rests on one claim: the cheapest waiting cell is final. What is left is to keep the waiting cells in order, and to deal with a cell whose cost improves while it already waits.",
+    "when": [
+      "Weighted grid or graph with costs ≥ 0",
+      "Minimum total cost, effort or time from one start",
+      "A BFS solution fails only because moves have different prices"
+    ],
+    "derive": [
+      {
+        "text": "The last step of a cheapest way to a cell v comes from some neighbour u. The way up to u must itself be a cheapest way to u.",
+        "math": "best(v) = price of v + smallest best(u) over neighbours u"
+      },
+      {
+        "text": "You cannot fill this in directly, because neighbours depend on each other in a circle. But every price is positive, so best(u) is smaller than best(v). If the values are fixed from small to large, each one only needs values that are already known."
+      },
+      {
+        "text": "So keep a provisional cost in `dist` for every cell next to the settled region. The smallest provisional cost is the next value to fix."
+      },
+      {
+        "text": "When a cell is settled, look at its neighbours. If the way through it is cheaper than what they have, write down the new cost and put them in the queue.",
+        "math": "new cost = cost of this cell + price of the neighbour"
+      },
+      {
+        "text": "The C++ queue cannot change an entry inside it. So an improvement is pushed as a second entry, and the old one stays. When it comes out later, its cost is larger than the one in `dist`, and the line `if (d > dist[r][c]) continue;` ignores it."
+      }
+    ],
+    "proof": "Let u be popped with the smallest key d, and take any other path to u. It leaves the finalised set at some first waiting cell x, whose key satisfies dist[x] ≥ d. The rest of that path costs at least 0, so its total is at least d. Therefore d is final.",
+    "cost": "There are at most 4V relaxations, so at most 4V + 1 pushes. Each heap operation costs O(log(4V)) = O(log V), for O(V log V). The distance table and heap hold O(V).",
+    "breaks": [
+      {
+        "if": "some cost is negative",
+        "then": "The proof loses its last step: the rest of the path could reduce the total after u was finalised."
+      },
+      {
+        "if": "E is accepted when first discovered in a general graph",
+        "then": "A direct edge of cost 10 is discovered before a route 1 + 1, so 10 would be returned."
+      }
+    ],
+    "traps": [
+      "`greater` is required. The default `priority_queue` is a max-heap.",
+      "`State` compares lexicographically, so the distance must be element 0.",
+      "The start costs 0, not its own cell cost. Check which convention a problem uses."
+    ],
+    "worked": {
+      "inputs": {
+        "grid": "S9E\n1#1\n111"
+      },
+      "steps": [
+        "Pop (0,0) at 0: set (0,1) = 0 + 9 = 9 and (1,0) = 0 + 1 = 1.",
+        "Pop (1,0) at 1: (1,1) is a wall, set (2,0) = 1 + 1 = 2.",
+        "Pop (2,0) at 2: set (2,1) = 3.",
+        "Pop (2,1) at 3: set (2,2) = 4.",
+        "Pop (2,2) at 4: set (1,2) = 5.",
+        "Pop (1,2) at 5: set E = (0,2) = 5 + 1 = 6.",
+        "Pop E at 6, while (0,1) still waits at 9."
+      ],
+      "result": "Cost 6 with 6 moves. The 2-move route costs 9 + 1 = 10."
+    },
+    "recall": [
+      {
+        "q": "In this grid model every edge into v has the same weight cost[v]. Can `d > dist[r][c]` ever be true?",
+        "a": "No. Pops come in nondecreasing d, so the first neighbour to reach v offers the smallest d + cost[v]. Later offers are not strictly smaller, so each cell is pushed once. The check matters when weights belong to edges."
+      },
+      {
+        "q": "Does a zero cost break the algorithm?",
+        "a": "No. The proof only uses that the remaining path costs at least 0. Ties may be finalised in any order."
+      },
+      {
+        "q": "Why not add a constant to remove negative costs?",
+        "a": "A path with m moves gains m times the constant, so longer paths are penalised more and the optimum can change."
+      }
+    ],
+    "related": [
+      "sparse-dijkstra",
+      "bfs",
+      "zero-one-bfs",
+      "bellman-ford"
+    ],
+    "start": {
+      "ask": "In this grid some cells are expensive to enter: a digit is the price, a dot costs 1. What is the cheapest way from S to E? With S5E above 111, the direct way costs 5 + 1 = 6, but the way around the bottom costs 1 + 1 + 1 + 1 = 4. The method for this is Dijkstra's algorithm.",
+      "words": [
+        {
+          "term": "Cost of a path",
+          "means": "the sum of the prices of all cells you enter. The start is free"
+        },
+        {
+          "term": "Priority queue",
+          "means": "a box that always hands you its smallest entry first, whatever the order of filling. Also called a heap"
+        },
+        {
+          "term": "Final",
+          "means": "a cost that is certain to be the smallest possible"
+        }
+      ],
+      "slow": "BFS counts steps, so here it would choose the 2-step way for 6. You could repeat passes over the grid and lower costs until nothing changes. That is correct, but a cell may be lowered many times, and each time all cells after it must be worked out again.",
+      "trick": "Always continue from the cell with the smallest cost so far. That cost can never get better. Any other way to this cell would first have to pass through another waiting cell, which already costs at least as much, and entering more cells never makes a way cheaper. So each cell is settled once, in the order of its cost. It is like water that spreads slowly through mud and quickly over smooth ground: whatever gets wet first was reached in the cheapest way.",
+      "walk": {
+        "inputs": {
+          "grid": "S5E\n111"
+        },
+        "steps": [
+          "S costs 0. Its right neighbour costs 0 + 5 = 5, the cell below costs 0 + 1 = 1.",
+          "The smallest waiting cost is 1, at (1, 0). It is final. Its right neighbour gets 1 + 1 = 2.",
+          "Next is (1, 1) with 2. The cell above it would cost 2 + 5 = 7, but it already has 5 and keeps it. (1, 2) gets 2 + 1 = 3.",
+          "Next is (1, 2) with 3. E lies above it and gets 3 + 1 = 4.",
+          "The smallest waiting cost is now 4, and it belongs to E. The other waiting cell costs 5, so no way through it can beat 4. The answer is 4."
+        ]
+      },
+      "use": "Use it for the cheapest or fastest route when moves have different costs and no cost is negative."
+    }
+  },
+  "topo-sort": {
+    "idea": "Two things are left to see. Why is there always a free node as long as the requirements make sense? And what does it mean if the process stops early?",
+    "when": [
+      "Prerequisites, build order or dependency resolution",
+      "A DP over a directed acyclic graph needs an evaluation order",
+      "Decide whether a set of precedence rules is consistent"
+    ],
+    "derive": [
+      {
+        "text": "The first node of a valid order has nothing before it, so its indegree is 0. Without such a node there is no valid order."
+      },
+      {
+        "text": "If there is no cycle, a free node exists. Start anywhere and walk backwards along the arrows. If every node had an arrow coming in, the walk would never end. There are only finitely many nodes, so it would meet a node twice, and that is a cycle."
+      },
+      {
+        "text": "Put a free node next in the order and remove it with its arrows. Removing things cannot create a cycle, so the rest again has a free node."
+      },
+      {
+        "text": "Nothing has to be removed for real. A counter per node is enough.",
+        "math": "in[v] = number of arrows into v from nodes that are not placed yet"
+      },
+      {
+        "text": "Counters only go down, so each one becomes 0 at most once. At that moment the node enters the queue."
+      },
+      {
+        "text": "If the queue runs empty before all n nodes are placed, every node left waits for another one that is left. That can only happen when there is a cycle, and then no order exists."
+      }
+    ],
+    "proof": "When v is queued, all its predecessors have been output, so every edge between output nodes points forward. If k < n at the end, each remaining node has a remaining predecessor. Following these backwards in a finite set repeats a node, which is a directed cycle. Conversely, no node of a cycle can ever reach count 0.",
+    "cost": "Building the lists and counters is O(V + E). Each node is popped once and each edge decremented once, so the total is O(V + E). Adjacency lists take O(V + E) space.",
+    "breaks": [
+      {
+        "if": "the graph has a cycle",
+        "then": "Its nodes, and everything reachable from them, never reach count 0. The function returns an empty vector."
+      },
+      {
+        "if": "duplicate edges are removed from `adj` but still counted in `in`",
+        "then": "The counter never returns to 0 and an acyclic graph is reported as cyclic."
+      }
+    ],
+    "traps": [
+      "Compare k with n. A nonempty partial order is not a success.",
+      "An empty result is ambiguous when n = 0, where the empty order is valid.",
+      "Decrement before comparing: `--in[v] == 0`. With `in[v]-- == 0` the test is off by one."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "5",
+        "edges": "[[0,1],[1,2],[2,3],[3,1],[0,4]]"
+      },
+      "steps": [
+        "Indegrees: in[0] = 0, in[1] = 2 (from 0 and 3), in[2] = 1, in[3] = 1, in[4] = 1.",
+        "Queue = [0]. Pop 0, order = [0], k = 1.",
+        "Edge 0 → 1: in[1] = 2 − 1 = 1. Edge 0 → 4: in[4] = 1 − 1 = 0, push 4.",
+        "Pop 4, order = [0, 4], k = 2. It has no outgoing edges.",
+        "The queue is empty and in = [0, 1, 1, 1, 0], so 1, 2, 3 are stuck.",
+        "2 ≠ 5, so return the empty vector."
+      ],
+      "result": "No order exists because of the cycle 1 → 2 → 3 → 1."
+    },
+    "recall": [
+      {
+        "q": "Are all nodes left over at the end on a cycle?",
+        "a": "No. Add an edge 3 → 5 to the example: node 5 is stuck too, because its predecessor is never output, but it lies on no cycle."
+      },
+      {
+        "q": "When is the topological order unique?",
+        "a": "Exactly when the queue never holds two nodes. Equivalently, consecutive nodes in the order are joined by an edge, giving a Hamiltonian path."
+      },
+      {
+        "q": "How do you get the lexicographically smallest order, and at what cost?",
+        "a": "Use a min-heap for the ready set. Any ready node is safe, so taking the smallest is optimal at each position. The cost becomes O(E + V log V)."
+      }
+    ],
+    "related": [
+      "directed-cycle",
+      "scc",
+      "condensation",
+      "graph-dfs"
+    ],
+    "start": {
+      "ask": "Some tasks must be done before others: socks before shoes, trousers before shoes. In which order can you do everything? Any list works in which every task comes after all it depends on. Finding such a list is called topological sorting, and this way of doing it is Kahn's algorithm.",
+      "words": [
+        {
+          "term": "Graph",
+          "means": "dots joined by lines. The dots are nodes, the lines are edges"
+        },
+        {
+          "term": "Directed edge a → b",
+          "means": "an edge with an arrow. Here it means: a must come before b"
+        },
+        {
+          "term": "Cycle",
+          "means": "a way along the arrows that returns to where it began, such as a → b → a"
+        },
+        {
+          "term": "Indegree",
+          "means": "the number of arrows that point into a node"
+        }
+      ],
+      "slow": "You could try all orders and test each one. With 10 tasks there are already 3 628 800 orders. Or you could look through all tasks for a free one after every step, and count its missing requirements anew each time. That repeats almost the same counting again and again.",
+      "trick": "A task that waits for nothing can be done right away, and doing it early never hurts anybody. Do it, then cross off its arrows, because those requirements are met. That may free other tasks, and you go on with them. You do not need to search for free tasks: keep a counter of missing requirements for each task, and the moment a counter falls to 0 you know the task is free.",
+      "walk": {
+        "inputs": {
+          "n": "4",
+          "edges": "[[0,1],[0,2],[1,3],[2,3]]"
+        },
+        "steps": [
+          "Arrows: 0 → 1, 0 → 2, 1 → 3, 2 → 3. The counters are 0, 1, 1, 2 for nodes 0 to 3.",
+          "Only node 0 has counter 0. Take it. Its arrows go to 1 and 2, whose counters both fall from 1 to 0. Both are free now.",
+          "Take 1. Its arrow lowers the counter of 3 from 2 to 1. Node 3 still waits for 2.",
+          "Take 2. The counter of 3 falls from 1 to 0, so 3 is free.",
+          "Take 3. All 4 nodes are placed, and the order is 0, 1, 2, 3."
+        ]
+      },
+      "use": "Use it whenever things depend on each other: courses with prerequisites, build steps, formulas in a spreadsheet. It also tells you when the requirements contradict each other."
+    }
+  },
+  "union-find": {
+    "idea": "Joining costs one pointer, so all the work is in walking up to the root. Everything below serves one aim: keep that walk short.",
+    "when": [
+      "Connectivity while edges are only added",
+      "Detect the first edge that closes an undirected cycle",
+      "Merge equivalence classes, accounts or regions"
+    ],
+    "derive": [
+      {
+        "text": "Think of a group as a tree that hangs from its root. The cost of `find` is the number of steps up to the root, the depth of the node."
+      },
+      {
+        "text": "When two trees are joined, all nodes of the lower one get one step deeper. So hang the smaller tree below the larger one."
+      },
+      {
+        "text": "A node then gets deeper only when its tree joins one at least as large. So its tree at least doubles each time. Starting from 1 node, doubling can happen at most log₂ V times before all V nodes are in it.",
+        "math": "depth ≤ log₂ V"
+      },
+      {
+        "text": "A search can also repair the path it walks. The line `x = p[x] = p[p[x]]` lets x point to its grandparent and then goes there. The path is about half as long for the next search."
+      },
+      {
+        "text": "Each join turns two groups into one, so `count` falls by 1. If both roots are equal, the edge connects nodes that already belong together, and `count` stays."
+      }
+    ],
+    "proof": "True after every edge: two nodes have the same root exactly when the processed edges connect them. A union adds one root-to-root pointer, which merges precisely the two classes. Path halving replaces a parent by an ancestor in the same tree, so roots do not change.",
+    "cost": "Union by size alone gives O(log V) per find. Together with path halving, the average cost over a series of operations is O(α(V)) by the Tarjan analysis, and α(V) ≤ 4 for any practical V. Two arrays use O(V).",
+    "breaks": [
+      {
+        "if": "edges must be deleted",
+        "then": "Compressed trees have lost which edge justified a pointer. Use rollback without compression, offline."
+      },
+      {
+        "if": "the size comparison is removed and paths are not shortened",
+        "then": "Unions (1,0), (2,1), (3,2) with the wrong direction build a chain, and finds become O(V)."
+      }
+    ],
+    "traps": [
+      "Union the roots a and b, never the endpoints. Setting p[e[1]] = e[0] tears a node out of its tree.",
+      "`size` is valid only at roots. Read size[find(x)].",
+      "Parameter `p` must be a reference, or path halving is lost."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "6",
+        "edges": "[[0,1],[2,3],[1,3],[0,2],[4,5]]"
+      },
+      "steps": [
+        "(0,1): sizes 1 and 1, p[1] = 0, size[0] = 2, count = 5.",
+        "(2,3): p[3] = 2, size[2] = 2, count = 4.",
+        "(1,3): roots 0 and 2, sizes 2 and 2, p[2] = 0, size[0] = 4, count = 3.",
+        "(0,2): both roots are 0, so this edge closes the cycle 0, 1, 3, 2.",
+        "(4,5): p[5] = 4, count = 2.",
+        "Final parents: [0, 0, 0, 2, 4, 4]. Node 3 has depth 2 = log₂ 4."
+      ],
+      "result": "2 groups: {0, 1, 2, 3} and {4, 5}."
+    },
+    "compare": {
+      "head": [
+        "",
+        "Union-find",
+        "BFS labels"
+      ],
+      "rows": [
+        [
+          "Add an edge",
+          "O(α(V))",
+          "up to O(V) relabels"
+        ],
+        [
+          "Static graph",
+          "O(V + E α(V))",
+          "O(V + E)"
+        ],
+        [
+          "Delete an edge",
+          "not supported",
+          "recompute"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Prove that union by size keeps depth at most log₂ V.",
+        "a": "When a node gains a level, its tree of size s joins one of size at least s, so the size becomes at least 2s. Starting at 1 and capped at V, this happens at most log₂ V times."
+      },
+      {
+        "q": "How many edges of an arbitrary list are skipped?",
+        "a": "E − (V − c), where c is the final component count, since every accepted edge lowers the count by one from V to c. In the example 5 − (6 − 2) = 1."
+      },
+      {
+        "q": "Does it detect cycles in a directed graph?",
+        "a": "No. Edges 0 → 1, 0 → 2, 1 → 2 share roots, yet there is no directed cycle. Use DFS states."
+      }
+    ],
+    "related": [
+      "kruskal",
+      "components",
+      "offline-deletion",
+      "directed-cycle"
+    ],
+    "start": {
+      "ask": "Friendships are reported one by one, and at any time you want to know: are two people in the same group, directly or through friends of friends? After 0–1, 2–3 and 1–3, the people 0 and 2 are in one group. The structure that answers this quickly is called union-find, or disjoint set union.",
+      "words": [
+        {
+          "term": "Graph",
+          "means": "dots (nodes) joined by lines (edges)"
+        },
+        {
+          "term": "Parent",
+          "means": "the node that a node points to. A node that points to itself has no other parent"
+        },
+        {
+          "term": "Root",
+          "means": "the node at the end when you keep following parents. It serves as the name of the group"
+        }
+      ],
+      "slow": "You could give each person a group number. Asking is fast, but joining two groups means renumbering everybody in one of them, up to n people for one friendship. Or you could keep only the friendships and search through them for every question, which walks over the same connections again and again.",
+      "trick": "Let each group choose one representative, the root. Everybody only knows one other member who is closer to the root, the parent. To compare two people, follow both chains up and see whether they end at the same root. To join two groups, change a single pointer: one root now points to the other. Chains stay short because the smaller group is always hung below the larger one, and because each search shortens the chain it walks along.",
+      "walk": {
+        "inputs": {
+          "n": "5",
+          "edges": "[[0,1],[2,3],[1,3],[0,2]]"
+        },
+        "steps": [
+          "At the start 0 to 4 are all roots: 5 groups.",
+          "Edge 0–1: the roots are 0 and 1. Hang 1 below 0. 4 groups are left.",
+          "Edge 2–3: hang 3 below 2. 3 groups are left.",
+          "Edge 1–3: 1 leads to root 0, and 3 leads to root 2. The roots differ, so hang 2 below 0. The new group has 2 + 2 = 4 members, and 2 groups are left.",
+          "Edge 0–2: 0 is a root, and 2 leads to root 0. The roots are equal, so they were connected before and nothing changes.",
+          "Node 4 never got an edge. The result is 2 groups: {0, 1, 2, 3} and {4}."
+        ]
+      },
+      "use": "Use it when connections are only added and you keep asking who belongs together, or when you must notice the first connection that closes a circle."
+    }
+  },
+  "bellman-ford": {
+    "idea": "Two questions are open. Why are V − 1 rounds enough, and what does it mean if round V still changes something?",
+    "when": [
+      "Negative edge weights, single source",
+      "Detect a negative cycle reachable from the source",
+      "Systems of difference constraints x(v) − x(u) ≤ w"
+    ],
+    "derive": [
+      {
+        "text": "Let best(i, v) be the cheapest cost to v with at most i edges. Such a way either has at most i − 1 edges, or it ends with some edge u → v.",
+        "math": "best(i, v) = min( best(i−1, v), best(i−1, u) + w(u, v) )"
+      },
+      {
+        "text": "One round over all edges computes exactly this minimum, for all v at once. So after round i every best(i, v) is reached or beaten."
+      },
+      {
+        "text": "Suppose there is no negative cycle that 0 can reach. If a way visits a vertex twice, cutting out the round trip in between does not make it dearer. So some cheapest way visits every vertex at most once and has at most V − 1 edges."
+      },
+      {
+        "text": "The code uses one array, not one per round. A value may then come from the same round and be better than promised. It still belongs to a real way, so it can never be too low."
+      },
+      {
+        "text": "If a round changes nothing, all following rounds would read the same numbers. So the loop may stop early."
+      },
+      {
+        "text": "If round V still lowers something, a way with V edges beats all shorter ones. By the third step that is impossible without a negative cycle. The function then returns an empty list."
+      }
+    ],
+    "proof": "After pass i, d[v] ≤ D(i, v), and d[v] is the cost of some walk. So after V − 1 passes d is exact when no reachable negative cycle exists. If one exists and no edge were relaxable, then d(v) ≤ d(u) + w on each cycle edge. Summing around the cycle cancels d and gives 0 ≤ total weight, a contradiction. So pass V still changes something.",
+    "cost": "At most V passes over E edges, plus O(V) initialisation: O(VE + V). Only the distance array is stored besides the input, O(V).",
+    "breaks": [
+      {
+        "if": "a negative cycle exists but is unreachable from 0",
+        "then": "It is not reported, since those distances stay infinite. Start all distances at 0 to search everywhere."
+      },
+      {
+        "if": "the `inf` guard is removed",
+        "then": "An edge of weight −3 from an unreachable u writes inf − 3, and v looks reachable."
+      }
+    ],
+    "traps": [
+      "An undirected negative edge is already a negative cycle: go across and back.",
+      "An empty result means negative cycle here, not unreachable.",
+      "The bound is V − 1 passes for distances and one extra for detection. Stopping at V − 1 loses the detection."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "4",
+        "edges": "[[2,3],[1,2],[0,1],[0,2]]",
+        "weights": "1 -3 4 2"
+      },
+      "steps": [
+        "Edge order: 2→3 (1), 1→2 (−3), 0→1 (4), 0→2 (2).",
+        "Pass 1: the first two sources are infinite. d[1] = 0 + 4 = 4, d[2] = 0 + 2 = 2.",
+        "Pass 2: d[3] = 2 + 1 = 3, then d[2] = 4 − 3 = 1.",
+        "Pass 3: d[3] = 1 + 1 = 2.",
+        "Pass 4: 2 ≤ 1 + 1, 1 ≤ 4 − 3, 4 ≤ 0 + 4 and 1 ≤ 0 + 2, so there is no change and no negative cycle."
+      ],
+      "result": "Distances [0, 4, 1, 2]. The adverse edge order needed all V − 1 = 3 passes."
+    },
+    "recall": [
+      {
+        "q": "Which edge order would finish the example with one changing pass?",
+        "a": "0→1, 0→2, 1→2, 2→3. Sources are then processed in topological order, so each d[u] is final before it is used."
+      },
+      {
+        "q": "Can d[v] after pass i be smaller than D(i, v)?",
+        "a": "Yes, because in-place updates chain several edges in one pass. It stays the cost of a real walk, so correctness holds."
+      },
+      {
+        "q": "Why would Dijkstra with early finalisation fail on this graph?",
+        "a": "It finalises 2 at cost 2 before 1 at cost 4, but the route 0, 1, 2 costs 1."
+      }
+    ],
+    "related": [
+      "negative-cycle",
+      "sparse-dijkstra",
+      "floyd-warshall",
+      "fixed-walk-cost"
+    ],
+    "start": {
+      "ask": "Roads have costs, and some even pay you back, so their cost is negative. What is the cheapest way from 0 to every other place? With 0 → 1 for 4, 0 → 2 for 5 and 2 → 1 for −3, the best way to 1 is not the direct road but 0 → 2 → 1 for 5 − 3 = 2. The Bellman–Ford algorithm finds this.",
+      "words": [
+        {
+          "term": "Vertex and edge",
+          "means": "a vertex is a place, a directed edge u → v is a one-way road from u to v"
+        },
+        {
+          "term": "Weight",
+          "means": "the cost of an edge. It may be negative"
+        },
+        {
+          "term": "Relax an edge",
+          "means": "check whether going through this edge gives a cheaper way, and if so, write the lower cost down"
+        },
+        {
+          "term": "Negative cycle",
+          "means": "a round trip whose costs add up to less than 0. You could repeat it and pay less every time"
+        }
+      ],
+      "slow": "Dijkstra's method, which fixes the cheapest place first, is fast but goes wrong here: it would fix place 1 at cost 4 and never notice that the longer way through 2 gets a discount of 3 at the end.",
+      "trick": "Do not try to be clever about the order. Keep the best cost known so far for each place, go through all roads and relax each one. After one round every cheapest way that uses one road is known, after two rounds every one with two roads, and so on. A sensible route never visits a place twice, so with V places it has at most V − 1 roads. After V − 1 rounds everything is settled.",
+      "walk": {
+        "inputs": {
+          "n": "4",
+          "edges": "[[0,1],[0,2],[2,1],[1,3]]",
+          "weights": "4 5 -3 2"
+        },
+        "steps": [
+          "Costs: place 0 has 0, all others ∞, which means no way is known.",
+          "Round 1: 0 → 1 gives 0 + 4 = 4. Then 0 → 2 gives 0 + 5 = 5.",
+          "Still round 1: 2 → 1 gives 5 − 3 = 2, which beats 4. Then 1 → 3 with weight 2 gives 2 + 2 = 4.",
+          "Round 2: the offers are 4, 5, 2 and 4. None is lower than what the places have.",
+          "A round without change means that all later rounds would do the same. The costs are 0, 2, 5, 4."
+        ]
+      },
+      "use": "Use it when costs can be negative, or when you must find out whether somebody can go round in circles and gain without end."
+    }
+  },
+  "floyd-warshall": {
+    "idea": "What remains is to check that opening one vertex at a time really covers every route, that one table is enough, and what a negative number on the diagonal means.",
+    "when": [
+      "Distances between all pairs, with V up to a few hundred",
+      "Dense graph, or negative edges without negative cycles",
+      "Transitive closure or minimax paths, by changing the two operators"
+    ],
+    "derive": [
+      {
+        "text": "Let D(k, i, j) be the length of the best way from i to j whose stops all have numbers below k. For k = 0 no stop is allowed, so only direct edges count."
+      },
+      {
+        "text": "Now allow vertex k as a stop. The best way either does not use k, and then nothing changes, or it passes through k. Passing once is enough: between two visits lies a round trip, and without negative cycles that saves nothing.",
+        "math": "D(k+1, i, j) = min( D(k, i, j), D(k, i, k) + D(k, k, j) )"
+      },
+      {
+        "text": "Both halves have k only as an end, not as a stop inside. So they are values of the phase before. This is why k must be the outermost loop: a phase has to be complete before the next one uses it."
+      },
+      {
+        "text": "One table is enough. In phase k the code only reads row k and column k in addition to the entry itself, and these do not change in this phase, because the way from k to k costs 0.",
+        "math": "min( d[i][k], d[i][k] + d[k][k] ) = d[i][k]"
+      },
+      {
+        "text": "If d[k][k] ends below 0, a round trip from k has a negative sum. Every pair that can go through k can repeat it forever, so the last loops write −∞ there."
+      }
+    ],
+    "proof": "Induction on k using the recurrence gives exact distances when there is no negative cycle. If a simple negative cycle exists, the same induction shows d[v][v] is at most its weight for each v on it, so d[v][v] < 0. The final loop then marks exactly the pairs that can detour through such a vertex.",
+    "cost": "Three nested loops do V³ constant-time updates. The second triple loop is also at most V³. One matrix gives O(V²).",
+    "breaks": [
+      {
+        "if": "k is moved to the innermost loop",
+        "then": "For edges 0→3, 3→2, 2→1, pair (0,1) is examined while d[0][2] and d[3][1] are still infinite, so it stays infinite."
+      },
+      {
+        "if": "a negative cycle exists and the last loop is removed",
+        "then": "Entries hold finite but meaningless numbers, although the true infimum is −∞."
+      }
+    ],
+    "traps": [
+      "Test both halves against `inf` before adding. A negative weight added to inf would look like a reachable pair.",
+      "Keep the `max(-inf, …)` clamp. Negative cycles can double magnitudes in each phase and overflow `int`.",
+      "Use min when loading edges: parallel edges and self-loops must not overwrite a better value."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "4",
+        "edges": "[[0,2],[2,1],[1,3],[0,3]]",
+        "weights": "1 2 1 9"
+      },
+      "steps": [
+        "Start: d[0][2] = 1, d[2][1] = 2, d[1][3] = 1, d[0][3] = 9.",
+        "k = 0: nothing enters 0, so nothing changes.",
+        "k = 1: d[2][3] = min(∞, 2 + 1) = 3.",
+        "k = 2: d[0][1] = min(∞, 1 + 2) = 3.",
+        "k = 2: d[0][3] = min(9, d[0][2] + d[2][3]) = min(9, 1 + 3) = 4.",
+        "k = 3: nothing leaves 3, so nothing changes."
+      ],
+      "result": "Row 0 is [0, 3, 1, 4]. The path 0, 2, 1, 3 was assembled from halves with inner vertices {1} and then {1, 2}."
+    },
+    "compare": {
+      "head": [
+        "",
+        "Floyd-Warshall",
+        "V × heap Dijkstra",
+        "Bellman-Ford × V"
+      ],
+      "rows": [
+        [
+          "Time",
+          "O(V³)",
+          "O(V (V + E) log E)",
+          "O(V²E)"
+        ],
+        [
+          "Negative edges",
+          "yes",
+          "no",
+          "yes"
+        ],
+        [
+          "Best for",
+          "dense",
+          "sparse",
+          "rarely"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "In the trace, how does phase 2 know about vertex 1 inside 2 → 3?",
+        "a": "d[2][3] = 3 was stored in phase 1. The half already represents its best path using inner vertices {0, 1}."
+      },
+      {
+        "q": "How do you count strongly connected pairs from the result?",
+        "a": "i and j are mutually reachable when d[i][j] and d[j][i] are both below inf. The matrix contains the transitive closure."
+      },
+      {
+        "q": "Which operators give the path minimising the largest edge?",
+        "a": "Replace addition by max and keep min: d[i][j] = min(d[i][j], max(d[i][k], d[k][j])). The split at k remains valid."
+      }
+    ],
+    "related": [
+      "bellman-ford",
+      "sparse-dijkstra",
+      "negative-cycle",
+      "fixed-walk-cost"
+    ],
+    "start": {
+      "ask": "How far is it from every town to every other town, along one-way roads? With 0 → 1 of length 3, 1 → 2 of length 4 and a direct road 0 → 2 of length 9, the distance from 0 to 2 is 7, by way of 1. The Floyd–Warshall algorithm fills the whole table.",
+      "words": [
+        {
+          "term": "Vertex and edge",
+          "means": "a vertex is a town, a directed edge is a one-way road between two towns"
+        },
+        {
+          "term": "Weight",
+          "means": "the length or cost of an edge"
+        },
+        {
+          "term": "Intermediate vertex",
+          "means": "a stop between the start and the end of a way"
+        },
+        {
+          "term": "d[i][j]",
+          "means": "the length of the best way from i to j that is known so far. ∞ means none"
+        }
+      ],
+      "slow": "You could look for the best route separately for each pair of towns. But routes share pieces: the best way from 1 to 5 may be part of the ways from 0 to 5 and from 2 to 5, and is found again each time.",
+      "trick": "Open the towns for transit one at a time. At first no stops are allowed, so only direct roads count. Then town 0 may be a stop, then also town 1, and so on. When town k opens, each pair i, j has one new option: go from i to k and then from k to j. Both halves are in the table already: they only need stops that opened earlier. One addition and one comparison settle it.",
+      "walk": {
+        "inputs": {
+          "n": "3",
+          "edges": "[[0,1],[1,2],[0,2],[2,0]]",
+          "weights": "3 4 9 1"
+        },
+        "steps": [
+          "Direct roads: d[0][1] = 3, d[1][2] = 4, d[0][2] = 9, d[2][0] = 1. All other entries are ∞, and the diagonal is 0.",
+          "Town 0 opens: from 2 to 0 to 1 costs 1 + 3 = 4. There was no way before, so d[2][1] = 4.",
+          "Town 1 opens: from 0 to 1 to 2 costs 3 + 4 = 7, better than the direct 9. So d[0][2] = 7.",
+          "Town 2 opens: from 1 to 2 to 0 costs 4 + 1 = 5, so d[1][0] = 5. For 0 → 1 the detour costs 7 + 4 = 11, and 3 stays.",
+          "The finished rows are 0, 3, 7 and 5, 0, 4 and 1, 4, 0."
+        ]
+      },
+      "use": "Use it when you need the distances between all pairs and there are at most a few hundred vertices. Negative weights are fine as long as no round trip has a negative sum."
+    }
+  },
+  "kruskal": {
+    "idea": "The rule is simple to run, but choosing the cheapest thing first often goes wrong in other problems. What must be shown is that here an early choice never has to be regretted.",
+    "when": [
+      "Connect everything at minimum total cost",
+      "Sparse graph given as an edge list",
+      "Clusters with maximum separation: stop when k components remain"
+    ],
+    "derive": [
+      {
+        "text": "A cheapest connected choice contains no cycle. If it had one, you could drop an edge of the cycle, stay connected and pay no more. With V vertices such a choice has exactly V − 1 edges."
+      },
+      {
+        "text": "Take any group C of connected vertices during the run. The final tree must have an edge that leaves C, or C stays cut off."
+      },
+      {
+        "text": "Now let e be the first edge in the sorted list that leaves C. Suppose somebody has a cheapest tree without e. Add e to it: this closes a cycle, and the cycle must leave C through a second edge f."
+      },
+      {
+        "text": "Exchange f for e. The result is still connected, and it costs no more, because e came first in the sorted order.",
+        "math": "w(e) ≤ w(f), so cost − w(f) + w(e) ≤ cost"
+      },
+      {
+        "text": "So taking e never spoils the chance of a cheapest tree. That is why an accepted edge is never taken back."
+      },
+      {
+        "text": "What remains is one question per edge: are both ends in the same group? Union-find answers it by comparing two roots."
+      }
+    ],
+    "proof": "Claim, true after every step: the accepted set F is contained in some minimum forest T. Let e be the next accepted edge, joining C to another component. If e is not in T, then T + e has a cycle that leaves C through another edge f. Since f was not accepted earlier and joins different components, it is not before e, so w(f) ≥ w(e). Then T − f + e is no heavier and contains F + e.",
+    "cost": "Sorting costs O(E log E) and dominates the near-constant union-find operations. Initialising p and sz adds O(V). The copied edge list and arrays use O(V + E).",
+    "breaks": [
+      {
+        "if": "edges are directed",
+        "then": "The exchange can destroy reachability from the root. Minimum arborescences need Edmonds’ algorithm."
+      },
+      {
+        "if": "a degree limit is imposed on vertices",
+        "then": "The replacement edge e may violate the limit, so the greedy choice is no longer safe."
+      }
+    ],
+    "traps": [
+      "The function returns a forest cost and does not signal a disconnected graph. Count accepted edges if that matters.",
+      "`cost` is an int. With 10⁵ edges of weight 10⁹ it overflows.",
+      "The comparator must be strict. Using `<=` violates strict weak ordering."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "4",
+        "edges": "[[0,1],[1,2],[0,2],[2,3],[1,3]]",
+        "weights": "1 2 3 5 4"
+      },
+      "steps": [
+        "Sorted: 0-1 (1), 1-2 (2), 0-2 (3), 1-3 (4), 2-3 (5).",
+        "0-1: different roots, cost = 0 + 1 = 1.",
+        "1-2: different roots, cost = 1 + 2 = 3.",
+        "0-2: both have root 0, skip.",
+        "1-3: different roots, cost = 3 + 4 = 7.",
+        "2-3: same root, skip. Accepted 3 = V − 1 edges."
+      ],
+      "result": "Minimum spanning tree weight 7, using weights 1, 2 and 4."
+    },
+    "compare": {
+      "head": [
+        "",
+        "Kruskal",
+        "Prim, array version"
+      ],
+      "rows": [
+        [
+          "Time",
+          "O(V + E log E)",
+          "O(V² + E)"
+        ],
+        [
+          "Grows",
+          "many components",
+          "one tree"
+        ],
+        [
+          "Good for",
+          "sparse edge lists",
+          "dense graphs"
+        ],
+        [
+          "Disconnected input",
+          "returns a forest",
+          "throws"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Do negative weights need special care?",
+        "a": "No. The proof only compares weights. Adding a constant c to all edges changes every spanning tree of a connected graph by c(V − 1)."
+      },
+      {
+        "q": "If all weights are distinct, why is the tree unique?",
+        "a": "Suppose two trees differ. Take the lightest edge in exactly one of them and add it to the other. The cycle contains an edge missing from the first tree, which is strictly heavier, so the exchange improves a minimum tree."
+      },
+      {
+        "q": "Does the MST also minimise the largest edge on the path between two vertices?",
+        "a": "Yes. If a path avoided the largest tree edge f with only lighter edges, one of them would cross the cut made by removing f, and swapping it in would lower the weight."
+      }
+    ],
+    "related": [
+      "prim",
+      "union-find",
+      "second-mst",
+      "kirchhoff"
+    ],
+    "start": {
+      "ask": "Some villages must be connected by cables, and each possible cable has a price. Which cables do you build so that everybody is connected and the total is as small as possible? With 0–1 for 3, 1–2 for 1, 0–2 for 2 and 2–3 for 4, the best choice costs 1 + 2 + 4 = 7. Such a choice is called a minimum spanning tree, and Kruskal's algorithm finds it.",
+      "words": [
+        {
+          "term": "Vertex and edge",
+          "means": "a vertex is a village, an edge is a possible cable between two villages. Its weight is the price"
+        },
+        {
+          "term": "Cycle",
+          "means": "a way that returns to its start without using an edge twice"
+        },
+        {
+          "term": "Spanning tree",
+          "means": "a choice of edges that connects all vertices and contains no cycle"
+        },
+        {
+          "term": "Component",
+          "means": "a group of vertices that are connected by the edges chosen so far"
+        }
+      ],
+      "slow": "You could try every set of edges. With 30 possible cables there are about a billion sets, and nearly all of them either leave somebody out or contain cables that connect nothing new.",
+      "trick": "Look at the cables from cheap to expensive. If a cable joins two groups that are still separate, build it. These groups must be linked to the rest somehow, and every cheaper cable was offered before, so waiting cannot bring a better one. If both ends are already in one group, skip it: people there can reach each other anyway, and the cable would only close a cycle. A second structure called union-find remembers who is in which group and answers that question almost instantly.",
+      "walk": {
+        "inputs": {
+          "n": "4",
+          "edges": "[[0,1],[1,2],[0,2],[2,3]]",
+          "weights": "3 1 2 4"
+        },
+        "steps": [
+          "Sorted by price: 1–2 (1), 0–2 (2), 0–1 (3), 2–3 (4).",
+          "1–2 joins two single villages. Build it: total 1, groups {0}, {1, 2}, {3}.",
+          "0–2 joins {0} and {1, 2}. Build it: total 1 + 2 = 3.",
+          "0–1 has both ends in {0, 1, 2}. Skip it.",
+          "2–3 joins {0, 1, 2} and {3}. Build it: total 3 + 4 = 7. All 4 villages are connected by 3 cables."
+        ]
+      },
+      "use": "Use it to connect everything for the smallest total cost, or to split points into clusters by stopping early."
+    }
+  },
+  "bipartite": {
+    "idea": "After the first colour nothing is chosen any more. What is left is to spread the forced colours through every part of the graph, and to see why one bad edge settles the question.",
+    "when": [
+      "Split into two groups so that conflicts are never in the same group",
+      "Check for an odd cycle",
+      "Precondition for bipartite matching"
+    ],
+    "derive": [
+      {
+        "text": "In each component, give the first vertex s colour 0. That is allowed because swapping the two colours of a component turns a good colouring into another good one."
+      },
+      {
+        "text": "Each edge forces the other colour at its far end. So the colour only depends on whether the distance from s is even or odd.",
+        "math": "colour of v = distance from s to v, mod 2"
+      },
+      {
+        "text": "A breadth-first search reaches every vertex of the component and writes down these forced colours. If any good colouring with colour 0 at s exists, it must be this one."
+      },
+      {
+        "text": "The search used only some of the edges to reach new vertices. The others have not been tested. So when a neighbour already has a colour, compare: different is fine, equal is a contradiction."
+      },
+      {
+        "text": "An equal pair cannot be repaired, because both colours were forced. Then no good colouring exists. Behind it always stands a cycle of odd length."
+      },
+      {
+        "text": "Vertices that were not reached belong to other components. The outer loop starts again there."
+      }
+    ],
+    "proof": "If no conflict is found, each edge was scanned from both ends and has different colours. If edge u-v has equal colours, the BFS levels of u and v have equal parity. Levels of adjacent vertices differ by at most 1, so they are equal, say k. Let their tree paths meet at level j. The two branches and the edge form a cycle of length 2(k − j) + 1, which is odd and cannot be coloured alternately.",
+    "cost": "Every vertex is enqueued once and every undirected edge is scanned twice, so O(V + E). The adjacency lists take O(V + E); labels and queue take O(V).",
+    "breaks": [
+      {
+        "if": "`adj` stores each edge in one direction only",
+        "then": "Store only 1 → 0. The start 0 gets colour 0, then the start 1 also gets 0, and a conflict is reported in a bipartite graph."
+      },
+      {
+        "if": "three colours are allowed",
+        "then": "A neighbour is no longer forced, propagation fails, and the problem becomes NP-complete."
+      }
+    ],
+    "traps": [
+      "Restart from each uncoloured vertex. An odd cycle in another component would be missed.",
+      "Test equality when v is already labelled. Skipping visited vertices removes the whole check.",
+      "A self-loop gives label[v] == label[u] at once, which is right: it is an odd cycle of length 1."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "5",
+        "edges": "[[0,1],[1,2],[2,3],[3,4],[4,0]]"
+      },
+      "steps": [
+        "label[0] = 0.",
+        "Scan 0: label[1] = 1 − 0 = 1, label[4] = 1.",
+        "Scan 1: label[2] = 1 − 1 = 0.",
+        "Scan 4: label[3] = 1 − 1 = 0.",
+        "Scan 2: neighbour 3 already has 0 and label[2] = 0, a conflict.",
+        "Vertices 2 and 3 are at level 2 and meet at level 0: 2 · (2 − 0) + 1 = 5."
+      ],
+      "result": "Not bipartite. The witness is the 5-cycle 0, 1, 2, 3, 4."
+    },
+    "recall": [
+      {
+        "q": "How many valid colourings does a bipartite graph with c components have?",
+        "a": "2^c. Each component has one forced pattern and its complement, chosen independently."
+      },
+      {
+        "q": "Would DFS work as well?",
+        "a": "Yes for the decision: colours are forced along any tree. The witness cycle is then the tree path between an ancestor and a descendant plus one edge."
+      },
+      {
+        "q": "Is a graph with an even cycle bipartite?",
+        "a": "Not necessarily. All cycles must be even. A square with one diagonal contains a triangle."
+      }
+    ],
+    "related": [
+      "components",
+      "kuhn",
+      "bfs",
+      "union-find"
+    ],
+    "start": {
+      "ask": "Can you split people into two teams so that nobody is in a team with somebody they dislike? If 0 dislikes 1, 1 dislikes 2 and 2 dislikes 0, it is impossible: three people, two teams, so two of them end up together. A graph where the split works is called bipartite.",
+      "words": [
+        {
+          "term": "Graph",
+          "means": "dots (vertices) joined by lines (edges). Here a line joins two people who must be separated"
+        },
+        {
+          "term": "Neighbour",
+          "means": "a vertex joined to another one by an edge"
+        },
+        {
+          "term": "Cycle",
+          "means": "a closed way along edges. It is odd if it has an odd number of edges"
+        },
+        {
+          "term": "Component",
+          "means": "a part of the graph in which everything is connected"
+        }
+      ],
+      "slow": "You could try every split. Each person has two options, so 20 people give 2²⁰, about a million splits, and each has to be checked against all edges. Nearly all of them break already at the first few edges.",
+      "trick": "Do not guess, follow the consequences. Give one person colour 0. All neighbours are then forced to have colour 1, their neighbours are forced to have colour 0, and so on. There is no choice left anywhere in that part of the graph. In the end only one thing can go wrong: an edge whose two ends were forced to the same colour. Since everything was forced, no other colouring could have avoided it. Starting with colour 1 instead would only swap the names of the teams.",
+      "walk": {
+        "inputs": {
+          "n": "4",
+          "edges": "[[0,1],[1,2],[2,0],[2,3]]"
+        },
+        "steps": [
+          "Edges: 0–1, 1–2, 2–0, 2–3. Give vertex 0 colour 0.",
+          "Its neighbours 1 and 2 must have the other colour. Both get 1.",
+          "Now look at the neighbours of 1. Vertex 0 has colour 0, which fits.",
+          "Vertex 2 is also a neighbour of 1, and both have colour 1. That is a conflict.",
+          "The edges 0–1, 1–2, 2–0 form a cycle of length 3. Colours cannot alternate around an odd cycle, so the answer is no."
+        ]
+      },
+      "use": "Use it when things must be split into two groups by conflicts, and as a check before matching workers with jobs."
+    }
+  },
+  "components": {
+    "idea": "The search itself is ordinary BFS. The new part is the outer loop, and the reason why every restart means exactly one new group.",
+    "when": [
+      "Count or label islands, networks or friend groups",
+      "Many queries of the form: are u and v connected, on a fixed graph",
+      "Solve each component separately"
+    ],
+    "derive": [
+      {
+        "text": "In a graph without arrows, connection works both ways, and it can be passed on: if a reaches b and b reaches c, then a reaches c. So the vertices fall into separate groups with no overlap."
+      },
+      {
+        "text": "A search that starts at s visits all vertices that s can reach, and only those. That is exactly the group of s."
+      },
+      {
+        "text": "Suppose a vertex t has no label when the outer loop comes to it. Every group that was searched before is fully labelled, so t is in none of them. It must belong to a new group, and `count` provides an unused name.",
+        "math": "number of components = number of restarts"
+      },
+      {
+        "text": "If t already has a label, its group is done and the loop goes on."
+      },
+      {
+        "text": "The searches never meet, because the groups do not overlap. So together they look at each vertex once and at each edge twice, once from each end."
+      },
+      {
+        "text": "Afterwards two vertices are connected exactly when their labels are equal: label[u] = label[v]."
+      }
+    ],
+    "proof": "True after each BFS:, the labelled vertices are a union of complete classes, each with its own label. The next unlabelled s lies outside this union, and BFS labels all of its class and nothing else. When the scan ends, every vertex is labelled, so all classes were counted once.",
+    "cost": "Although BFS sits inside a loop over V, a vertex is enqueued only once in total and each undirected edge is scanned twice. The sum is O(V + E), not O(V (V + E)). Lists use O(V + E).",
+    "breaks": [
+      {
+        "if": "the edges are directed",
+        "then": "Symmetry fails. With the single edge 1 → 0, the scan starts at 0, then again at 1, and reports 2. Weak connectivity needs reversed edges too, mutual reachability needs SCC."
+      },
+      {
+        "if": "edges are added after labelling",
+        "then": "Two labels may now denote one class. Union-find handles that online."
+      }
+    ],
+    "traps": [
+      "Label on push, not on pop, so that a vertex is enqueued once.",
+      "`count++` returns the old value, so labels run from 0 to count − 1.",
+      "Do not clear `label` between restarts."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "6",
+        "edges": "[[0,3],[3,5],[1,4]]"
+      },
+      "steps": [
+        "s = 0: label 0, count = 1. Scan 0: label[3] = 0. Scan 3: label[5] = 0.",
+        "s = 1: label 1, count = 2. Scan 1: label[4] = 1.",
+        "s = 2: label 2, count = 3. It has no neighbours.",
+        "s = 3, 4, 5: already labelled, skip.",
+        "Labels: [0, 1, 2, 0, 1, 0]."
+      ],
+      "result": "3 components: {0, 3, 5}, {1, 4} and {2}."
+    },
+    "compare": {
+      "head": [
+        "",
+        "BFS labels",
+        "Union-find"
+      ],
+      "rows": [
+        [
+          "Static graph",
+          "O(V + E)",
+          "O(V + E α(V))"
+        ],
+        [
+          "Edges arriving online",
+          "recompute",
+          "O(α(V)) each"
+        ],
+        [
+          "Needs adjacency lists",
+          "yes",
+          "no, edge list only"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "A graph has V vertices, E edges and c components. When is it a forest?",
+        "a": "Exactly when E = V − c. Each component needs at least its size minus 1 edges, and equality in all of them means each is a tree. The example has 3 = 6 − 3."
+      },
+      {
+        "q": "What is the minimum number of edges that must be added to connect the graph?",
+        "a": "c − 1. One edge merges at most two classes, and joining the classes in a chain achieves it."
+      },
+      {
+        "q": "Why does the total cost not multiply by the number of components?",
+        "a": "The BFS runs touch disjoint vertex and edge sets, so their costs add up to one pass over the graph."
+      }
+    ],
+    "related": [
+      "union-find",
+      "bfs",
+      "scc",
+      "bipartite"
+    ],
+    "start": {
+      "ask": "Who is connected to whom, and how many separate groups are there? With five people and the friendships 0–2 and 1–4, there are three groups: {0, 2}, {1, 4} and {3} alone. Such groups are called connected components.",
+      "words": [
+        {
+          "term": "Graph",
+          "means": "dots (vertices) joined by lines (edges)"
+        },
+        {
+          "term": "Component",
+          "means": "a largest possible group in which every vertex can be reached from every other along edges"
+        },
+        {
+          "term": "Queue",
+          "means": "a waiting line: new things join at the back, the next one is taken from the front"
+        },
+        {
+          "term": "Label",
+          "means": "a number that names the group. −1 means not visited yet"
+        }
+      ],
+      "slow": "You could search for a way between every pair of vertices. For n vertices that is about n²/2 searches. Most of them repeat work: once you know that 0 reaches 2 and 2 reaches 5, you do not need another search to see that 0 reaches 5.",
+      "trick": "Think of islands and paint. Stand on any unpainted spot and pour paint: it flows along the edges and covers exactly the island you stand on. Whatever is still unpainted cannot be on that island, so it belongs to a new one. Take the next unpainted vertex and a new colour. The number of times you had to open a new pot is the number of islands. Nothing is painted twice, so the whole job costs one walk over the graph.",
+      "walk": {
+        "inputs": {
+          "n": "5",
+          "edges": "[[0,2],[1,4]]"
+        },
+        "steps": [
+          "All labels are −1. Vertex 0 has no label, so it opens group 0.",
+          "From 0 the search reaches 2, which also gets label 0. From 2 only 0 can be reached, and it is labelled already.",
+          "Vertex 1 has no label. It opens group 1, and its neighbour 4 gets label 1 too.",
+          "Vertex 2 has a label, so go on. Vertex 3 has none and opens group 2. It has no neighbours.",
+          "Vertex 4 has a label. The labels are 0, 1, 0, 2, 1, and 3 groups were opened."
+        ]
+      },
+      "use": "Use it to count or measure separate regions, and to answer many questions of the kind: are these two connected? Compare the labels and you know."
+    }
+  },
+  "prim": {
+    "idea": "Two things are left: why the cheapest way out of the network is always a safe choice, and how the notes stay correct with little work.",
+    "when": [
+      "Minimum spanning tree on a dense graph or complete graph of points",
+      "Edge weights are computed on demand, for example distances",
+      "The tree must grow from a given start"
+    ],
+    "derive": [
+      {
+        "text": "Let S be the vertices that are in the network now. The finished tree must contain at least one edge from S to the outside."
+      },
+      {
+        "text": "Let e be the cheapest of these edges, and suppose some cheapest tree does without it. Add e: this closes a circle, which must leave S through another edge f as well."
+      },
+      {
+        "text": "Replace f by e. Everything stays connected, and the price does not rise, because e was the cheapest way out. So choosing e never spoils a cheapest tree.",
+        "math": "w(e) ≤ w(f)"
+      },
+      {
+        "text": "Now make it fast. For a vertex v outside, only its cheapest edge into S can ever be chosen. So one number per vertex is enough.",
+        "math": "key[v] = smallest w(u, v) with u in S"
+      },
+      {
+        "text": "The cheapest way out is the smallest key. One scan over at most V numbers finds it."
+      },
+      {
+        "text": "When u joins S, the only new edges from S to the outside start at u. So going through the neighbours of u once makes all keys correct again."
+      }
+    ],
+    "proof": "Claim, true after every step: the chosen edges lie in some minimum spanning tree T. Let e = (a, u) be the selected edge across the cut (S, V \\ S). If T lacks e, then T + e has a cycle crossing the cut at another edge f, and w(f) ≥ w(e) because e is lightest. T − f + e is a minimum spanning tree containing all chosen edges.",
+    "cost": "V rounds, each scanning V keys, give O(V²). Every adjacency entry is examined once in total, adding O(E). Keys and flags use O(V), the lists O(V + E).",
+    "breaks": [
+      {
+        "if": "the key becomes key[u] + weight",
+        "then": "That is Dijkstra. For edges 0-1 (2), 1-2 (2), 0-2 (3), it keeps 0-2 because 3 < 4, for weight 5. The minimum tree weighs 4."
+      },
+      {
+        "if": "the graph is disconnected",
+        "then": "Every remaining key is INT_MAX, no crossing edge exists, and the code throws."
+      }
+    ],
+    "traps": [
+      "Check `!used[v]` before lowering a key. Otherwise a finished vertex has its recorded edge changed.",
+      "Test key[u] == INT_MAX before adding it to cost, or the sum overflows.",
+      "The start vertex contributes key 0, so V additions still represent V − 1 edges."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "4",
+        "edges": "[[0,1],[0,2],[1,2],[2,3],[1,3]]",
+        "weights": "4 3 1 5 2"
+      },
+      "steps": [
+        "Take 0 at cost 0. Keys: key[1] = 4, key[2] = 3.",
+        "Take 2 (3 < 4), cost = 0 + 3 = 3. key[1] = min(4, 1) = 1, key[3] = 5.",
+        "Take 1 (1 < 5), cost = 3 + 1 = 4. key[3] = min(5, 2) = 2.",
+        "Take 3, cost = 4 + 2 = 6."
+      ],
+      "result": "Weight 6 with edges 0-2, 2-1 and 1-3. The edge 0-1 of weight 4 was displaced."
+    },
+    "compare": {
+      "head": [
+        "",
+        "Array Prim",
+        "Heap Prim",
+        "Kruskal"
+      ],
+      "rows": [
+        [
+          "Time",
+          "O(V² + E)",
+          "O((V + E) log E)",
+          "O(V + E log E)"
+        ],
+        [
+          "Dense, E ≈ V²",
+          "V²",
+          "V² log V",
+          "V² log V"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Why can key[v] fall below the key of a vertex taken earlier?",
+        "a": "Keys are single edge weights, not path sums. In the trace vertex 2 is taken at 3, then vertex 1 at 1. Dijkstra’s takes vertices in order of distance only because path costs add up."
+      },
+      {
+        "q": "Does the choice of start vertex affect the total?",
+        "a": "No. The proof holds for any start, and all minimum spanning trees have equal weight. Only the edges may differ when weights tie."
+      },
+      {
+        "q": "How would you output the edges?",
+        "a": "Store from[v] = u whenever key[v] is lowered. When v is selected, (from[v], v) is final."
+      }
+    ],
+    "related": [
+      "kruskal",
+      "second-mst",
+      "sparse-dijkstra",
+      "union-find"
+    ],
+    "start": {
+      "ask": "Villages must be connected by cables for the smallest total price. With 0–1 for 3, 1–2 for 1, 0–2 for 2 and 2–3 for 4, the best network costs 2 + 1 + 4 = 7. Prim's algorithm builds it by letting one network grow from a single village.",
+      "words": [
+        {
+          "term": "Vertex and edge",
+          "means": "a vertex is a village, an edge is a possible cable. Its weight is the price"
+        },
+        {
+          "term": "Spanning tree",
+          "means": "a set of edges that connects all vertices without any closed circle"
+        },
+        {
+          "term": "key",
+          "means": "for a vertex outside the network, the price of its cheapest cable to the network. ∞ means it has none yet"
+        }
+      ],
+      "slow": "In every round you could look through all cables and pick the cheapest one that leads out of the network. That works, but with many cables you read the same prices again in every round, although only one village has joined since the last look.",
+      "trick": "Keep one note for each village outside: the cheapest cable that connects it to the network. To grow, read the notes, take the village with the smallest one and build that cable. Only cables of the new village can improve a note, so only those have to be looked at. Taking the cheapest way out is safe. The network must be connected to the outside by some cable in the end, and none is cheaper than this one.",
+      "walk": {
+        "inputs": {
+          "n": "4",
+          "edges": "[[0,1],[1,2],[0,2],[2,3]]",
+          "weights": "3 1 2 4"
+        },
+        "steps": [
+          "Start with village 0, for free. Its cables give the notes key[1] = 3 and key[2] = 2.",
+          "The smallest note is 2. Build 0–2: total 2.",
+          "Village 2 offers a cable to 1 for 1, which beats 3, so key[1] = 1. It also reaches 3, so key[3] = 4.",
+          "The smallest note is 1. Build 2–1: total 2 + 1 = 3. Village 1 improves no note.",
+          "Only 3 is left. Build 2–3 for 4: total 3 + 4 = 7. Everybody is connected."
+        ]
+      },
+      "use": "Use it for a cheapest network when almost every pair could be joined, for example points in the plane with their distances as prices."
+    }
+  },
+  "zero-one-bfs": {
+    "idea": "All that has to be checked is that the line really stays sorted, and that an old entry of an improved vertex does no harm.",
+    "when": [
+      "Edge costs take only the values 0 and 1",
+      "Minimum number of walls broken, edges reversed or direction changes",
+      "V + E is too large for the heap logarithm"
+    ],
+    "derive": [
+      {
+        "text": "Dijkstra's method always continues from the waiting vertex with the smallest distance. If the line is sorted, that is the one at the front."
+      },
+      {
+        "text": "Suppose the front has distance x and everything in line has distance x or x + 1. This is true at the start, where only vertex 0 waits."
+      },
+      {
+        "text": "Taking the front vertex u and following an edge gives only two possible new distances.",
+        "math": "d[u] + w = x or x + 1"
+      },
+      {
+        "text": "A vertex with x fits before all others, and a vertex with x + 1 fits after all others. So after each push the line is sorted again and holds at most two different distances."
+      },
+      {
+        "text": "A vertex may first join with x + 1 and later be improved to x. It then stands in line twice. The better entry is nearer to the front and is used first."
+      },
+      {
+        "text": "When the old entry comes up, the line `if(d[u]+w>=d[v]) continue;` skips every edge, because all neighbours were already updated from the better value."
+      }
+    ],
+    "proof": "The deque is sorted with at most two values, by the step above. So each first extraction of a vertex has the minimum tentative distance, and the Dijkstra argument applies because weights are nonnegative: any other route passes through a waiting vertex with at least this distance.",
+    "cost": "If a vertex is first queued with x + 1, any later improvement must equal x, which is final. So each vertex is queued at most twice, each edge is examined at most twice, and the total is O(V + E). Lists dominate the space.",
+    "breaks": [
+      {
+        "if": "a weight of 2 appears",
+        "then": "Appending x + 2 before some x + 1 destroys the order. This loop still ends with correct distances for nonnegative weights, because it re-queues on improvement, but the linear bound is lost."
+      },
+      {
+        "if": "zero edges are pushed to the back",
+        "then": "The order is lost in the same way, and stopping at the first extraction of a target can return a value that is too large."
+      }
+    ],
+    "traps": [
+      "A vertex is final when extracted, not when discovered. Early exit belongs after `pop_front`.",
+      "A visited flag set on push would block the improvement from x + 1 to x.",
+      "d[u] is finite for every queued u, so d[u] + w cannot overflow here."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "4",
+        "edges": "[[0,1],[0,2],[2,1],[1,3]]",
+        "weights": "1 0 0 1"
+      },
+      "steps": [
+        "Pop 0 (d = 0): 0 + 1 = 1, push 1 at the back. 0 + 0 = 0, push 2 at the front. Deque: 2, 1.",
+        "Pop 2 (d = 0): d[1] = min(1, 0 + 0) = 0, push 1 at the front. Deque: 1, 1.",
+        "Pop 1 (d = 0): d[3] = 0 + 1 = 1, push 3 at the back. Deque: 1, 3.",
+        "Pop the old copy of 1: 0 + 1 = 1 is not below d[3] = 1, no change.",
+        "Pop 3: no outgoing edges."
+      ],
+      "result": "Distances [0, 0, 0, 1]. Vertex 1 was queued twice and corrected from 1 to 0."
+    },
+    "compare": {
+      "head": [
+        "",
+        "BFS",
+        "0–1 BFS",
+        "Dijkstra"
+      ],
+      "rows": [
+        [
+          "Weights",
+          "all equal",
+          "0 or 1",
+          "any ≥ 0"
+        ],
+        [
+          "Structure",
+          "queue",
+          "deque",
+          "heap"
+        ],
+        [
+          "Time",
+          "O(V + E)",
+          "O(V + E)",
+          "O((V + E) log E)"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "How would you handle integer weights from 0 to C with a small C?",
+        "a": "Keep C + 1 circular buckets, one per distance modulo C + 1. All waiting distances lie in x … x + C. This is Dial’s algorithm, O(E + V · C) time."
+      },
+      {
+        "q": "Why can an edge weight of 2 be split into two edges of weight 1?",
+        "a": "The middle vertex has no other edges, so distances between original vertices are unchanged. The graph grows by one vertex per such edge."
+      },
+      {
+        "q": "Do cycles of zero edges cause an endless loop?",
+        "a": "No. A push requires a strict decrease, and going around a zero cycle returns the same distance."
+      }
+    ],
+    "related": [
+      "bfs",
+      "sparse-dijkstra",
+      "dijkstra",
+      "pape"
+    ],
+    "start": {
+      "ask": "Every road is either free or costs 1. What is the cheapest way from 0 to everywhere? With 0 → 1 for 1, 0 → 2 for 0 and 2 → 1 for 0, you reach 1 for free by way of 2, although the direct road costs 1. The method is called 0–1 BFS.",
+      "words": [
+        {
+          "term": "Directed edge",
+          "means": "a one-way road from one vertex (place) to another. Its weight is its cost, here 0 or 1"
+        },
+        {
+          "term": "Queue",
+          "means": "a waiting line: join at the back, leave at the front"
+        },
+        {
+          "term": "Deque",
+          "means": "a waiting line where you may also join at the front"
+        },
+        {
+          "term": "BFS",
+          "means": "breadth-first search: it handles places in the order of their distance, as long as all roads cost the same"
+        }
+      ],
+      "slow": "Plain BFS counts roads, so it would say that 1 is one road away and never notice the free detour. Dijkstra's method handles any costs, but it keeps the waiting places in a sorting structure. That is extra work for every insertion, although only two different costs occur.",
+      "trick": "BFS works because its waiting line is always sorted by distance. Keep it sorted here too. When you stand at a place with distance x, a free road leads to a place with distance x: it is as close as you are, so it may jump to the very front. A road of cost 1 leads to distance x + 1: nobody in line is further away than that, so it goes to the back. The line stays sorted without any sorting.",
+      "walk": {
+        "inputs": {
+          "n": "3",
+          "edges": "[[0,1],[0,2],[2,1]]",
+          "weights": "1 0 0"
+        },
+        "steps": [
+          "The line holds 0 with distance 0. Take it.",
+          "The road 0 → 1 costs 1, so 1 gets distance 1 and goes to the back.",
+          "The road 0 → 2 is free, so 2 gets distance 0 and goes to the front. The line is now 2, 1.",
+          "Take 2. The road 2 → 1 is free: 0 + 0 = 0 beats 1. So 1 gets distance 0 and goes to the front again.",
+          "Take 1 with distance 0. No road leaves it. The old entry of 1 follows and changes nothing. All distances are 0."
+        ]
+      },
+      "use": "Use it when a move is either free or costs one: fewest walls to break, fewest signs to turn round, fewest changes of direction."
+    }
+  },
+  "bridges": {
+    "idea": "The number low carries the whole answer. What is left is to say why roads outside the DFS tree can only lead upwards, and how low is computed on the way back.",
+    "when": [
+      "Single points of failure among links",
+      "Compress a graph into 2-edge-connected parts",
+      "Which edges lie on no cycle"
+    ],
+    "derive": [
+      {
+        "text": "In a graph without arrows, an edge that DFS does not use for discovery always joins a vertex with one of its ancestors in the tree. It cannot join two separate branches: the search would have walked over it before leaving the first branch. Call such an edge a back edge."
+      },
+      {
+        "text": "A back edge closes a cycle with tree edges, so it is never a bridge. Only the tree edges have to be tested."
+      },
+      {
+        "text": "Remove the tree edge from u down to v. Everything below v is then cut off, unless a back edge leads from there to u or above."
+      },
+      {
+        "text": "Ancestors have smaller entry times. So it is enough to know the smallest entry time that any back edge from below reaches.",
+        "math": "low[u] = min( tin[u], tin[x] for back edges u–x, low[c] for children c )"
+      },
+      {
+        "text": "On the way back from v, compare. If low[v] is later than the entry of u, no edge leads that far up.",
+        "math": "u–v is a bridge exactly when low[v] > tin[u]"
+      }
+    ],
+    "proof": "If low[v] ≤ tin[u], a back edge other than u–v joins the subtree of v to u or an ancestor, so the graph stays connected without u–v. If low[v] > tin[u], every edge leaving the subtree would go to an ancestor with time at most tin[u] and would lower low[v]. Hence u–v is the only exit.",
+    "cost": "Each vertex is entered once and each edge is scanned from both ends, O(V + E). Times and recursion use O(V), adjacency lists O(V + E).",
+    "breaks": [
+      {
+        "if": "the parent vertex is skipped instead of the edge id",
+        "then": "For two parallel edges 3–4, both are ignored at 4, and a false bridge is reported."
+      },
+      {
+        "if": "the graph is directed",
+        "then": "Cross edges appear, so a non-tree edge no longer has to reach an ancestor."
+      }
+    ],
+    "traps": [
+      "The comparison is strict. low[v] == tin[u] means a cycle through u, so u–v is not a bridge.",
+      "`out` stores edge ids, not vertices.",
+      "A path of 10⁵ vertices gives equally deep recursion. Use an explicit stack."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "5",
+        "edges": "[[0,1],[1,2],[2,0],[2,3],[3,4],[3,4]]"
+      },
+      "steps": [
+        "Enter 0, 1, 2: tin = 0, 1, 2. Edge id 2 from 2 to 0: low[2] = min(2, 0) = 0.",
+        "Enter 3 by id 3 (tin 3), then 4 by id 4 (tin 4).",
+        "At 4, id 4 is skipped but id 5 also reaches 3: low[4] = min(4, 3) = 3.",
+        "Edge 3–4: 3 > 3 is false, not a bridge. low[3] = 3.",
+        "Edge 2–3: low[3] = 3 > tin[2] = 2, so id 3 is a bridge.",
+        "Edge 1–2: 0 > 1 is false. Edge 0–1: 0 > 0 is false."
+      ],
+      "result": "One bridge, edge id 3, joining 2 and 3."
+    },
+    "recall": [
+      {
+        "q": "Why is tin[x] used for a back edge?",
+        "a": "It records one jump directly from the subtree. That is all the definition needs, and it is required unchanged for articulation points."
+      },
+      {
+        "q": "How do you obtain the 2-edge-connected components?",
+        "a": "Delete all bridges and label the remaining components. Contracting them leaves a forest whose edges are the bridges."
+      },
+      {
+        "q": "Can a graph with all degrees even contain a bridge?",
+        "a": "No. Removing it would leave a component with exactly one odd degree, but the degree sum in a component is even."
+      }
+    ],
+    "related": [
+      "articulation",
+      "online-bridges",
+      "strong-orientation",
+      "edge-connectivity"
+    ],
+    "start": {
+      "ask": "In a network of roads, which roads are so important that closing one of them cuts some places off? In the triangle 0, 1, 2 with an extra road 2–3, only 2–3 is like that, because inside the triangle there is always a way around. Such an edge is called a bridge.",
+      "words": [
+        {
+          "term": "Graph",
+          "means": "dots (vertices) joined by lines (edges)"
+        },
+        {
+          "term": "DFS",
+          "means": "depth-first search: walk on to new vertices as long as possible, then go back and try the next edge"
+        },
+        {
+          "term": "DFS tree",
+          "means": "the edges by which the search reached new vertices. Each vertex hangs below the one it was reached from"
+        },
+        {
+          "term": "Entry time",
+          "means": "a running number that tells when a vertex was first visited"
+        },
+        {
+          "term": "low[v]",
+          "means": "the earliest entry time that v or anything below it touches with one extra edge. Without such an edge it is v's own time"
+        }
+      ],
+      "slow": "Close each road once and search the whole network to see whether it is still connected. With E roads that means E full searches. Each of them walks over almost the same roads as the one before.",
+      "trick": "One walk through the network is enough if you watch for ways back. Walk with DFS and number the vertices as you meet them. Now look at a road that leads down from u to a new vertex v. When you come back from everything beyond v, you know whether some other road in there leads back to u or to an earlier vertex. If so, there is a way around, and u–v is not a bridge. If not, u–v is the only connection.",
+      "walk": {
+        "inputs": {
+          "n": "4",
+          "edges": "[[0,1],[1,2],[2,0],[2,3]]"
+        },
+        "steps": [
+          "Walk 0, 1, 2. Their entry times are 0, 1, 2.",
+          "From 2 there is a second road back to 0, so low[2] = 0.",
+          "Go on to 3, entry time 3. It has no other road, so low[3] = 3.",
+          "Back at 2: low[3] = 3 is later than the entry time 2. Nothing beyond 2–3 leads back, so 2–3 is a bridge.",
+          "Back at 1: low[2] = 0 is not later than 1, so 1–2 has a way around. In the same way low[1] = 0 is not later than 0, so 0–1 is safe.",
+          "The only bridge is 2–3."
+        ]
+      },
+      "use": "Use it to find single connections whose failure splits a network."
+    }
+  },
+  "articulation": {
+    "idea": "Most of the work is the same as for bridges. Two details differ: escaping to u itself no longer counts, and the root needs its own rule.",
+    "when": [
+      "Which router, city or server is a single point of failure",
+      "Decompose a graph into biconnected blocks",
+      "A path must pass through a certain vertex"
+    ],
+    "derive": [
+      {
+        "text": "Two different children of u have no edge between their parts. If there were one, the search would have used it, and one part would hang below the other."
+      },
+      {
+        "text": "So after removing u, the part below a child v can only stay connected through an edge that climbs from it to a vertex above u."
+      },
+      {
+        "text": "Such a vertex has an entry time smaller than that of u. The number low[v] tells the smallest one that the part touches.",
+        "math": "the part below v is cut off exactly when low[v] ≥ tin[u]"
+      },
+      {
+        "text": "Compare this with bridges, where the sign is >. There u stays and may be used for the way around. Here u is removed, so reaching u is not enough, and equality counts as cut off."
+      },
+      {
+        "text": "The root has the smallest entry time of all, so the test would always say yes. Instead, count its children. With one child, the rest stays together through that child's part. With two or more, the parts lose their only link."
+      },
+      {
+        "text": "Several parts below u may be cut off. The flag `cut` remembers it, so that u is written down once."
+      }
+    ],
+    "proof": "For a non-root u with low[v] ≥ tin[u], no edge leaves the subtree of v except to u, so deleting u separates v from the parent of u. Conversely, if every child has low[v] < tin[u], each subtree has an edge to a proper ancestor, and the ancestors stay connected by tree edges. The root case follows from the absence of cross edges.",
+    "cost": "The same single DFS as for bridges: O(V + E) time, and O(V + E) space with the adjacency lists.",
+    "breaks": [
+      {
+        "if": "the root uses the general test",
+        "then": "Every root with one child would be reported, for example the end of a path."
+      },
+      {
+        "if": "a back edge uses low[v] instead of tin[v]",
+        "then": "Two triangles 0,1,2 and 2,3,4 share vertex 2. If 2 has already reached low 0, then 4 copies low[2] = 0, and cut vertex 2 is missed."
+      }
+    ],
+    "traps": [
+      "Use ≥ here and > for bridges.",
+      "Set the flag `cut` and record u after the loop. Pushing inside the loop outputs u once per separated child.",
+      "Count DFS children, not neighbours: a root in a triangle has degree 2 but one child."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "5",
+        "edges": "[[0,1],[1,2],[2,0],[2,3],[3,4]]"
+      },
+      "steps": [
+        "Enter 0, 1, 2 with tin 0, 1, 2. Back edge 2–0: low[2] = 0.",
+        "Enter 3 (tin 3) and 4 (tin 4). 4 is a leaf, low[4] = 4.",
+        "At 3: low[4] = 4 ≥ 3, so 3 is a cut vertex. low[3] = 3.",
+        "At 2: low[3] = 3 ≥ 2, so 2 is a cut vertex.",
+        "At 1: low[2] = 0 ≥ 1 is false.",
+        "Root 0 has one child, so it is not a cut vertex."
+      ],
+      "result": "Cut vertices 3 and 2, in order of DFS exit."
+    },
+    "compare": {
+      "head": [
+        "",
+        "Bridge",
+        "Articulation point"
+      ],
+      "rows": [
+        [
+          "Test at tree edge u → v",
+          "low[v] > tin[u]",
+          "low[v] ≥ tin[u]"
+        ],
+        [
+          "Root",
+          "no special case",
+          "at least 2 children"
+        ],
+        [
+          "Parallel edges",
+          "matter",
+          "do not matter"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Are both endpoints of a bridge cut vertices?",
+        "a": "Only those with degree above 1. In the example 3–4 is a bridge, but deleting 4 disconnects nothing."
+      },
+      {
+        "q": "Can a graph have a cut vertex but no bridge?",
+        "a": "Yes: two triangles sharing one vertex. Every edge is on a cycle, but the shared vertex separates them."
+      },
+      {
+        "q": "How many components appear when a non-root u is deleted from a connected graph?",
+        "a": "1 plus the number of children with low[v] ≥ tin[u]. The 1 is the part containing the parent."
+      }
+    ],
+    "related": [
+      "bridges",
+      "vertex-connectivity",
+      "directed-cycle",
+      "components"
+    ],
+    "start": {
+      "ask": "Which crossing in a road network is so important that closing it cuts the rest into pieces? In the triangle 0, 1, 2 with an extra road 2–3, it is crossing 2: without it, 3 is alone. Such a vertex is called an articulation point or cut vertex.",
+      "words": [
+        {
+          "term": "Graph",
+          "means": "dots (vertices) joined by lines (edges). Removing a vertex also removes its edges"
+        },
+        {
+          "term": "DFS tree",
+          "means": "in a depth-first search, each vertex hangs below the one from which it was first reached. The start is the root"
+        },
+        {
+          "term": "Child",
+          "means": "a vertex hanging directly below another one in this tree"
+        },
+        {
+          "term": "Entry time",
+          "means": "a running number that tells when a vertex was first visited"
+        },
+        {
+          "term": "low[v]",
+          "means": "the earliest entry time that v or anything below it touches with one extra edge. Without such an edge it is v's own time"
+        }
+      ],
+      "slow": "Remove each vertex in turn and count the pieces with a full search. With V vertices that is V searches over almost the same graph, and nothing learned in one search is used in the next.",
+      "trick": "Walk through the graph once and number the vertices as you meet them. Consider a vertex u and a part that hangs below it, starting at the child v. If some edge from that part climbs to a vertex above u, the part survives without u. If the best it can do is climb to u itself, that does not help, because u is gone. Then u is a cut vertex. The root has nothing above it, so it is judged differently: it is a cut vertex if at least two separate parts hang below it.",
+      "walk": {
+        "inputs": {
+          "n": "4",
+          "edges": "[[0,1],[1,2],[2,0],[2,3]]"
+        },
+        "steps": [
+          "Walk 0, 1, 2. The entry times are 0, 1, 2. The edge from 2 back to 0 gives low[2] = 0.",
+          "Go on to 3, entry time 3. It has no other edge, so low[3] = 3.",
+          "Back at 2: low[3] = 3 is not earlier than 2. The part {3} cannot climb above 2, so 2 is a cut vertex.",
+          "Back at 1: low[2] = 0 is earlier than 1, so the part below climbs past 1. Vertex 1 is not needed.",
+          "Vertex 0 is the root and has only one child, namely 1. So it is not a cut vertex. The answer is 2."
+        ]
+      },
+      "use": "Use it to find single points of failure: a server, a station or a person without whom a network falls apart."
+    }
+  },
+  "scc": {
+    "idea": "The claim that needs a reason is this one: the last finisher sits in a group that nothing else leads into. The rest follows from it.",
+    "when": [
+      "Mutual reachability in a directed graph",
+      "Contract cycles to obtain a DAG",
+      "2-SAT or implication graphs"
+    ],
+    "derive": [
+      {
+        "text": "Imagine every group shrunk to one dot. The dots cannot form a circle, because then all their groups would be a single group. So some groups have no arrow coming in."
+      },
+      {
+        "text": "Take an arrow from a group C to another group C′. Compare the latest finish times of both groups."
+      },
+      {
+        "text": "If the search enters C first, it gets to C′ from there and must finish all of C′ before the vertex of C where it began. If it enters C′ first, it cannot get to C at all, so C is finished later. Both cases give the same order.",
+        "math": "C → C′ implies: latest finish in C > latest finish in C′"
+      },
+      {
+        "text": "So the vertex that finishes last of all lies in a group without incoming arrows. With turned arrows, this group has no outgoing ones."
+      },
+      {
+        "text": "The second search starts there and cannot leave. It labels exactly one group."
+      },
+      {
+        "text": "For the next start, take the latest finisher without a label. Turned arrows from its group lead only to groups with a later finish, and those are labelled. So again exactly one group is found."
+      }
+    ],
+    "proof": "Process roots by descending finish time. When root r of component C is chosen, any reversed edge leaving C goes to a component C″ with an original edge C″ → C. By the finish lemma C″ has a later maximum, so it is already labelled. The traversal therefore labels exactly C.",
+    "cost": "Reversing the graph and both DFS passes each cost O(V + E). The reversed copy needs O(V + E), the other arrays O(V).",
+    "breaks": [
+      {
+        "if": "the second pass uses the original graph",
+        "then": "In the example it starts at 0, which reaches everything, and labels all four vertices as one component."
+      },
+      {
+        "if": "the finish order is not reversed",
+        "then": "It starts at 3. In the reversed graph 3 reaches 2, 1 and 0, so everything merges again."
+      }
+    ],
+    "traps": [
+      "`push_back` belongs after the loop in `visit`.",
+      "Increase `id` after each root, not inside `assign`.",
+      "Both functions recurse up to V levels deep."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "4",
+        "edges": "[[0,1],[1,0],[1,2],[2,3],[3,2]]"
+      },
+      "steps": [
+        "First pass from 0: enter 0, 1, 2, 3.",
+        "Finish order: 3, 2, 1, 0. Reversed: 0, 1, 2, 3.",
+        "Root 0, id 0: the reversed edge of 1 → 0 leads to 1, so label[1] = 0.",
+        "From 1, the reversed edge of 0 → 1 leads to 0, already labelled. Edge 1 → 2 is not usable backwards from 1.",
+        "Root 2, id 1: the reversed edge of 3 → 2 leads to 3, so label[3] = 1.",
+        "From 2, the reversed edge of 1 → 2 leads to 1, already labelled."
+      ],
+      "result": "Labels [0, 0, 1, 1]: components {0, 1} and {2, 3}."
+    },
+    "recall": [
+      {
+        "q": "What order do the label numbers have in the condensation?",
+        "a": "Topological order. Every edge between components goes from a smaller to a larger label, since sources are labelled first."
+      },
+      {
+        "q": "Does the lemma hold for individual vertices: does u → v imply finish(u) > finish(v)?",
+        "a": "No. For 0 ↔ 1 started at 0, vertex 1 finishes first although 1 → 0 is an edge. It only holds for component maxima."
+      },
+      {
+        "q": "How many edges make a DAG of c ≥ 2 components with s sources and t sinks strongly connected?",
+        "a": "max(s, t). Each source needs an incoming edge and each sink an outgoing one, and a suitable pairing achieves this bound."
+      }
+    ],
+    "related": [
+      "condensation",
+      "topo-sort",
+      "two-sat",
+      "directed-cycle"
+    ],
+    "start": {
+      "ask": "In a town with one-way streets, which places can you go between in both directions? With 0 → 1, 1 → 0, 1 → 2 and 2 → 3, you can go from 0 to 1 and back, but from 2 there is no way back to 1. So the groups are {0, 1}, {2} and {3}. They are called strongly connected components, and Kosaraju's algorithm finds them.",
+      "words": [
+        {
+          "term": "Directed graph",
+          "means": "dots (vertices) joined by arrows. You may only travel along the arrow"
+        },
+        {
+          "term": "Strongly connected",
+          "means": "there is a way from a to b and also a way from b to a"
+        },
+        {
+          "term": "DFS",
+          "means": "depth-first search: follow arrows to new vertices as deep as possible, then go back"
+        },
+        {
+          "term": "Finish",
+          "means": "a vertex is finished when the search has tried all its arrows and leaves it for good"
+        }
+      ],
+      "slow": "You could start a search at every vertex and compare who reaches whom. With V vertices that is V searches. Large groups are walked through again for each of their members.",
+      "trick": "A search from a vertex finds everything it can reach, but it may leak into other groups that have no way back. So start in a group from which nothing leaks. Turn all arrows round: the groups stay the same, because a round trip is still a round trip. The first search tells you where to start: the vertex that finishes last sits in a group that no other group leads into. With the arrows turned, no arrow leads out of that group. A search from there finds exactly this group. Remove it and repeat.",
+      "walk": {
+        "inputs": {
+          "n": "4",
+          "edges": "[[0,1],[1,0],[1,2],[2,3]]"
+        },
+        "steps": [
+          "First search from 0: it walks 0, 1, 2, 3 and finishes them in the order 3, 2, 1, 0.",
+          "Turn all arrows and go through the vertices from last finished to first: 0, 1, 2, 3.",
+          "Start at 0. The turned arrow of 1 → 0 leads to 1. No other new vertex can be reached. Group 0 is {0, 1}.",
+          "Next without a group is 2. Its turned arrow leads to 1, which is taken already. Group 1 is {2}.",
+          "Next is 3. Its turned arrow leads to 2, which is taken. Group 2 is {3}. The labels are 0, 0, 1, 2."
+        ]
+      },
+      "use": "Use it to shrink all circles of a directed graph to single points. What is left has no circles, which makes many problems easy."
+    }
+  },
+  "max-flow": {
+    "idea": "The method repeats two things: find a path with room, then send as much as its narrowest edge allows. Still open is how the undo entries work exactly, and why the end of all paths means that the result is best possible.",
+    "when": [
+      "Maximum throughput with capacities",
+      "Minimum cost to separate two points",
+      "Matching or edge-disjoint paths"
+    ],
+    "derive": [
+      {
+        "text": "Let c(u, v) be the capacity and f(u, v) the present flow. From u to v you can add up to the unused part, and you can also cancel what flows from v to u.",
+        "math": "cap(u, v) = c(u, v) − f(u, v) + f(v, u)"
+      },
+      {
+        "text": "Take a path from source to sink on which every cap is above 0. The smallest cap on it is the most that all its edges can take. Send this amount f."
+      },
+      {
+        "text": "Each step of the path lowers cap in its direction and raises it in the other. Every vertex between the ends receives f more and passes on f more, so nothing gets lost.",
+        "math": "cap(u, v) −= f,   cap(v, u) += f"
+      },
+      {
+        "text": "When is it over? Choose any set S that contains the source but not the sink. All flow has to leave S somewhere, so it can never exceed the capacities of the edges that leave S.",
+        "math": "flow ≤ capacity out of S"
+      },
+      {
+        "text": "When the search fails, let S be the vertices it reached. Every edge out of S is full, and nothing flows back into S, or the search would have gone on. So the flow equals the limit of the last step and cannot be larger."
+      },
+      {
+        "text": "The search is a BFS, so it always takes a path with the fewest edges. That keeps the number of rounds small, however large the capacities are."
+      }
+    ],
+    "proof": "When BFS fails, let S be the reached vertices. Every original edge leaving S is full and every edge entering S carries zero net flow, or its residual edge would extend S. So |f| equals the capacity of the cut S. As no flow exceeds any cut, both are optimal.",
+    "cost": "BFS distances from the source never decrease. Between two saturations of the same edge its tail distance rises by at least 2, so each edge is a bottleneck O(V) times. That gives O(VE) rounds of O(E), plus rounds and matrix setup of size V: O(VE² + V²).",
+    "breaks": [
+      {
+        "if": "the reverse update is removed",
+        "then": "With unit edges 0→1, 0→2, 1→2, 1→3, 2→3, a path 0, 1, 2, 3 blocks everything at 1, but the maximum is 2."
+      },
+      {
+        "if": "paths are chosen arbitrarily",
+        "then": "With integers the number of rounds can grow with the flow value. With irrational capacities the method may never stop."
+      }
+    ],
+    "traps": [
+      "`adj` needs v → u even if only u → v was given.",
+      "Use `+=` for parallel edges.",
+      "`total` is an int, and sums of large capacities overflow."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "4",
+        "edges": "[[0,1],[0,2],[1,2],[1,3],[2,3]]",
+        "weights": "3 2 2 2 3"
+      },
+      "steps": [
+        "Path 0, 1, 3: min(3, 2) = 2, total = 2. cap(0,1) = 1, cap(1,3) = 0.",
+        "Path 0, 2, 3: min(2, 3) = 2, total = 4. cap(0,2) = 0, cap(2,3) = 1.",
+        "Path 0, 1, 2, 3: min(1, 2, 1) = 1, total = 5.",
+        "Now cap(0,1) = 0 and cap(0,2) = 0, so S = {0}.",
+        "Cut capacity: c(0,1) + c(0,2) = 3 + 2 = 5."
+      ],
+      "result": "Maximum flow 5, certified by the cut {0}."
+    },
+    "recall": [
+      {
+        "q": "Is the minimum cut unique?",
+        "a": "Not necessarily. The final S is the smallest one. Here {0, 1, 2} is also minimum: c(1,3) + c(2,3) = 2 + 3 = 5."
+      },
+      {
+        "q": "Why is the flow integral when capacities are integers?",
+        "a": "Every bottleneck is a minimum of integers, and updates preserve integrality. This is why bipartite matching can be solved as a flow."
+      },
+      {
+        "q": "How do you model a capacity on a vertex?",
+        "a": "Split v into v_in and v_out joined by an edge of that capacity. Direct incoming edges to v_in and outgoing edges from v_out."
+      }
+    ],
+    "related": [
+      "ford-fulkerson",
+      "dinic",
+      "kuhn",
+      "push-relabel"
+    ],
+    "start": {
+      "ask": "Water runs from a source through pipes to a sink, and each pipe carries only a certain amount per second. How much can arrive at most? With pipes 0 → 1 (4), 0 → 2 (2), 1 → 3 (1) and 2 → 3 (5), it is 3: one unit through 1 and two through 2. This amount is the maximum flow.",
+      "words": [
+        {
+          "term": "Capacity",
+          "means": "the most that a pipe (directed edge) can carry"
+        },
+        {
+          "term": "Source and sink",
+          "means": "the place where the flow starts, here 0, and the place where it must arrive, here the last vertex"
+        },
+        {
+          "term": "Path",
+          "means": "a way along pipes from the source to the sink"
+        },
+        {
+          "term": "Residual capacity",
+          "means": "how much the flow from u to v can still change: unused room, plus flow from v to u that could be taken back"
+        }
+      ],
+      "slow": "Pushing water along any free path until none is left can get stuck. An early path may block a pipe that two better paths needed. Trying all orders of paths would repair that, but there are far too many.",
+      "trick": "Allow yourself to change your mind. Whenever you send some amount from u to v, note that the same amount may be sent back from v to u. A later path may then run against the pipe. No water really flows backwards. It means that earlier water is taken out of this pipe and sent another way. With this permission a wrong early choice can always be corrected. If no path with room is left, even including such corrections, the flow is as large as possible.",
+      "walk": {
+        "inputs": {
+          "n": "4",
+          "edges": "[[0,1],[0,2],[1,3],[2,3]]",
+          "weights": "4 2 1 5"
+        },
+        "steps": [
+          "Search a path with few pipes: 0 → 1 → 3 has room 4 and 1. The narrowest pipe decides, so send 1. Total 1.",
+          "Now 1 → 3 is full, and 0 → 1 has 4 − 1 = 3 left.",
+          "Next path: 0 → 2 → 3 has room 2 and 5. Send 2. Total 1 + 2 = 3.",
+          "Now 0 → 2 is full too. From 0 the search still gets to 1, but no further.",
+          "The full pipes 0 → 2 and 1 → 3 separate {0, 1} from the sink. They carry 2 + 1 = 3, and nothing more can cross. The answer is 3."
+        ]
+      },
+      "use": "Use it for the largest throughput of a network, for the cheapest way to cut two places apart, and for matching problems."
+    }
+  },
+  "directed-cycle": {
+    "idea": "An arrow to an active vertex closes a cycle, that much is visible. The other half needs an argument: if no such arrow turns up, there really is no cycle.",
+    "when": [
+      "Deadlock or circular dependency detection",
+      "Validate that a graph is a DAG before a DP",
+      "Find a concrete cycle to show the user"
+    ],
+    "derive": [
+      {
+        "text": "While `dfs(u)` runs, the active vertices are the calls that led to u. Each one called the next along an arrow, so they form a path that ends at u."
+      },
+      {
+        "text": "Let u → v be an arrow to an active vertex v. The path leads from v to u, and the arrow leads back. That is a cycle.",
+        "math": "state[v] = 1  ⇒  v → … → u → v"
+      },
+      {
+        "text": "Let v be finished instead. Suppose there were a way from v to u. If u was active at that time, the search from v would have met an active vertex and reported a cycle. If u was unseen, it would have been visited and finished before v, but it is still active. So there is no such way, and the arrow u → v closes nothing."
+      },
+      {
+        "text": "Now suppose there is a cycle, and v is its first vertex to be visited. All others on it are still unseen. The search from v follows the cycle to the vertex just before v, while v is still active. Its arrow to v is noticed, unless another cycle was reported before."
+      },
+      {
+        "text": "So the three states are exactly what is needed: 0 unseen, 1 active, 2 finished. State 2 also makes sure that no vertex is explored twice."
+      }
+    ],
+    "proof": "A report is correct by the path argument. For completeness, take any cycle and its first discovered vertex v. All other cycle vertices are unseen at that time, so unless a cycle is reported earlier, dfs(v) reaches the predecessor u of v before v finishes. The edge u → v then sees state 1.",
+    "cost": "Every vertex becomes active once and every edge is checked once, O(V + E). States and stack need O(V), the graph O(V + E).",
+    "breaks": [
+      {
+        "if": "states 1 and 2 are merged",
+        "then": "The diamond 0→1, 0→2, 1→3, 2→3 is acyclic, but 3 is found again from 2 and a false cycle is reported."
+      },
+      {
+        "if": "the graph is undirected",
+        "then": "Each edge back to the parent looks like a cycle of length 2. The incoming edge must be skipped."
+      }
+    ],
+    "traps": [
+      "Set state 2 after the loop, not before it.",
+      "Start from every vertex. A cycle may be unreachable from 0.",
+      "Propagate the true result: a bare call dfs(v) loses it."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "4",
+        "edges": "[[0,1],[0,2],[1,3],[2,3],[3,2]]"
+      },
+      "steps": [
+        "dfs(0): state [1, 0, 0, 0]. Edge 0 → 1.",
+        "dfs(1): state [1, 1, 0, 0]. Edge 1 → 3.",
+        "dfs(3): state [1, 1, 0, 1]. Edge 3 → 2.",
+        "dfs(2): state [1, 1, 1, 1]. Edge 2 → 3.",
+        "state[3] = 1, so 3 is active: stack 0, 1, 3, 2.",
+        "The cycle is the stack from 3 to the top, then back to 3."
+      ],
+      "result": "Cyclic, with witness 3 → 2 → 3. The edge 0 → 2 was never examined."
+    },
+    "compare": {
+      "head": [
+        "",
+        "DFS states",
+        "Kahn"
+      ],
+      "rows": [
+        [
+          "Time",
+          "O(V + E)",
+          "O(V + E)"
+        ],
+        [
+          "Gives a cycle directly",
+          "yes",
+          "no, only a stuck set"
+        ],
+        [
+          "Recursion",
+          "up to V deep",
+          "none"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "How do you get a topological order from the same DFS?",
+        "a": "Record vertices when they become state 2 and reverse the list. Without cycles, every edge leads to a vertex that finishes earlier."
+      },
+      {
+        "q": "Does the search find a shortest cycle?",
+        "a": "No. It returns the first back edge in adjacency order. A shortest directed cycle needs, for instance, a BFS from each vertex."
+      },
+      {
+        "q": "Is a self-loop detected?",
+        "a": "Yes. While u is active, the edge u → u sees state[u] = 1."
+      }
+    ],
+    "related": [
+      "topo-sort",
+      "scc",
+      "graph-dfs",
+      "negative-cycle"
+    ],
+    "start": {
+      "ask": "Task 0 waits for task 2, and task 2 waits for task 0. Nothing can ever start. Is there such a circle anywhere in a set of arrows? With 0 → 1, 0 → 2, 2 → 1 and 2 → 0 the answer is yes: 0 → 2 → 0. This is directed cycle detection.",
+      "words": [
+        {
+          "term": "Directed graph",
+          "means": "dots (vertices) joined by arrows that may only be followed in their direction"
+        },
+        {
+          "term": "Cycle",
+          "means": "a way along arrows that comes back to its start"
+        },
+        {
+          "term": "DFS",
+          "means": "depth-first search: follow arrows to new vertices as deep as possible, then go back"
+        },
+        {
+          "term": "Active",
+          "means": "a vertex whose call has begun but is not finished, because we are still exploring from it"
+        }
+      ],
+      "slow": "You could start at every vertex and see whether some way returns to it. That is a full search for each vertex, and parts that contain no cycle are searched again every time.",
+      "trick": "Think of a thread that you lay behind you while you walk. The vertices on the thread are active: from each of them the arrows lead to where you stand now. If your next arrow points to a vertex on the thread, you have walked in a circle. An arrow to a vertex that you visited earlier but have left again proves nothing: two ways may meet without forming a circle. So a simple mark for visited is not enough. You need three states: never seen, on the thread, and finished.",
+      "walk": {
+        "inputs": {
+          "n": "3",
+          "edges": "[[0,1],[0,2],[2,1],[2,0]]"
+        },
+        "steps": [
+          "Start at 0 and mark it active.",
+          "Follow 0 → 1 and mark 1 active. No arrow leaves 1, so mark it finished and go back.",
+          "Follow 0 → 2 and mark 2 active. The thread is now 0, 2.",
+          "The arrow 2 → 1 leads to a finished vertex. That is harmless, because from 1 there was no way back.",
+          "The arrow 2 → 0 leads to an active vertex. The thread from 0 to 2 and this arrow form the cycle 0 → 2 → 0."
+        ]
+      },
+      "use": "Use it to find deadlocks, circular imports or impossible course requirements, and to check that a graph is free of cycles before you process it in order."
+    }
+  },
+  "kuhn": {
+    "idea": "Asking people to move is a recursive function. What must be explained is why one attempt per left vertex is enough, and why the result is really the maximum.",
+    "when": [
+      "Assign tasks to workers, each used once",
+      "Maximum set of disjoint pairs in a two-sided graph",
+      "Minimum vertex cover in a bipartite graph"
+    ],
+    "derive": [
+      {
+        "text": "Suppose u wants v. If v is free, take it. If v belongs to x, then u can have v exactly when x can find another partner. That is the same question for x, so the function calls itself."
+      },
+      {
+        "text": "The questions form a chain that switches between possible lines that are not chosen and lines that are chosen. It starts at u, who has no partner, and ends at a free right vertex.",
+        "math": "u, wanted v₁, owned by x₁, wanted v₂, owned by x₂, …, free v"
+      },
+      {
+        "text": "Now everybody on the chain takes what he wanted. Each vertex on it still has at most one partner. One wanted line more than owned lines means one more pair."
+      },
+      {
+        "text": "If x was asked in this attempt and found nothing, a second question in the same attempt meets the same situation. So `seen` allows one question per left vertex and attempt."
+      },
+      {
+        "text": "For the next left vertex the marks must be cleared, because the pairs may have changed since."
+      },
+      {
+        "text": "If no such chain exists any more, no larger matching exists. The proof below compares ours with a larger one and finds a chain."
+      }
+    ],
+    "proof": "Berge: if a larger matching M′ exists, the symmetric difference of M and M′ consists of paths and even cycles. Some path has more M′ edges, and it is an augmenting path for M. So a matching without augmenting paths is maximum. Also, a left vertex whose attempt fails cannot succeed after later augmentations, so one attempt each is enough.",
+    "cost": "One attempt clears L flags, enters each left vertex at most once and scans each edge at most once: O(L + E). L attempts and the `mate` array give O(L × (L + E) + R). Space is O(L + R + E).",
+    "breaks": [
+      {
+        "if": "the graph is not bipartite",
+        "then": "In an odd cycle, a vertex can be reached with both parities, and the simple `seen` rule misses paths. Edmonds’ blossom algorithm handles that."
+      },
+      {
+        "if": "`seen` is never cleared",
+        "then": "In the example L0 stays marked from its own attempt, so R0 can never be freed, L2 fails, and the result is 2."
+      }
+    ],
+    "traps": [
+      "`seen` marks left vertices and `mate` is indexed by right vertices. Swapping them reads out of bounds if L ≠ R.",
+      "Write `mate[v] = u` only after the recursive call succeeds.",
+      "The short-circuit order matters: `mate[v] < 0` prevents augment(−1)."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "3",
+        "m": "3",
+        "edges": "[[0,0],[0,1],[1,0],[1,2],[2,0]]"
+      },
+      "steps": [
+        "L0: R0 is free, mate = [0, −, −], count = 1.",
+        "L1: R0 belongs to L0. L0 retries: R0 leads back to itself and is refused, R1 is free.",
+        "So L0 takes R1 and L1 takes R0: mate = [1, 0, −], count = 2.",
+        "L2: only R0, owned by L1. L1 retries: R0 is refused, R2 is free.",
+        "So L1 takes R2 and L2 takes R0: mate = [2, 0, 1], count = 3."
+      ],
+      "result": "Maximum matching 3: L0–R1, L1–R2, L2–R0."
+    },
+    "recall": [
+      {
+        "q": "What would the greedy choice without rerouting give here?",
+        "a": "L0–R0, then L1–R2, and L2 finds R0 occupied: size 2. A maximal matching is always at least half the maximum."
+      },
+      {
+        "q": "When can no matching cover all left vertices?",
+        "a": "By Hall, exactly when some set A of left vertices has fewer than |A| neighbours. The left vertices seen in a failed attempt form such a set."
+      },
+      {
+        "q": "How large is a minimum vertex cover for this graph?",
+        "a": "3. By König it equals the maximum matching in every bipartite graph."
+      }
+    ],
+    "related": [
+      "bipartite",
+      "max-flow",
+      "hungarian",
+      "dinic"
+    ],
+    "start": {
+      "ask": "Two workers and two jobs. Worker L0 can do job R0 or R1, worker L1 can only do R0. Can both get a job, one job each? Yes: L1 takes R0 and L0 takes R1. Finding as many such pairs as possible is called maximum bipartite matching, and Kuhn's algorithm does it.",
+      "words": [
+        {
+          "term": "Bipartite graph",
+          "means": "dots in two groups, left (L) and right (R), with lines only between the groups. A line means: this pair is possible"
+        },
+        {
+          "term": "Matching",
+          "means": "a choice of lines in which nobody appears twice"
+        },
+        {
+          "term": "Partner",
+          "means": "the vertex on the other side of a chosen line"
+        },
+        {
+          "term": "Augmenting path",
+          "means": "a chain of moves that ends at a free partner and gives one more pair"
+        }
+      ],
+      "slow": "You could try all ways to hand out the jobs. With 10 workers and 10 jobs there are up to 3 628 800. Giving everybody the first free job is quick, but it can fail: if L0 takes R0, nothing is left for L1.",
+      "trick": "Take the first free job, but ask people to move when somebody else needs it. If L1 wants R0 and L0 has it, ask L0: can you do something else? If L0 finds another job, L1 gets R0, and one more pair exists. If the other job is taken as well, its owner is asked in the same way, and so on. Nobody loses a job in this, because everybody moves only when the new place is certain. Each person is asked at most once per attempt, so the questions cannot go round in circles.",
+      "walk": {
+        "inputs": {
+          "n": "2",
+          "m": "2",
+          "edges": "[[0,0],[0,1],[1,0]]"
+        },
+        "steps": [
+          "L0 looks for a job. R0 is free, so L0 takes it. 1 pair.",
+          "L1 looks for a job. Its only option R0 belongs to L0.",
+          "Ask L0 to move. R0 is the place it should leave, so that does not count. R1 is free.",
+          "L0 takes R1. Now R0 is free, and L1 takes it.",
+          "The pairs are L0–R1 and L1–R0. The maximum is 2."
+        ]
+      },
+      "use": "Use it to assign things one to one when only some pairs are possible: workers and jobs, students and projects, dominoes on a board."
+    }
+  },
+  "euler-path": {
+    "idea": "The degrees tell whether a trail can exist and where it must begin. The stack then does all the inserting without any search for the right place.",
+    "when": [
+      "Draw a figure without lifting the pen",
+      "Use every ticket, domino or edge exactly once",
+      "De Bruijn sequences and other overlap chains"
+    ],
+    "derive": [
+      {
+        "text": "Each visit in the middle of a trail uses one edge to arrive and one to leave. So only the two ends of the trail can have an odd degree."
+      },
+      {
+        "text": "Every edge adds 2 to the sum of all degrees. The sum is even, so the number of odd vertices is even too: 0 or 2 are possible for a trail, more are not."
+      },
+      {
+        "text": "With two odd vertices, start at one of them. Walk along unused edges and remove each one. At a vertex with even degree that you enter there is always an edge to leave by. So you can only get stuck at the other odd vertex."
+      },
+      {
+        "text": "The edges that are left have an even number at every vertex. So a walk that starts among them at a vertex of your trail can only get stuck at that same vertex. It is a round trip and can be inserted there."
+      },
+      {
+        "text": "The stack holds the present walk. When its top vertex has no edge left, the vertex is written down and removed. If the vertex below still has unused edges, a round trip starts there, and it is written down before that vertex. That is the insertion."
+      },
+      {
+        "text": "The list grows from the end of the trail to its start, so it is reversed. If some edges were in another part of the figure, the list has fewer than m + 1 entries, and the answer is empty."
+      }
+    ],
+    "proof": "Consecutive output vertices are joined by a distinct used edge. When u is output after the vertex w above it, the walk from w has ended, and new detours from u are closed because all remaining degrees are even. So they return to u and connect. Every edge of the component is pushed once, giving m + 1 vertices when all edges are in one component.",
+    "cost": "Each edge has two adjacency entries, each removed once, and one push. The total is O(V + E), including the degree scan. Lists, flags and output use O(V + E).",
+    "breaks": [
+      {
+        "if": "the walk starts at an even vertex while two are odd",
+        "then": "Starting this example at 0 outputs 0, 2, 1, 0, 3. The length is m + 1 = 5, but 0–3 is not an edge, so the length check does not detect it."
+      },
+      {
+        "if": "the edges lie in two components",
+        "then": "Two separate triangles have no odd vertices, but the output has 4 entries instead of 7, so the check returns empty."
+      }
+    ],
+    "traps": [
+      "Mark by edge id. Marking endpoint pairs would drop parallel edges.",
+      "Isolated vertices are allowed: `start` must have an edge, which is why it is set while reading edges.",
+      "Output on pop, not on push."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "4",
+        "edges": "[[0,1],[1,2],[2,0],[2,3]]"
+      },
+      "steps": [
+        "Degrees: 2, 2, 3, 1. Odd vertices are 2 and 3, so start = 3 (the last one).",
+        "Go 3 → 2 (id 3), 2 → 0 (id 2), 0 → 1 (id 0), 1 → 2 (id 1).",
+        "Vertex 2 has no unused edges: output 2.",
+        "Pop and output 1, 0, 2, 3 in turn.",
+        "Output 2, 1, 0, 2, 3 has 5 = 4 + 1 entries. Reverse it."
+      ],
+      "result": "Trail 3, 2, 0, 1, 2 uses all 4 edges."
+    },
+    "recall": [
+      {
+        "q": "A connected graph has 2k odd vertices with k ≥ 1. How many trails cover all edges?",
+        "a": "k. Each trail has two ends and each odd vertex must be an end. Adding k − 1 edges between odd vertices, finding a trail and cutting it there achieves k."
+      },
+      {
+        "q": "What is the condition for a closed trail in a directed graph?",
+        "a": "Indegree equals outdegree everywhere, and all edges lie in one connected component."
+      },
+      {
+        "q": "Why is the Hamiltonian version so much harder?",
+        "a": "No local count like degree parity decides it. The problem is NP-complete."
+      }
+    ],
+    "related": [
+      "graph-dfs",
+      "components",
+      "bridges",
+      "strong-orientation"
+    ],
+    "start": {
+      "ask": "Can you draw a figure in one line, without lifting the pen and without drawing any line twice? For the triangle 0, 1, 2 with an extra line 0–3 it works: 3, 0, 2, 1, 0. Such a drawing is called an Eulerian path, and Hierholzer's algorithm finds one.",
+      "words": [
+        {
+          "term": "Vertex and edge",
+          "means": "a vertex is a corner of the figure, an edge is a line between two corners"
+        },
+        {
+          "term": "Degree",
+          "means": "the number of edges at a vertex"
+        },
+        {
+          "term": "Odd vertex",
+          "means": "a vertex with an odd degree"
+        },
+        {
+          "term": "Stack",
+          "means": "a pile: the last thing put on is the first one taken off"
+        }
+      ],
+      "slow": "You could try all orders of the lines and turn back whenever you are stuck. The number of orders explodes, and with 20 lines it is hopeless. Most tries repeat the same beginning and get stuck at the same place.",
+      "trick": "First count the lines at each corner. Whoever passes through a corner uses two lines, one in and one out. So an odd corner can only be the start or the end, and there may be at most two of them. Then walk along unused lines until you are stuck. That is no failure: lines that were left out form round trips that start and end at a corner you visited. Go back along your way to such a corner, walk the round trip, and insert it there. Writing corners down only when they have no unused line left puts all pieces in the right order.",
+      "walk": {
+        "inputs": {
+          "n": "4",
+          "edges": "[[0,1],[1,2],[2,0],[0,3]]"
+        },
+        "steps": [
+          "Edges: 0–1, 1–2, 2–0, 0–3. The degrees are 3, 2, 2, 1. The odd vertices are 0 and 3, so start at 3.",
+          "Walk 3 → 0 → 2 → 1 → 0, always along an unused edge. All 4 edges are used now.",
+          "At 0 there is no unused edge. Write down 0 and go back.",
+          "1, 2, 0 and 3 have no unused edge either. Write them down in this order.",
+          "Written: 0, 1, 2, 0, 3. Read it backwards: 3, 0, 2, 1, 0 uses every edge once."
+        ]
+      },
+      "use": "Use it when every connection must be used exactly once: domino chains, flight tickets, routes for a street sweeper."
+    }
+  },
+  "kirchhoff": {
+    "idea": "Why should a determinant count trees? The table can be written as a product of two simpler tables. From that, the sum over all choices of edges appears by itself.",
+    "when": [
+      "Count spanning trees or networks without cycles",
+      "V is up to a few hundred, too large for enumeration",
+      "Probability that an edge is in a uniform spanning tree"
+    ],
+    "derive": [
+      {
+        "text": "Give each edge any direction. Make a table B with one row per vertex and one column per edge: +1 where the edge ends, −1 where it starts, 0 elsewhere. Multiplying B with its mirrored copy gives the Laplacian L.",
+        "math": "L = B · Bᵀ"
+      },
+      {
+        "text": "Each column of B has one +1 and one −1, so all rows together add up to 0. That is why the determinant of the full L is 0. Strike out the row of one vertex r, and call the rest B′."
+      },
+      {
+        "text": "A known rule (Cauchy–Binet) writes the determinant of such a product as a sum over all sets S of V − 1 columns, that is, over all choices of V − 1 edges.",
+        "math": "det(B′ · B′ᵀ) = Σ det(B′ with columns S)²"
+      },
+      {
+        "text": "If S contains a circle, go round it and add its columns with a plus or minus for the direction. Everything cancels to 0, so this determinant is 0. The set adds nothing."
+      },
+      {
+        "text": "If S has no circle, it is a spanning tree. Take a leaf other than r: its row has a single entry, ±1. Remove it with its edge and repeat. The determinant is a product of ±1, and its square is 1."
+      },
+      {
+        "text": "The code clears the table below the diagonal. It multiplies crosswise and divides by the pivot before, a method named after Bareiss. The division never leaves a remainder, so all numbers stay whole, and the last corner is the determinant.",
+        "math": "a[i][j] = (a[i][j] · a[k][k] − a[i][k] · a[k][j]) / previous"
+      }
+    ],
+    "proof": "The derivation counts each spanning tree exactly once. The elimination is Bareiss: after step k every entry is itself a minor of the integer matrix, so the division by the previous pivot is exact. A pivot is a leading minor. It is 0 only if some vertices have no connection to the rest, and then the answer 0 is correct.",
+    "cost": "Filling the matrix takes O(E), and the elimination has three nested loops, O(V³). The matrix takes O(V²).",
+    "breaks": [
+      {
+        "if": "the full Laplacian is used",
+        "then": "Its determinant is 0 for every graph, because each row sums to 0."
+      },
+      {
+        "if": "the graph is directed",
+        "then": "Use the outdegree or indegree Laplacian and delete the root’s row and column. The count then depends on the root."
+      }
+    ],
+    "traps": [
+      "The loops stop at n − 1: the last vertex is the deleted row and column.",
+      "The product is formed before the division and can overflow `long long` even if the answer fits.",
+      "n = 1 must return 1, since the empty minor has determinant 1."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "4",
+        "edges": "[[0,1],[1,2],[2,3],[3,0],[0,2]]"
+      },
+      "steps": [
+        "Degrees: 3, 2, 3, 2. Delete vertex 3.",
+        "Minor: [3, −1, −1], [−1, 2, −1], [−1, −1, 3].",
+        "k = 0, previous = 1: a[1][1] = 2·3 − (−1)(−1) = 5.",
+        "a[1][2] = (−1)·3 − (−1)(−1) = −4, and a[2][1] = −4.",
+        "a[2][2] = 3·3 − (−1)(−1) = 8.",
+        "k = 1, previous = 3: a[2][2] = (8·5 − (−4)(−4)) / 3 = 24 / 3 = 8."
+      ],
+      "result": "8 spanning trees. Check: C(5, 3) = 10 edge triples minus the 2 triangles."
+    },
+    "recall": [
+      {
+        "q": "Derive Cayley’s formula for the complete graph on V vertices.",
+        "a": "The minor is V·I − J of size V − 1. Its eigenvalues are V, V − 2 times, and V − (V − 1) = 1 once. The product is V^(V−2)."
+      },
+      {
+        "q": "How do you count the spanning trees that contain a given edge?",
+        "a": "Total minus the count with that edge deleted. Alternatively contract the edge and count, keeping parallel edges."
+      },
+      {
+        "q": "Why does it not matter which vertex is deleted?",
+        "a": "Every spanning tree covers all vertices, so any vertex can act as r. The expansion counts the same set of trees."
+      }
+    ],
+    "related": [
+      "determinant",
+      "labeled-graphs",
+      "kruskal",
+      "prufer"
+    ],
+    "start": {
+      "ask": "In how many ways can you connect all points of a network with as few of its lines as possible? For a triangle there are 3 ways: leave out one of the three lines. Such a minimal connection is called a spanning tree, and Kirchhoff's theorem counts them with a single number computed from a table.",
+      "words": [
+        {
+          "term": "Vertex and edge",
+          "means": "the points of the network and the lines between them"
+        },
+        {
+          "term": "Spanning tree",
+          "means": "a set of edges that connects all vertices without any closed circle"
+        },
+        {
+          "term": "Degree",
+          "means": "the number of edges at a vertex"
+        },
+        {
+          "term": "Determinant",
+          "means": "a number computed from a square table. For two rows a b and c d it is a·d − b·c"
+        },
+        {
+          "term": "Laplacian",
+          "means": "a table with the degrees on the diagonal and −1 for every edge between its row and its column"
+        }
+      ],
+      "slow": "You could test every set of V − 1 edges and count those that connect everything. With 15 vertices and all lines between them there are already about 2 · 10¹⁵ spanning trees. Counting them one by one is out of the question.",
+      "trick": "Write the network as a table: each row is a vertex, its degree stands on the diagonal, and −1 marks each neighbour. Strike out one row and the same column, then compute the determinant. A determinant is a huge sum in disguise. Here each choice of V − 1 edges adds something to it: exactly 1 if the edges form a spanning tree, and 0 if they contain a circle. So the sum counts the trees. A computer gets a determinant by clearing the table column by column, which takes about V³ steps instead of the huge sum.",
+      "walk": {
+        "inputs": {
+          "n": "3",
+          "edges": "[[0,1],[1,2],[2,0]]"
+        },
+        "steps": [
+          "Triangle: every vertex has degree 2, so the rows are 2 −1 −1, then −1 2 −1, then −1 −1 2.",
+          "Strike out the last row and the last column. Left are the rows 2 −1 and −1 2.",
+          "The determinant is 2 · 2 − (−1) · (−1) = 4 − 1 = 3.",
+          "So the triangle has 3 spanning trees, one for each edge that can be left out."
+        ]
+      },
+      "use": "Use it whenever spanning trees must be counted, and also for the chance that a certain edge belongs to a random spanning tree."
+    }
+  },
+  "second-mst": {
+    "idea": "Pricing the swaps is easy. The claim that one swap is always enough needs a reason, and so does the care about equal weights.",
+    "when": [
+      "Second cheapest network, strictly heavier",
+      "Is the MST unique",
+      "Cost of forcing a given edge into the tree"
+    ],
+    "derive": [
+      {
+        "text": "First build a minimum tree T, taking edges from light to heavy and skipping those that close a circle. Keep the skipped ones in a list."
+      },
+      {
+        "text": "Add a skipped edge x to T. There was exactly one tree path between its ends, so exactly one circle appears. Removing any edge t of that path gives a spanning tree again.",
+        "math": "new cost = cost(T) + w(x) − w(t)"
+      },
+      {
+        "text": "T is minimal, so no swap makes it cheaper. That means w(x) ≥ w(t) for every t on the path."
+      },
+      {
+        "text": "If w(x) = w(t), the price stays the same. Such swaps do not count here, because we want a strictly higher price. So looking only at the heaviest edge of the path is not enough: if it ties, a lighter one may give the answer. The code tries them all."
+      },
+      {
+        "text": "Why is one swap enough? Any other tree T′ can be reached from T by several swaps, each of which is also possible alone and never lowers the price. Together they raise it to the price of T′. If T′ is strictly dearer, at least one of the swaps raises the price, and alone it costs no more than all together."
+      }
+    ],
+    "proof": "Let T′ be the lightest strictly heavier tree. The exchange theorem gives a bijection from edges t of T \\ T′ to edges x of T′ \\ T such that each T − t + x is a spanning tree. The gains w(x) − w(t) are all ≥ 0 and add up to cost(T′) − cost(T) > 0. So one gain is positive and at most the sum. That single swap is strictly heavier than T and no heavier than T′.",
+    "cost": "Sorting takes O(E log E). Component relabelling costs O(V) per tree edge. Each of the at most E remaining edges runs one BFS on a tree with V − 1 edges, O(EV). Storage is O(V + E).",
+    "breaks": [
+      {
+        "if": "only the maximum path edge is tested",
+        "then": "In the example x = 3 has path weights 2 and 1 against 0-3 and the maximum is 3. That swap ties at 6, and the real answer 7 is missed for this edge."
+      },
+      {
+        "if": "the graph has no non-tree edge",
+        "then": "Only one spanning tree exists, so the result stays LLONG_MAX."
+      }
+    ],
+    "traps": [
+      "Both failure cases return LLONG_MAX: disconnected, or no strictly heavier tree.",
+      "`cost` is an int. The `0LL` only protects the final sum.",
+      "A self-loop is always in `rest`, but its path is empty, so it adds no candidate."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "4",
+        "edges": "[[0,1],[1,2],[2,3],[0,3],[0,2]]",
+        "weights": "1 2 3 3 4"
+      },
+      "steps": [
+        "MST: 0-1 (1), 1-2 (2), 2-3 (3), cost = 6. Rest: 0-3 (3), 0-2 (4).",
+        "Add 0-3: remove 2-3: 6 + 3 − 3 = 6, a tie, rejected.",
+        "Remove 1-2: 6 + 3 − 2 = 7. Remove 0-1: 6 + 3 − 1 = 8.",
+        "Add 0-2: remove 1-2: 6 + 4 − 2 = 8. Remove 0-1: 6 + 4 − 1 = 9.",
+        "Minimum of 7, 8, 8, 9 is 7."
+      ],
+      "result": "Second distinct weight 7. The MST is not unique, because one swap ties."
+    },
+    "recall": [
+      {
+        "q": "How do you change the code to allow a second tree of equal weight?",
+        "a": "Replace > by ≥ in the test. Then the example gives 6, and the maximum path edge would be enough."
+      },
+      {
+        "q": "How would you reduce the O(EV) part to O(E log V)?",
+        "a": "Binary lifting that stores the largest and the strictly second largest edge weight on each jump. If the largest equals w(x), use the second."
+      },
+      {
+        "q": "Does the third distinct weight also need only one swap from T?",
+        "a": "Not always. If two independent swaps each cost 1 more and no single swap costs 2 more, the weights are +0, +1, +2, and +2 needs both swaps."
+      }
+    ],
+    "related": [
+      "kruskal",
+      "prim",
+      "binary-lifting",
+      "union-find"
+    ],
+    "start": {
+      "ask": "The cheapest way to connect all villages is known, but it may not be used. What is the next price? In the triangle 0–1 for 1, 1–2 for 2, 0–2 for 4, the cheapest network costs 1 + 2 = 3. The next possible price is 5, with 0–1 and 0–2. This is the second minimum spanning tree, here with a price strictly above the first.",
+      "words": [
+        {
+          "term": "Spanning tree",
+          "means": "a set of edges that connects all vertices without any closed circle. Its cost is the sum of its weights"
+        },
+        {
+          "term": "MST",
+          "means": "minimum spanning tree: one with the smallest possible cost"
+        },
+        {
+          "term": "Swap",
+          "means": "remove one edge of the tree and add another edge, so that everything is connected again"
+        },
+        {
+          "term": "Tree path",
+          "means": "the only way between two vertices inside a tree"
+        }
+      ],
+      "slow": "You could forbid each edge of the cheapest tree in turn and build the best tree without it. That sorts and joins almost the same edges again for every forbidden edge. It also needs extra care when another tree has exactly the same price.",
+      "trick": "The second best tree is only one swap away from the best one. So build the cheapest tree once and price all swaps. Take an edge that is not in the tree and add it. Now there is one closed circle: the new edge and the tree path between its ends. Take out any edge of this circle and you have a tree again. The new price is the old one plus the added edge minus the removed edge. Keep the smallest price that is really higher than the first.",
+      "walk": {
+        "inputs": {
+          "n": "3",
+          "edges": "[[0,1],[1,2],[0,2]]",
+          "weights": "1 2 4"
+        },
+        "steps": [
+          "The cheapest tree takes 0–1 (1) and 1–2 (2): cost 3. The edge 0–2 (4) is left over.",
+          "Add 0–2. The circle is 0–2, 2–1, 1–0.",
+          "Remove 1–2: 3 + 4 − 2 = 5. That is higher than 3, so 5 is the best so far.",
+          "Remove 0–1 instead: 3 + 4 − 1 = 6. That does not beat 5.",
+          "No other edge is left over, so the second price is 5."
+        ]
+      },
+      "use": "Use it to find a backup network, to test whether the cheapest network is the only one, or to see what a forced edge would cost."
+    }
+  },
+  "offline-deletion": {
+    "idea": "A cable's life is an interval of time. What is left is to cut the interval into few blocks, and to see that walking through the block tree gives every moment exactly its own cables.",
+    "when": [
+      "Edges are inserted and deleted, and all operations are known beforehand",
+      "Connectivity or component count at every moment",
+      "A structure supports add and undo, but not delete"
+    ],
+    "derive": [
+      {
+        "text": "Write each edge with its first and last moment. Pulling out a cable is then only the end of an interval, not an action of its own."
+      },
+      {
+        "text": "Put the moments into a segment tree: the root is all of time, each block has two halves, each leaf is a single moment. Store an edge on every block that lies completely inside its interval while the block above does not. On each level that happens at most twice.",
+        "math": "at most about 2 · log₂ T blocks per edge"
+      },
+      {
+        "text": "Take a moment t. If the edge is present at t, exactly one block on the way from the root to the leaf t carries it. If it is not present, none does."
+      },
+      {
+        "text": "So walk through the tree in depth. On entering a block, join its edges and write down every parent that changed. When you stand at a leaf, exactly the right edges are joined, and `count` is the answer."
+      },
+      {
+        "text": "On leaving a block, take back the joins it made, the newest first. Everything entered later has already been left and undone, so the newest notes are really its own."
+      },
+      {
+        "text": "An undo must restore everything. A join changes one parent and one size, so both can be reset. Path compression would change many more parents, so it is left out, and joining the smaller group below the larger keeps the trees flat.",
+        "math": "depth ≤ log₂ V"
+      }
+    ],
+    "proof": "True at every step: on entering a node, the structure holds exactly the edges of its proper ancestors. Entry adds its own edges, and each child restores the state it received. At leaf t, all intervals containing t are represented once each, so `count` is correct. An undo reads size and parent in reverse order, so every field returns to its earlier value.",
+    "cost": "There are O(E log T) stored copies. Each needs two finds of O(log V), by union by size. The traversal visits O(T) nodes and setup takes O(V). Together this is within O((T + E log T) log V + V). Space is O(T + V + E log T).",
+    "breaks": [
+      {
+        "if": "operations arrive online",
+        "then": "The interval end is unknown. A fully dynamic structure such as Holm, de Lichtenberg and Thorup is needed."
+      },
+      {
+        "if": "path compression is added without logging",
+        "then": "Undo resets p[b], but compressed nodes still point to the old root, so separated groups look connected."
+      }
+    ],
+    "traps": [
+      "Subtract sz[b] from sz[p[b]] before resetting p[b].",
+      "Log only real unions. Skipped edges must not raise `count` on undo.",
+      "Endpoints of `spans` are inclusive."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "3",
+        "times": "4",
+        "edges": "[[0,1],[1,2]]",
+        "spans": "[[0,2],[1,3]]"
+      },
+      "steps": [
+        "Edge 0-1 on [0, 2] is stored at [0, 1] and [2, 2]. Edge 1-2 on [1, 3] is stored at [1, 1] and [2, 3].",
+        "Enter [0, 1]: unite 0-1, count = 3 − 1 = 2. Leaf 0: 2.",
+        "Leaf 1: unite 1-2, count = 1. Answer 1, undo to 2.",
+        "Leave [0, 1]: undo to 3.",
+        "Enter [2, 3]: unite 1-2, count = 2. Leaf 2: unite 0-1, count = 1, answer 1, undo to 2.",
+        "Leaf 3: answer 2. Leave: count = 3."
+      ],
+      "result": "Components over time: [2, 1, 1, 2]."
+    },
+    "recall": [
+      {
+        "q": "Why is union by size indispensable here?",
+        "a": "Without compression it is the only depth bound. A chain would make each find O(V). Bounds that only hold on average also fail, because an undo can bring back the expensive state again and again."
+      },
+      {
+        "q": "How would you maintain whether the graph is bipartite over time?",
+        "a": "Store the parity to the parent, still without compression. If an edge joins equal parities in one component, the whole block of time is not bipartite."
+      },
+      {
+        "q": "Can this technique add online insertions of new edges?",
+        "a": "Not in general. The tree is traversed in time order, so an edge must be known before its first node is entered."
+      }
+    ],
+    "related": [
+      "union-find",
+      "segment-tree",
+      "components",
+      "persistent-tree"
+    ],
+    "start": {
+      "ask": "Cables are plugged in and pulled out over time. How many separate groups of computers are there at each moment? With 3 computers, cable 0–1 present at times 0 to 2 and cable 1–2 only at time 1, the numbers of groups are 2, 1, 2. The method is offline deletion with a union-find that can undo.",
+      "words": [
+        {
+          "term": "Union-find",
+          "means": "a structure that stores groups. It joins two groups quickly, but it cannot take out a join from the middle"
+        },
+        {
+          "term": "Offline",
+          "means": "all changes are known before the work starts"
+        },
+        {
+          "term": "Undo list",
+          "means": "a note of every join, so that the last one can be taken back"
+        },
+        {
+          "term": "Block",
+          "means": "a stretch of time slots, such as times 0 to 1. The blocks form a tree: each one is cut into two halves"
+        }
+      ],
+      "slow": "You could build the groups anew for every moment. A cable that stays for a thousand moments is then joined a thousand times, always in the same way.",
+      "trick": "Union-find cannot delete, but it can undo its last join, like the undo key of an editor. So arrange the work so that only the last join ever has to go. Cut the time into halves, quarters and so on. Note each cable on the largest blocks during which it is present all the time. Then walk through the blocks: on entering a block join its cables, on leaving undo them. A long-lived cable is joined once for a whole block, not once for every moment.",
+      "walk": {
+        "inputs": {
+          "n": "3",
+          "times": "3",
+          "edges": "[[0,1],[1,2]]",
+          "spans": "[[0,2],[1,1]]"
+        },
+        "steps": [
+          "Cable 0–1 is there at times 0 to 2, so note it on the block of all times. Cable 1–2 goes on the block for time 1.",
+          "Enter the block 0 to 2 and join 0–1: 3 − 1 = 2 groups. Undo list: one join.",
+          "Time 0: no further cable. Answer 2.",
+          "Time 1: join 1–2. Now 2 − 1 = 1 group. Answer 1. Leave the block and undo this join: 2 groups again.",
+          "Time 2: no further cable. Answer 2. At the end undo 0–1.",
+          "The answers are 2, 1, 2."
+        ]
+      },
+      "use": "Use it when things are added and removed, your structure can only add and undo, and all questions are known beforehand."
+    }
+  },
+  "sparse-dijkstra": {
+    "idea": "The claim is that the smallest entry is final. After that, the only delicate point is how to live with several entries for the same vertex.",
+    "when": [
+      "Sparse graph, weights ≥ 0, single source",
+      "V up to about 10⁵ or 10⁶",
+      "Edge weights differ too much for BFS or 0–1 BFS"
+    ],
+    "derive": [
+      {
+        "text": "The last edge of a shortest way to v comes from some vertex u. The way up to u is then a shortest way to u.",
+        "math": "D(v) = smallest D(u) + w(u, v) over edges u → v,   D(0) = 0"
+      },
+      {
+        "text": "Weights are never negative, so D(u) ≤ D(v) for that u. If vertices are finished in the order of their distance, all that is needed for v is known in time."
+      },
+      {
+        "text": "The heap stores pairs (distance, vertex). It sorts by the first number, so its top is the nearest candidate."
+      },
+      {
+        "text": "When a vertex u is finished, test every edge that leaves it. If the way through u is shorter, write it down and push a new pair.",
+        "math": "d[v] = d[u] + w"
+      },
+      {
+        "text": "The heap cannot change an entry inside it. So a vertex may have several entries. The one with the current d[v] is among them and is the smallest of them, so it comes out first."
+      },
+      {
+        "text": "All others are outdated. The line `if(cur.first!=d[u]) continue;` recognises them, because their number no longer agrees with the table. So the edges of a vertex are not tested a second time."
+      }
+    ],
+    "proof": "Consider the first valid extraction of u with value d. On any path to u, let x be the first vertex not yet extracted. Its predecessor was extracted, so d[x] is at most the prefix cost, and d ≤ d[x] by the heap order. The remaining edges cost at least 0. So no path costs less than d.",
+    "cost": "Each edge is relaxed only at the single valid extraction of its tail, so there are at most E + 1 pushes. Every push and pop costs O(log(E + 2)), and initialisation adds O(V): O((V + E) log(E + 2)). Space O(V + E).",
+    "breaks": [
+      {
+        "if": "an edge is negative",
+        "then": "This lazy loop re-queues and still ends correctly without negative cycles, but can take exponential time. With a negative cycle reachable it never ends."
+      },
+      {
+        "if": "the stale test is removed",
+        "then": "Distances stay correct, but adjacency lists are scanned again for each old entry, up to O(E · V) work on dense graphs."
+      }
+    ],
+    "traps": [
+      "The pair must be (distance, vertex), or the heap orders by vertex number.",
+      "`d[u] + w` is an int. Large weights need `long long`.",
+      "Unreachable vertices keep INT_MAX. Do not add to it afterwards."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "4",
+        "edges": "[[0,1],[0,2],[2,1],[1,3]]",
+        "weights": "7 2 3 1"
+      },
+      "steps": [
+        "Pop (0, 0): push (7, 1) and (2, 2).",
+        "Pop (2, 2): 2 + 3 = 5 < 7, so d[1] = 5, push (5, 1).",
+        "Pop (5, 1): d[3] = 5 + 1 = 6, push (6, 3).",
+        "Pop (6, 3): no outgoing edges.",
+        "Pop (7, 1): 7 ≠ 5, skip."
+      ],
+      "result": "Distances [0, 5, 2, 6], with 4 pushes after the start and one stale entry."
+    },
+    "recall": [
+      {
+        "q": "Why is `cur.first != d[u]` as good as `cur.first > d[u]`?",
+        "a": "d[u] never rises after a push, so an entry can never be smaller than d[u]. Only equal or larger is possible."
+      },
+      {
+        "q": "When is the O(V²) array version preferable?",
+        "a": "When E is close to V². The heap version costs V² log V there, while the array version stays at O(V²)."
+      },
+      {
+        "q": "How do you count shortest paths in the same run?",
+        "a": "With positive weights: on a strict improvement set ways[v] = ways[u], on equality add ways[u]. Zero weights need a separate order, since v may be extracted before all contributions arrive."
+      }
+    ],
+    "related": [
+      "dijkstra",
+      "bellman-ford",
+      "zero-one-bfs",
+      "pape"
+    ],
+    "start": {
+      "ask": "A map has places and one-way roads with lengths. How far is every place from place 0? With 0 → 1 of length 6, 0 → 2 of length 1 and 2 → 1 of length 2, place 1 is 1 + 2 = 3 away, not 6. Dijkstra's algorithm finds all these distances. This version is made for maps with few roads per place.",
+      "words": [
+        {
+          "term": "Vertex and edge",
+          "means": "a vertex is a place, a directed edge is a one-way road. Its weight is its length, never negative"
+        },
+        {
+          "term": "Heap",
+          "means": "a box that hands you its smallest entry first. In C++ it is `priority_queue` with `greater`; without it, the largest entry comes first"
+        },
+        {
+          "term": "Sparse",
+          "means": "there are far fewer edges than pairs of vertices"
+        },
+        {
+          "term": "Outdated entry",
+          "means": "an entry in the heap whose place has got a shorter distance since"
+        }
+      ],
+      "slow": "To find the nearest place that is not finished, you could look through all places in every round. For 100 000 places that is 10¹⁰ looks, even if each place has only three roads. Almost all of them read numbers that did not change since the last round.",
+      "trick": "Always finish the nearest waiting place next. Its distance is certain, because every other way to it would first pass a waiting place that is at least as far, and roads never have a negative length. A heap hands you this nearest place without looking through all of them. When a place gets a better distance, put a new entry into the heap and leave the old one in it. Later the old one comes out with a number that no longer fits, and you throw it away.",
+      "walk": {
+        "inputs": {
+          "n": "3",
+          "edges": "[[0,1],[0,2],[2,1]]",
+          "weights": "6 1 2"
+        },
+        "steps": [
+          "Take place 0 with distance 0. Road 0 → 1 gives 6, road 0 → 2 gives 1. Both go into the heap.",
+          "The smallest entry is place 2 with 1. The road 2 → 1 gives 1 + 2 = 3, better than 6. Put (3, place 1) into the heap as well.",
+          "The smallest entry is place 1 with 3. That is final. No road leaves it.",
+          "The last entry is place 1 with 6. Its distance is 3 by now, so this entry is outdated. Skip it.",
+          "The distances are 0, 3, 1."
+        ]
+      },
+      "use": "Use it for shortest routes on large maps and networks, whenever no weight is negative."
+    }
+  },
+  "negative-cycle": {
+    "idea": "Three details make this work: the start with 0 everywhere, the meaning of a change in pass V, and the walk back that lands safely on the cycle.",
+    "when": [
+      "Print a cycle with negative total weight",
+      "Arbitrage, with weights −log(rate)",
+      "Explain why difference constraints contradict each other"
+    ],
+    "derive": [
+      {
+        "text": "The cycle may be anywhere, perhaps not reachable from vertex 0. So imagine an extra start with a free edge to every vertex. After using these edges every cost is 0, and that is exactly how the code begins."
+      },
+      {
+        "text": "Without a negative cycle, a cheapest way never needs to visit a vertex twice, so it has at most V − 1 edges after the free one. Then V − 1 passes settle everything. A change in pass V proves that a negative cycle exists."
+      },
+      {
+        "text": "Vertex x changed in pass V, because its predecessor had changed in this pass or the one before. That one changed because its own predecessor had, and so on back to pass 1.",
+        "math": "x, p[x], p[p[x]], …: at least V steps back are possible"
+      },
+      {
+        "text": "These are more than V positions, but there are only V vertices. So the chain runs into a loop. V steps back are enough to leave any tail in front of it."
+      },
+      {
+        "text": "From there, collect vertices until the first one comes again. Predecessors point against the edges, so the list is reversed at the end."
+      },
+      {
+        "text": "Why is the loop negative? Look at the moment when its last link u → v is set. For the other links a → b, d[b] is at least d[a] + w. At v the old cost was greater than d[u] + w. Add this up around the loop: the costs cancel, and 0 > sum of the weights remains."
+      }
+    ],
+    "proof": "Take a cycle of predecessor links at the moment its last link u → v is set. For all other links (a, b), d[b] ≥ d[a] + w, because d[a] can only have fallen since. For the last one, the old d[v] > d[u] + w. Summing cancels all d values and leaves 0 > total weight.",
+    "cost": "V passes over E edges, then V steps back and at most V steps to collect: O(VE + V). Arrays d, p and out use O(V).",
+    "breaks": [
+      {
+        "if": "the V steps back are skipped",
+        "then": "In the example x = 3 after the last pass. Collecting from 3 goes 2, 1, 2, 1, … and never returns to 3, so the loop does not end."
+      },
+      {
+        "if": "only d[0] = 0 and the others are infinite",
+        "then": "Only cycles reachable from 0 are found, and infinite values need a guard."
+      }
+    ],
+    "traps": [
+      "Reset x in every pass. An old x would report a cycle although the last pass was quiet.",
+      "Predecessors run backwards, so the output must be reversed.",
+      "The loop is a `do … while`. A plain `while(u != x)` would end at once."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "4",
+        "edges": "[[0,1],[1,2],[2,1],[2,3]]",
+        "weights": "1 -3 2 1"
+      },
+      "steps": [
+        "Edges: 0→1 (1), 1→2 (−3), 2→1 (2), 2→3 (1). Start d = [0, 0, 0, 0].",
+        "Pass 1: d[2] = 0 − 3 = −3, d[1] = −3 + 2 = −1, d[3] = −3 + 1 = −2.",
+        "Pass 2: d[2] = −4, d[1] = −2, d[3] = −3.",
+        "Pass 3: −5, −3, −4. Pass 4: −6, −4, −5. Last improvement x = 3.",
+        "p[1] = 2, p[2] = 1, p[3] = 2.",
+        "Four steps back from 3: 2, 1, 2, 1. So x = 1.",
+        "Collect 1, 2, 1 and reverse it."
+      ],
+      "result": "Cycle 1 → 2 → 1 with weight −3 + 2 = −1."
+    },
+    "recall": [
+      {
+        "q": "Are the final distances meaningful when a cycle is returned?",
+        "a": "No. The true infimum is −∞ for everything reachable from the cycle. The values only reflect the number of passes made."
+      },
+      {
+        "q": "Is the returned cycle the most negative one?",
+        "a": "No guarantee. Finding the most negative simple cycle is NP-hard, since it can encode a Hamiltonian cycle."
+      },
+      {
+        "q": "Why does a zero-weight cycle not trigger the detection?",
+        "a": "Going round it returns the same value, and the update needs a strict decrease. So distances reach a fixed point."
+      }
+    ],
+    "related": [
+      "bellman-ford",
+      "floyd-warshall",
+      "directed-cycle",
+      "min-cost-flow"
+    ],
+    "start": {
+      "ask": "Is there a round trip on which you gain something every time? With costs 1 → 2 for 1 and 2 → 1 for −3, going round costs 1 − 3 = −2, so you win 2 each time. Such a round trip is called a negative cycle. This lesson does not only say that one exists, it also prints it.",
+      "words": [
+        {
+          "term": "Directed edge",
+          "means": "a one-way connection between two vertices (points). Its weight is its cost and may be negative"
+        },
+        {
+          "term": "Pass",
+          "means": "one look at every edge of the list, lowering costs where a cheaper way appears"
+        },
+        {
+          "term": "Predecessor p[v]",
+          "means": "the vertex from which v got its present cost"
+        },
+        {
+          "term": "Bellman–Ford",
+          "means": "the method behind this: repeat passes until no cost can be lowered"
+        }
+      ],
+      "slow": "You could follow every possible round trip and add up its costs. Even in small graphs there are far too many of them. Bellman–Ford quickly tells that some negative cycle exists, but a plain yes does not show you which one.",
+      "trick": "Whenever a cost is lowered, remember who caused it. Without a negative cycle, V passes are more than enough for V vertices, and the last one changes nothing. If something still changes in pass V, ask who caused it, then who caused that, and so on. This chain has more members than there are vertices, so somebody appears twice. The part between is the cycle. The vertex where you begin may only hang on the cycle like a tail, so first go V steps back. After that you are certainly inside.",
+      "walk": {
+        "inputs": {
+          "n": "3",
+          "edges": "[[0,1],[1,2],[2,1]]",
+          "weights": "1 1 -3"
+        },
+        "steps": [
+          "Edges: 0 → 1 (1), 1 → 2 (1), 2 → 1 (−3). All costs start at 0.",
+          "Pass 1: 2 → 1 lowers vertex 1 to −3, so p[1] = 2. The other edges change nothing.",
+          "Pass 2: vertex 2 falls to −3 + 1 = −2 with p[2] = 1, then vertex 1 falls to −2 − 3 = −5.",
+          "Pass 3 still changes something: 2 falls to −4 and 1 falls to −7. With 3 vertices that proves a negative cycle.",
+          "Go 3 steps back from 1: 2, 1, 2. Then collect 2, 1, and 2 again.",
+          "Read it backwards along the arrows: 2 → 1 → 2, with cost −3 + 1 = −2."
+        ]
+      },
+      "use": "Use it to find a chain of currency trades with a profit, or to explain why a set of time conditions contradicts itself."
+    }
+  },
+  "fixed-walk-count": {
+    "idea": "One rule turns a layer into the next. It has to count every walk, and no walk twice. The last edge of the walk takes care of both.",
+    "when": [
+      "Number of ways to be at v after exactly k moves",
+      "Strings of length k accepted by an automaton",
+      "Linear recurrences seen as walks in a small graph"
+    ],
+    "derive": [
+      {
+        "text": "Let c(j, v) be the number of walks from 0 to v with exactly j edges. For j = 0 there is one walk, the empty one at vertex 0.",
+        "math": "c(0, 0) = 1, all others 0"
+      },
+      {
+        "text": "A walk with j ≥ 1 edges that ends at v has a last edge u → v. What comes before is a walk with j − 1 edges that ends at u."
+      },
+      {
+        "text": "The other way round, each walk to u with j − 1 edges and each edge u → v make exactly one walk to v. So adding over the edges counts everything once. Two parallel edges count as two different ways.",
+        "math": "c(j, v) = Σ c(j−1, u) over all edges u → v"
+      },
+      {
+        "text": "The formula only reads layer j − 1 and writes layer j. So two arrays are enough: `d` for the old layer and `next` for the new one."
+      },
+      {
+        "text": "The new array must start with zeros in every round. Then a walk with fewer edges can never slip into the count."
+      },
+      {
+        "text": "After k rounds, d[v] is the number of walks with exactly k edges."
+      }
+    ],
+    "proof": "Induction on j. The base is the empty walk. For the step, removing the last edge maps walks with j edges ending at v bijectively to pairs of an edge u → v and a walk with j − 1 edges ending at u. The loop adds exactly these pairs.",
+    "cost": "Each of the k layers clears V entries and scans E edges, and the initial array costs O(V): O(k(V + E) + V). Two layers use O(V).",
+    "breaks": [
+      {
+        "if": "one array is updated in place",
+        "then": "For edges 0→1, 1→2 in this order, vertex 2 receives a count already in layer 1, although it needs two edges."
+      },
+      {
+        "if": "simple paths are required",
+        "then": "The last vertex is no longer enough information. The state must contain the visited set, 2^V of them."
+      }
+    ],
+    "traps": [
+      "Counts can grow like (max outdegree)ᵏ and overflow `long long`. Most problems ask for a modulus.",
+      "k = 0 returns 1 at vertex 0, not an empty result.",
+      "For at most k edges, add up all layers. The last one alone is not cumulative."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "3",
+        "edges": "[[0,1],[1,2],[2,0],[1,0]]",
+        "k": "4"
+      },
+      "steps": [
+        "Layer 0: [1, 0, 0].",
+        "Layer 1: only 0→1 contributes: [0, 1, 0].",
+        "Layer 2: 1→2 and 1→0 contribute 1 each: [1, 0, 1].",
+        "Layer 3: 0→1 gives 1, 2→0 gives 1: [1, 1, 0].",
+        "Layer 4: 0→1 gives 1, 1→2 gives 1, 1→0 gives 1: [1, 1, 1]."
+      ],
+      "result": "One walk per end after 4 edges: 0→1→0→1→0, 0→1→2→0→1 and 0→1→0→1→2."
+    },
+    "compare": {
+      "head": [
+        "",
+        "Layered DP",
+        "Matrix power"
+      ],
+      "rows": [
+        [
+          "Time",
+          "O(k(V + E))",
+          "O(V³ log k)"
+        ],
+        [
+          "Space",
+          "O(V)",
+          "O(V²)"
+        ],
+        [
+          "Best for",
+          "sparse, moderate k",
+          "small V, k up to 10¹⁸"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "How do you get all lengths up to k with a single matrix power?",
+        "a": "Add an absorbing vertex z with a self-loop and an edge v → z for the target v. Walks of length k + 1 from 0 to z count all walks to v with 0 to k edges."
+      },
+      {
+        "q": "What does the trace of A³ count in an undirected simple graph?",
+        "a": "Closed walks of length 3. Each triangle is counted 3 · 2 = 6 times, for start and direction."
+      },
+      {
+        "q": "How do Fibonacci numbers appear here?",
+        "a": "Edges 0→0, 0→1, 1→0 give c(j, 0) = c(j−1, 0) + c(j−2, 0), because the only way through 1 takes two edges."
+      }
+    ],
+    "related": [
+      "fixed-walk-cost",
+      "binary-power",
+      "fibonacci",
+      "floyd-warshall"
+    ],
+    "start": {
+      "ask": "You stand at 0 and make exactly k moves along arrows. In how many ways can you end at each place? With 0 → 1, 0 → 2, 1 → 3 and 2 → 3 and k = 2 there are two ways to end at 3: over 1 or over 2. This is counting walks with a fixed number of edges.",
+      "words": [
+        {
+          "term": "Directed graph",
+          "means": "dots (vertices) joined by arrows (edges)"
+        },
+        {
+          "term": "Walk",
+          "means": "a sequence of moves along arrows. It may visit a vertex or use an arrow more than once"
+        },
+        {
+          "term": "Layer j",
+          "means": "the list that says, for each vertex, how many walks with exactly j edges end there"
+        }
+      ],
+      "slow": "Following every walk to its end takes as many steps as there are walks. If two arrows leave every vertex, that is 2ᵏ, more than a billion for k = 30. Many of these walks meet at the same vertex after the same number of moves, and from there on they all have the same options.",
+      "trick": "When two walks stand at the same place after the same number of moves, their past no longer matters. So do not keep the walks, keep one number per place. If 5 walks end at u and an arrow goes from u to v, then 5 longer walks end at v. One look at all arrows turns the numbers for j moves into the numbers for j + 1 moves. Write the new numbers into a new list. Otherwise a walk that moved in this round could move a second time.",
+      "walk": {
+        "inputs": {
+          "n": "4",
+          "edges": "[[0,1],[0,2],[1,3],[2,3]]",
+          "k": "2"
+        },
+        "steps": [
+          "0 moves: only the walk that stands still at 0. The numbers are 1, 0, 0, 0.",
+          "Move 1: the arrow 0 → 1 passes 1 on to vertex 1, and 0 → 2 passes 1 on to vertex 2. The numbers are 0, 1, 1, 0.",
+          "Move 2: 1 → 3 adds 1 to vertex 3, which gives 0 + 1 = 1.",
+          "Still move 2: 2 → 3 adds 1 more, which gives 1 + 1 = 2.",
+          "The numbers after 2 moves are 0, 0, 0, 2. Two walks end at vertex 3."
+        ]
+      },
+      "use": "Use it for the number of ways to be somewhere after exactly k steps, such as dice games, knight moves or counting texts built by fixed rules."
+    }
+  },
+  "fixed-walk-cost": {
+    "idea": "The number of edges belongs to the question, so it must belong to what is stored. The rest is one rule that leads from a layer to the next.",
+    "when": [
+      "Cheapest route with exactly k edges, flights or rounds",
+      "Negative weights with a fixed number of steps",
+      "Repeated min-plus products"
+    ],
+    "derive": [
+      {
+        "text": "Let m(j, v) be the smallest cost of a walk from 0 to v with exactly j edges. Before the first move only vertex 0 is possible.",
+        "math": "m(0, 0) = 0, all others ∞"
+      },
+      {
+        "text": "Look at the last edge u → v of a best walk. The part before it has j − 1 edges and ends at u. If a cheaper walk of that kind existed, exchanging it would make the whole walk cheaper. So that part is a best one itself.",
+        "math": "m(j, v) = min( m(j−1, u) + w(u, v) ) over all edges u → v"
+      },
+      {
+        "text": "The value m(j−1, v) does not appear on its own in this formula. Staying where you are is not a move, so an old price must not be carried over."
+      },
+      {
+        "text": "That is why `next` starts with ∞ everywhere in each round. Taking the old layer as a start would answer a different question: at most j edges."
+      },
+      {
+        "text": "An edge that starts at an unreachable vertex must be skipped. Otherwise ∞ plus a negative price would look like a real offer."
+      },
+      {
+        "text": "Round trips with a negative sum do no harm here, because the number of edges is limited to k."
+      }
+    ],
+    "proof": "Induction on j. An optimal walk with j edges to v ends with some edge u → v, and its prefix costs at least m(j−1, u), so the formula is not too large. Each candidate is the cost of a real walk with j edges, so it is not too small. Negative cycles cause no problem because k is finite.",
+    "cost": "Each layer resets V values and tests E edges. With the initial array this gives O(k(V + E) + V), and two layers use O(V).",
+    "breaks": [
+      {
+        "if": "`next` starts as a copy of `d`",
+        "then": "The result changes to at most k edges. In the example vertex 2 would give 1 instead of 6."
+      },
+      {
+        "if": "one array is updated in place",
+        "then": "Several edges can be used in one round, as in Bellman-Ford, and the edge count is lost."
+      }
+    ],
+    "traps": [
+      "Test for `base` before adding. A negative weight added to infinity looks like a valid smaller cost.",
+      "A finite result in layer j says nothing about layer j + 1. Here vertex 1 is reachable only for j = 1.",
+      "The answer need not be a simple path, even with positive weights."
+    ],
+    "worked": {
+      "inputs": {
+        "n": "3",
+        "edges": "[[0,1],[1,2],[0,2],[2,2]]",
+        "weights": "5 -2 1 3",
+        "k": "3"
+      },
+      "steps": [
+        "Edges: 0→1 (5), 1→2 (−2), 0→2 (1), 2→2 (3).",
+        "Layer 0: [0, ∞, ∞].",
+        "Layer 1: m(1) = 0 + 5 = 5, m(2) = 0 + 1 = 1: [∞, 5, 1].",
+        "Layer 2: m(2) = min(5 − 2, 1 + 3) = min(3, 4) = 3: [∞, ∞, 3].",
+        "Layer 3: m(2) = 3 + 3 = 6: [∞, ∞, 6]."
+      ],
+      "result": "Only vertex 2 has a walk with exactly 3 edges: 0, 1, 2, 2 at cost 5 − 2 + 3 = 6."
+    },
+    "compare": {
+      "head": [
+        "",
+        "This lesson",
+        "Bellman–Ford"
+      ],
+      "rows": [
+        [
+          "Edge count",
+          "exactly k",
+          "any"
+        ],
+        [
+          "Arrays",
+          "two, separated",
+          "one, in place"
+        ],
+        [
+          "Negative cycle",
+          "allowed",
+          "reported as failure"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Which graph change turns exactly k into at most k without touching the code?",
+        "a": "Add a self-loop of weight 0 at every vertex. Unused edges can then be spent waiting."
+      },
+      {
+        "q": "The best first step to 2 costs 1, but the best 2-edge walk does not use it. Does this contradict optimal substructure?",
+        "a": "No. The substructure concerns prefixes of equal length and end. The layer-2 optimum uses m(1, 1) = 5, which is optimal for its own state."
+      },
+      {
+        "q": "How do you handle k = 10¹⁸ with V = 50?",
+        "a": "Use min-plus matrix powers. The product is associative because addition distributes over min, so repeated squaring works in O(V³ log k)."
+      }
+    ],
+    "related": [
+      "fixed-walk-count",
+      "bellman-ford",
+      "floyd-warshall",
+      "negative-cycle"
+    ],
+    "start": {
+      "ask": "You must make exactly k flights, not more and not fewer. What is the cheapest price to end at each airport? With 0 → 1 for 1, 0 → 2 for 4, 1 → 3 for 5, 2 → 3 for 1 and k = 2, the cheapest way to 3 costs 4 + 1 = 5. This is the minimum cost walk with exactly k edges.",
+      "words": [
+        {
+          "term": "Directed edge",
+          "means": "a one-way flight from one vertex (airport) to another. Its weight is the price, which may be negative"
+        },
+        {
+          "term": "Walk",
+          "means": "a sequence of flights. It may visit an airport more than once"
+        },
+        {
+          "term": "Layer j",
+          "means": "the list of the cheapest prices to be at each vertex after exactly j edges. ∞ means impossible"
+        }
+      ],
+      "slow": "You could try every sequence of k flights. With two flights leaving each airport there are 2ᵏ of them. The usual shortest path methods do not help directly, because they choose the number of flights themselves and forget how many were used.",
+      "trick": "Suppose two travellers stand at the same airport after the same number of flights. From now on they have the same options, so only the cheaper one can matter. Keep one price per airport for each number of flights. To add a flight, look at all of them once: the price at its start plus its own price is an offer for its end, and the smallest offer wins. Write the new prices into a fresh list, so that nobody takes two flights in one round.",
+      "walk": {
+        "inputs": {
+          "n": "4",
+          "edges": "[[0,1],[0,2],[1,3],[2,3]]",
+          "weights": "1 4 5 1",
+          "k": "2"
+        },
+        "steps": [
+          "0 flights: you are at 0 for price 0. All other airports are impossible, ∞.",
+          "Flight 1: 0 → 1 gives 0 + 1 = 1, and 0 → 2 gives 0 + 4 = 4. Airport 0 itself becomes ∞, because nothing flies back.",
+          "Flight 2: 1 → 3 offers 1 + 5 = 6 for airport 3.",
+          "Then 2 → 3 offers 4 + 1 = 5, which beats 6.",
+          "After exactly 2 flights the prices are ∞, ∞, ∞, 5. The cheaper first flight was not part of the best trip."
+        ]
+      },
+      "use": "Use it when the number of moves is prescribed: exactly k flights, k rounds of a game, k working days."
+    }
+  }
+}

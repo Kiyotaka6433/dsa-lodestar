@@ -1,0 +1,2738 @@
+{
+  "shell-sort": {
+    "idea": "The big steps save work, but they leave the array only partly sorted. It remains to see how one pass works, why the passes help each other, and why the result is always correct.",
+    "when": [
+      "Small or medium arrays with almost no extra memory",
+      "No recursion or library allowed, as in embedded code",
+      "Data too large for plain insertion sort but simple code wanted"
+    ],
+    "derive": [
+      {
+        "text": "Count the disorder. An inversion is a pair of numbers that stands in the wrong order: a larger one somewhere left of a smaller one. A sorted array has none.",
+        "math": "i < j  and  a[i] > a[j]"
+      },
+      {
+        "text": "A move between neighbours removes exactly one inversion, because only that one pair changes its order. So plain insertion sort needs as many moves as there are inversions, up to n(n − 1)/2."
+      },
+      {
+        "text": "A move over a gap g passes the g − 1 numbers in between as well. It can repair many inversions at once. That is where the time is saved."
+      },
+      {
+        "text": "One pass with gap g is insertion sort in which \"the left neighbour\" means the cell g places to the left. The code lets `i` run through all cells, so it works on all g groups in turn and needs no extra loop."
+      },
+      {
+        "text": "Then halve the gap. An order that a larger gap created is not lost by a smaller one, so every pass starts with less disorder than the one before.",
+        "math": "gaps n/2, n/4, …, 1"
+      },
+      {
+        "text": "The last gap is 1. Then there is one group with all the numbers, so this pass alone would sort the array."
+      }
+    ],
+    "proof": "Within one pass this always holds, as in insertion sort: before step i, each group is sorted among the indices below i. The last pass has g = 1, one group with all elements, which is a complete insertion sort. So correctness does not depend on the earlier gaps, only the speed does.",
+    "cost": "With gap g there are g groups of about n/g values, costing at most g·(n/g)² = n²/g. Over the gaps 1, 2, 4, … the sum n²(1 + 1/2 + 1/4 + …) is below 2n², so O(n²) worst. It is reached: with halving gaps and n a power of two, odd and even positions first meet at gap 1. Space is O(1).",
+    "breaks": [
+      {
+        "if": "the last gap is not 1",
+        "then": "Groups never mix. With the final gap 2, the array 2, 1 is left unsorted."
+      },
+      {
+        "if": "stability is required",
+        "then": "Equal keys in different groups can pass each other, so their order is lost."
+      }
+    ],
+    "traps": [
+      "The inner test is `j>=gap`, not `j>0`. Otherwise a[j − gap] reads before the array.",
+      "`i` advances by 1, not by gap. Advancing by gap sorts only one group."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "8 7 6 5"
+      },
+      "steps": [
+        "Inversions: 6, so insertion sort alone needs 6 shifts",
+        "Gap 2, x = 6: 8 > 6, shift. Array 6 7 8 5",
+        "Gap 2, x = 5: 7 > 5, shift. Array 6 5 8 7",
+        "Gap 1, x = 5: 6 > 5, shift. Array 5 6 8 7",
+        "Gap 1, x = 8 stays. x = 7: 8 > 7, shift. Array 5 6 7 8"
+      ],
+      "result": "5 6 7 8 after 4 shifts instead of 6"
+    },
+    "recall": [
+      {
+        "q": "How many inversions can one shift by g remove?",
+        "a": "Seen as a swap of two cells, up to 2g − 1: the pair itself, and two for each of the g − 1 cells between them whose value lies between the two in size."
+      },
+      {
+        "q": "Why do gaps with a common factor perform badly?",
+        "a": "With gaps 8, 4, 2 an even index is never compared with an odd one until the gap is odd, so many inversions survive to the final pass."
+      },
+      {
+        "q": "Does a later pass with smaller gap destroy earlier order?",
+        "a": "No. An array that is g-sorted stays g-sorted after it is h-sorted. That theorem is what lets progress accumulate."
+      }
+    ],
+    "related": [
+      "insertion",
+      "quick",
+      "heapsort",
+      "counting-sort"
+    ],
+    "start": {
+      "ask": "How do you put numbers in order without extra memory, and without a small number at the far end taking a very long trip to the front? For 9 7 8 1 2 3 the answer is 1 2 3 7 8 9. Shell sort first compares cells that stand far apart, then closer ones, and at last neighbours.",
+      "words": [
+        {
+          "term": "Insertion sort",
+          "means": "take the next number, move every larger number on its left one place right, and put it into the hole"
+        },
+        {
+          "term": "Gap",
+          "means": "the distance between two cells that are compared. With gap 3, index 5 looks at index 2, not at index 4"
+        },
+        {
+          "term": "Group",
+          "means": "all cells that are reached from each other by steps of one gap: with gap 3, indexes 0, 3, 6, …"
+        }
+      ],
+      "slow": "Plain insertion sort moves a number by one place at a time. A 1 at the end of n numbers therefore needs n − 1 moves. If all small numbers stand on the right, that adds up to about n²/2 moves, and almost all of them are tiny steps in the same direction.",
+      "trick": "Take big steps first. With gap 3 a small number jumps three places in one move, and it passes several larger numbers at once. This puts the array roughly in order, not fully. Then shrink the gap. Insertion sort is fast when every number is already near its place, so the last pass with gap 1 has little left to do. That last pass is a complete insertion sort, so the result is always right.",
+      "walk": {
+        "inputs": {
+          "nums": "9 7 8 1 2 3"
+        },
+        "steps": [
+          "There are 6 numbers, so the first gap is 6 / 2 = 3. The groups are (9, 1), (7, 2) and (8, 3).",
+          "9 > 1, so the two trade places. The same happens to 7 and 2, and to 8 and 3. The array is now 1 2 3 9 7 8 after 3 moves.",
+          "The next gap is 1, the usual insertion sort. 2, 3 and 9 already stand right.",
+          "7: only 9 is larger, so 9 moves one place. Array 1 2 3 7 9 8.",
+          "8: again only 9 moves. Result 1 2 3 7 8 9 after 5 moves. Plain insertion sort needs 11."
+        ]
+      },
+      "use": "When you must sort in place with very short code and no recursion, for example on a small device."
+    }
+  },
+  "radix-sort": {
+    "idea": "Ten boxes per digit replace all comparisons. What is left to explain is why the last digit has to go first, how the code picks out one digit, and when it may stop.",
+    "when": [
+      "Many integers with a small number of digits",
+      "Fixed-length strings or dates as keys",
+      "Records where a stable order by several fields is needed"
+    ],
+    "derive": [
+      {
+        "text": "To read one digit, cut off the digits to its right by division and those to its left by the remainder. For p = 10 the number 802 gives 80 and then 0.",
+        "math": "digit = ⌊x / p⌋ mod 10"
+      },
+      {
+        "text": "One pass appends each number to the back of its bucket and later reads every bucket from the front. Numbers with the same digit therefore leave in the order in which they came."
+      },
+      {
+        "text": "Why not start with the highest digit? Then each of the ten buckets would have to be sorted on its own, and each of those would need ten more. Starting with the lowest digit, every pass can treat the whole array as one list."
+      },
+      {
+        "text": "Compare two numbers after a pass. If their current digits differ, this pass has put them in the right order. If the digits are equal, their order comes from the lower digits, and that was already right."
+      },
+      {
+        "text": "So after k passes the array is in order as far as the last k digits go. Multiply p by 10 and repeat until p is larger than the largest number. From then on every digit is 0 and nothing would change.",
+        "math": "p = 1, 10, 100, …  while  ⌊high / p⌋ > 0"
+      }
+    ],
+    "proof": "Induction on passes: after pass k the array is sorted by value mod 10ᵏ. In pass k + 1, values with different digit k + 1 are ordered by it, which decides the comparison mod 10ᵏ⁺¹. Values with equal digits keep their order, which is right by induction. After d passes, x mod 10ᵈ = x.",
+    "cost": "Each of the d passes distributes n values and collects 10 buckets: O(d(n + 10)). The buckets hold n values, so space is O(n + 10). For distinct values d ≥ log₁₀ n, so the total is not simply linear.",
+    "breaks": [
+      {
+        "if": "a pass is unstable",
+        "then": "21 and 23 are ordered by the ones pass. The tens digits are equal, so an unstable second pass may output 23, 21."
+      },
+      {
+        "if": "negative numbers appear",
+        "then": "x / p % 10 is negative and indexes before the bucket array. Subtract the minimum from every value first."
+      }
+    ],
+    "traps": [
+      "`p` must be `long long`: for values near 2³¹ − 1 it reaches 10¹⁰, which does not fit into an int.",
+      "The loop test is high / p > 0. An array of zeros makes no pass at all, which is correct.",
+      "Collect buckets from first to last element. Popping from the back reverses ties."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "31 13 3 30"
+      },
+      "steps": [
+        "Largest value 31, so two passes",
+        "Ones digits: 1, 3, 3, 0. Bucket 0: 30. Bucket 1: 31. Bucket 3: 13, 3",
+        "Collected: 30, 31, 13, 3",
+        "Tens digits: 3, 3, 1, 0. Bucket 0: 3. Bucket 1: 13. Bucket 3: 30, 31",
+        "30 stays before 31 because the ones pass put it there"
+      ],
+      "result": "3, 13, 30, 31"
+    },
+    "compare": {
+      "head": [
+        "",
+        "LSD radix",
+        "Counting sort",
+        "Merge sort"
+      ],
+      "rows": [
+        [
+          "Time",
+          "O(d(n + 10))",
+          "O(n + C)",
+          "O(n log n)"
+        ],
+        [
+          "Large value range",
+          "Fine",
+          "Too much memory",
+          "Fine"
+        ],
+        [
+          "Any comparable type",
+          "No",
+          "No",
+          "Yes"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Why does the n log n lower bound not apply?",
+        "a": "It counts comparisons, each with two outcomes. A bucket index has ten outcomes and reads the key's digits directly."
+      },
+      {
+        "q": "What base would you use for 32-bit integers?",
+        "a": "Base 256 or 65536: 4 or 2 passes with shifts and masks. The base should not exceed n by much, or clearing buckets dominates."
+      },
+      {
+        "q": "Is it linear for n distinct keys?",
+        "a": "Not in base 10: they need at least log₁₀ n digits, so d·n is Ω(n log n). With base n and keys below n², two passes give O(n)."
+      }
+    ],
+    "related": [
+      "counting-sort",
+      "bucket-sort",
+      "merge",
+      "suffix-array"
+    ],
+    "start": {
+      "ask": "Can you sort numbers without ever asking which of two is larger? Yes, by looking at their digits. For 42 17 45 12 you sort by the last digit, then by the first, and get 12 17 42 45. This is radix sort. The version that starts at the last digit is called LSD.",
+      "words": [
+        {
+          "term": "LSD",
+          "means": "least significant digit, the rightmost one. In 45 it is 5"
+        },
+        {
+          "term": "Bucket",
+          "means": "one of ten lists, one for each digit 0 to 9, in which numbers are collected"
+        },
+        {
+          "term": "Stable",
+          "means": "numbers that count as equal in a pass keep the order they had before it"
+        }
+      ],
+      "slow": "Sorting by comparing pairs needs about n·log₂ n comparisons: about 20 million for a million numbers. Each comparison gives one yes or no and forgets everything else about the two numbers. But the digits already say a lot about where a number belongs.",
+      "trick": "Imagine ten boxes labelled 0 to 9. Drop every number into the box of its last digit, then empty the boxes in order. Repeat with the next digit to the left. The later digits matter more, so they come later and may overrule the earlier passes. Numbers with the same digit stay in the order in which they arrived, and that order was made by the smaller digits. So no earlier work is lost.",
+      "walk": {
+        "inputs": {
+          "nums": "42 17 45 12"
+        },
+        "steps": [
+          "Last digits are 2, 7, 5, 2. Box 2 gets 42 and then 12, box 5 gets 45, box 7 gets 17.",
+          "Empty the boxes in order: 42 12 45 17. The array is now sorted by the last digit.",
+          "First digits are 4, 1, 4, 1. Box 1 gets 12 and then 17, box 4 gets 42 and then 45.",
+          "12 came before 17 because the first pass put it there. The box keeps that order.",
+          "Empty the boxes: 12 17 42 45. No digit is left, so this is the result."
+        ]
+      },
+      "use": "When you sort many whole numbers with few digits, or fixed-length codes such as dates and ids."
+    }
+  },
+  "bucket-sort": {
+    "idea": "Each number computes its own bucket. It remains to see why the buckets can be joined without comparing, and how much sorting is really left inside them.",
+    "when": [
+      "Values close to uniform over a known range",
+      "Fractions or measurements in [0, 1)",
+      "Average time matters more than the worst case"
+    ],
+    "derive": [
+      {
+        "text": "Turn the value into a bucket number by scaling the range 0 to 99 down to 0 to n − 1. A larger value never gets a smaller bucket number.",
+        "math": "bucket(x) = ⌊x · n / 100⌋"
+      },
+      {
+        "text": "So if x stands in an earlier bucket than y, then x < y. Sorted buckets can be written one after another, and no merging is needed."
+      },
+      {
+        "text": "Inside a bucket the numbers still have to be sorted. A simple sort of k numbers costs about k² steps, so one crowded bucket is much worse than many small ones."
+      },
+      {
+        "text": "How crowded are they? Add up k² over all buckets. This counts pairs of numbers in the same bucket. Each number forms a pair with itself, which gives n. Two different numbers meet with chance 1/n, which adds n(n − 1)/n.",
+        "math": "expected Σ kᵢ² = n + (n − 1) = 2n − 1"
+      },
+      {
+        "text": "So for evenly spread numbers all the sorting together costs about 2n steps, and the whole method takes time in proportion to n."
+      }
+    ],
+    "proof": "If x lies in an earlier bucket than y, then ⌊xn/100⌋ < ⌊yn/100⌋, which forces x < y because the index never decreases as x grows. So all values in one bucket are at most those in later ones. Each bucket is sorted, hence so is the concatenation.",
+    "cost": "Distribution and joining cost O(n). Sorting costs Σ kᵢ log kᵢ ≤ Σ kᵢ², expected at most 2n − 1 for uniform values, so O(n). If every value shares one bucket, `sort` alone costs O(n log n). Space is O(n).",
+    "breaks": [
+      {
+        "if": "the values are clustered",
+        "then": "100 values in 40..49 use only 10 buckets, so the loads grow with n and the work returns to O(n log n)."
+      },
+      {
+        "if": "a value lies outside 0..99",
+        "then": "x = 100 gives index n, one past the last bucket. Scale by the real minimum and maximum."
+      }
+    ],
+    "traps": [
+      "Multiply before dividing. Written as x / 100 * n it gives 0 for every x here.",
+      "`x*n` can overflow an int for larger ranges. Use `long long`.",
+      "`sort` is not stable. Use `stable_sort` if equal keys carry data."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "52 11 57 3"
+      },
+      "steps": [
+        "n = 4, so each bucket covers 25 values",
+        "52: ⌊208/100⌋ = 2",
+        "11: ⌊44/100⌋ = 0",
+        "57: ⌊228/100⌋ = 2",
+        "3: ⌊12/100⌋ = 0",
+        "Bucket 0: 11, 3 becomes 3, 11. Bucket 2: 52, 57 is already sorted"
+      ],
+      "result": "3, 11, 52, 57"
+    },
+    "recall": [
+      {
+        "q": "Why is the expected value of Σ kᵢ² equal to 2n − 1?",
+        "a": "Σ kᵢ² counts ordered pairs in the same bucket. The n pairs of a value with itself always count, and each of the n(n − 1) others does with probability 1/n."
+      },
+      {
+        "q": "How would you adapt it to a known but uneven distribution?",
+        "a": "Use the cumulative distribution F as index, ⌊n·F(x)⌋. F(x) is uniform for x drawn from that distribution, so the load argument applies again."
+      },
+      {
+        "q": "How does it differ from one radix sort pass?",
+        "a": "A radix pass buckets by a digit and relies on stability across passes. Here buckets are value ranges, so one distribution plus local sorting finishes."
+      }
+    ],
+    "related": [
+      "radix-sort",
+      "counting-sort",
+      "insertion",
+      "quick"
+    ],
+    "start": {
+      "ask": "You have numbers between 0 and 99 and want them in order. For 68 15 62 90 31 the answer is 15 31 62 68 90. Bucket sort uses the size of each number to guess its place: a 90 surely belongs near the end, a 15 near the front.",
+      "words": [
+        {
+          "term": "Bucket",
+          "means": "a small list that collects all numbers from one range, such as 60 to 79"
+        },
+        {
+          "term": "Spread evenly",
+          "means": "no part of the range holds many more numbers than another part"
+        },
+        {
+          "term": "⌊x⌋",
+          "means": "round down: ⌊3.4⌋ is 3"
+        }
+      ],
+      "slow": "A sort that compares pairs treats the numbers as if nothing were known about them, and needs about n·log₂ n comparisons. It compares 15 with 90 although their sizes already say that they belong to opposite ends.",
+      "trick": "Split the range 0 to 99 into n equal parts and give each part a bucket. A small calculation drops each number into its bucket. Numbers in different buckets never need to be compared, because everything in an earlier bucket is smaller. With n numbers in n buckets each bucket holds about one of them, so sorting the buckets costs almost nothing. This works only if the numbers are spread evenly.",
+      "walk": {
+        "inputs": {
+          "nums": "68 15 62 90 31"
+        },
+        "steps": [
+          "5 numbers, so 5 buckets. Each covers 100 / 5 = 20 values: 0 to 19, 20 to 39, and so on.",
+          "68 · 5 / 100 = 3.4, so 68 goes to bucket 3. In the same way 15 goes to 0, 62 to 3, 90 to 4 and 31 to 1.",
+          "Only bucket 3 holds two numbers: 68 and 62. Sort it to 62, 68. The other buckets need no work.",
+          "Read the buckets in order: 15, then 31, then 62 68, then 90. Bucket 2 is empty.",
+          "Result 15 31 62 68 90. The only two numbers that were compared are 68 and 62."
+        ]
+      },
+      "use": "When the numbers come from a known range and are spread fairly evenly, such as random fractions, measurements or scores."
+    }
+  },
+  "dutch-flag": {
+    "idea": "Three indexes are enough to remember the zones. What remains is to state exactly what each zone promises and to check that every swap keeps those promises.",
+    "when": [
+      "Exactly three classes and in-place output",
+      "Quicksort input with many keys equal to the pivot",
+      "One pass over the data"
+    ],
+    "derive": [
+      {
+        "text": "`low` is the first cell after the zeros, `mid` the first unknown cell and `high` the last unknown cell. Between low and mid there are only ones.",
+        "math": "[0, low) = 0   [low, mid) = 1   [mid, high] = ?   (high, n) = 2"
+      },
+      {
+        "text": "At the start all cells are unknown: low and mid are 0 and high is n − 1. All three promises hold, because the zones are empty."
+      },
+      {
+        "text": "If a[mid] is 1, it already stands right behind the other ones. Moving mid one step right adds it to their zone."
+      },
+      {
+        "text": "If a[mid] is 0, swap it with a[low]. That cell held the first 1, or it is the same cell when there are no ones yet. The 1 lands at the end of the ones, so both low and mid move right."
+      },
+      {
+        "text": "If a[mid] is 2, swap it with a[high] and move high left. The value that comes back was unknown, so mid must not move. It is examined in the next step."
+      },
+      {
+        "text": "Each step makes the unknown part one cell shorter. When mid passes high it is empty, and the three zones fill the whole array."
+      }
+    ],
+    "proof": "All four zone statements hold at the start with three empty zones. Each case above preserves them. In the 0 case, a[low] is a 1 if low < mid, or a[mid] itself if low = mid, so mid may advance. The unknown zone shrinks by one per step, and when it is empty the zones cover the array.",
+    "cost": "Each iteration removes exactly one unknown cell, so there are n iterations with at most one swap each: O(n) time. Three indices give O(1) space.",
+    "breaks": [
+      {
+        "if": "mid advances after a swap with high",
+        "then": "For 2, 0, 0: the swap brings 0 to index 0 and mid skips it. Harmless here, but for 1, 2, 0 the result is 1, 0, 2."
+      },
+      {
+        "if": "there are four classes",
+        "then": "One middle zone cannot separate two kinds. Use two passes or counting."
+      }
+    ],
+    "traps": [
+      "Loop while `mid<=high`. With < the last unknown cell is never examined.",
+      "In `swap(a[low++],a[mid++])` both indices must advance. If only low moves, it can pass mid and a finished 0 is swapped away again.",
+      "The method is not stable: swaps over a distance reorder equal records."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "2 0 1"
+      },
+      "steps": [
+        "low 0, mid 0, high 2: a[0] = 2, swap with a[2], array 1 0 2, high 1",
+        "a[0] = 1: mid 1",
+        "a[1] = 0: swap a[0] and a[1], array 0 1 2, low 1, mid 2",
+        "mid 2 > high 1, stop"
+      ],
+      "result": "0, 1, 2 after 3 iterations and 2 swaps"
+    },
+    "recall": [
+      {
+        "q": "Why is the value received from low always known?",
+        "a": "Everything before mid has been inspected. It is a 1 if the middle zone is nonempty, otherwise the swap is a cell with itself."
+      },
+      {
+        "q": "What does this do for quicksort on an array of equal keys?",
+        "a": "One partition puts all keys in the middle zone and nothing is left to recurse on: O(n) instead of the O(n²) a two-way split can reach."
+      },
+      {
+        "q": "Which quantity shows that the loop must end?",
+        "a": "The number of unknown cells, high − mid + 1. Every branch either raises mid or lowers high by exactly one."
+      }
+    ],
+    "related": [
+      "quick",
+      "quickselect",
+      "counting-sort",
+      "two-pointers"
+    ],
+    "start": {
+      "ask": "An array contains only 0s, 1s and 2s. Put it in order in one pass, inside the same array: 1 2 0 1 becomes 0 1 1 2. The name comes from the Dutch flag with its three stripes. The same method separates any records that fall into three groups.",
+      "words": [
+        {
+          "term": "In place",
+          "means": "the elements move inside the array, and no second array is used"
+        },
+        {
+          "term": "Zone",
+          "means": "a stretch of neighbouring cells about which the same thing is known"
+        },
+        {
+          "term": "Pivot",
+          "means": "the value that quicksort compares with. It splits the rest into smaller, equal and larger"
+        }
+      ],
+      "slow": "A normal sort needs about n·log₂ n comparisons and ignores that there are only three kinds. Counting the kinds and rewriting the array is quick for bare numbers, but it fails for records: you cannot rebuild a student from the fact that there were four in group 1.",
+      "trick": "Let the finished parts grow from both ends. Zeros collect on the left, twos on the right, ones behind the zeros, and what has not been looked at stays in the middle. Look at one unknown element. A 0 is swapped to the left part, a 2 to the right part, a 1 may stay. After each look one more element is in the correct part, so one pass is enough.",
+      "walk": {
+        "inputs": {
+          "nums": "1 2 0 1"
+        },
+        "steps": [
+          "Everything is unknown. low and mid stand at index 0, high at index 3.",
+          "Index 0 holds 1. It may stay, and mid moves to index 1.",
+          "Index 1 holds 2. Swap it with the last cell: 1 1 0 2. high moves to 2. The number that came back was never looked at, so mid waits.",
+          "Index 1 now holds 1. mid moves to index 2.",
+          "Index 2 holds 0. Swap it with index low = 0: 0 1 1 2. The number that came back is a 1, so mid may move on to 3.",
+          "mid has passed high, so nothing is unknown. The result is 0 1 1 2 after 4 looks."
+        ]
+      },
+      "use": "To sort three categories in one pass, or in quicksort when many values equal the pivot."
+    }
+  },
+  "cyclic-sort": {
+    "idea": "Every value knows its home. It remains to see when the index may advance, why no finished value is ever disturbed, and how many swaps are really needed.",
+    "when": [
+      "n values from the range 1 to n",
+      "Find missing or repeated numbers in O(1) extra space",
+      "Fewest writes matter"
+    ],
+    "derive": [
+      {
+        "text": "Counting cells from 0, value v belongs one place before index v.",
+        "math": "home = a[i] − 1"
+      },
+      {
+        "text": "If a[i] is not at home, swap it into its home. It is finished now. A new number has arrived at i and nobody has checked it, so stay at i and look again."
+      },
+      {
+        "text": "A finished number is never moved again. Only the value v would be swapped into the home of v, and there is only one such value."
+      },
+      {
+        "text": "If a[i] is at home, advance. Everything to the left of i is then finished."
+      },
+      {
+        "text": "Follow the displaced numbers: 4 stands in the home of 1, 1 in the home of 2, 2 in the home of 4. Such a ring of length L needs L − 1 swaps: each swap finishes one number, and the last swap finishes two.",
+        "math": "swaps = n − (number of cycles, counting single numbers at home)"
+      }
+    ],
+    "proof": "Each swap puts a value home that was not there, and it never displaces a home value, because in a permutation the home cell of v holds v only if v is there already. So at most n − 1 swaps happen and i can always advance afterwards. At the end every index holds its own value.",
+    "cost": "The loop runs once per swap and once per advance: at most (n − 1) + n steps, O(n), even though i often stays in place. Memory is O(1).",
+    "breaks": [
+      {
+        "if": "a value repeats",
+        "then": "For 1, 1 at i = 1 the home is 0, which also holds 1. Swapping equal values changes nothing and the loop never ends. Test a[i] ≠ a[home] instead."
+      },
+      {
+        "if": "a value is outside 1 to n",
+        "then": "`home` is not a valid index. Skip such values, as in the first missing positive problem."
+      }
+    ],
+    "traps": [
+      "Do not advance i after a swap: the new value has not been checked.",
+      "Compute `home` before the swap. `swap(a[i], a[a[i] - 1])` depends on a[i] while changing it, which is easy to get wrong when expanded by hand.",
+      "For values 0 to n − 1 the home is v, not v − 1."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "3 1 2"
+      },
+      "steps": [
+        "i = 0: 3 belongs at index 2, swap, array 2 1 3",
+        "i = 0: 2 belongs at index 1, swap, array 1 2 3",
+        "i = 0, 1, 2: all home, advance three times",
+        "One cycle of length 3: 3 − 1 = 2 swaps"
+      ],
+      "result": "1, 2, 3 after 2 swaps"
+    },
+    "recall": [
+      {
+        "q": "Why does the n log n lower bound for sorting not apply here?",
+        "a": "It uses the values as addresses, not only their order. The n log n bound covers comparison sorts only. Here the output is fixed in advance."
+      },
+      {
+        "q": "How do you find the first missing positive integer with it?",
+        "a": "Swap each v in 1..n to its home unless the home already holds v. Then the first index with a[i] ≠ i + 1 gives the answer i + 1, or n + 1 if none."
+      },
+      {
+        "q": "Is n − cycles the minimum number of swaps for any method?",
+        "a": "Yes. One swap changes the number of cycles by exactly one, and the sorted array has n cycles."
+      }
+    ],
+    "related": [
+      "counting-sort",
+      "selection",
+      "floyd-cycle",
+      "mex"
+    ],
+    "start": {
+      "ask": "An array of n cells holds each number from 1 to n once, in some mixed order. How do you sort it with as few swaps as possible? In 4 1 3 2 the 4 belongs in the last cell, the 1 in the first, and so on. Cyclic sort sends each number directly home.",
+      "words": [
+        {
+          "term": "Home",
+          "means": "the cell where a value belongs: 1 belongs at index 0, 2 at index 1, v at index v − 1"
+        },
+        {
+          "term": "Permutation",
+          "means": "an arrangement that uses every number exactly once, such as 4 1 3 2"
+        },
+        {
+          "term": "Cycle",
+          "means": "a chain of displaced numbers, each standing in the home of the next, which closes into a ring"
+        }
+      ],
+      "slow": "A normal sort compares numbers with each other, about n·log₂ n times, to find out where each belongs. Here that is wasted work. The number 4 already tells you its place: the fourth cell. An extra array would work too, but it doubles the memory.",
+      "trick": "Pick up the number in the current cell and swap it with whatever stands in its home. That number is now finished for good. The one that came back may be wrong as well, so treat it in the same way before you move on. Each swap finishes at least one number, so there can be at most n − 1 swaps, however mixed the array is.",
+      "walk": {
+        "inputs": {
+          "nums": "4 1 3 2"
+        },
+        "steps": [
+          "Index 0 holds 4. Its home is index 3. Swap: 2 1 3 4. The 4 is finished.",
+          "Index 0 now holds 2. Its home is index 1. Swap: 1 2 3 4. The 2 is finished, and the 1 has come home too.",
+          "Index 0 holds 1, which is at home. Move on.",
+          "Indexes 1, 2 and 3 hold 2, 3 and 4, all at home. The result is 1 2 3 4 after 2 swaps."
+        ]
+      },
+      "use": "When an array of length n holds numbers from 1 to n, above all to find a missing or repeated number without extra memory."
+    }
+  },
+  "majority-vote": {
+    "idea": "The pairing sounds as if you had to search for partners. It remains to see why two variables can do it while reading from left to right, and why the second pass is needed.",
+    "when": [
+      "A value that occurs more than n/2 times",
+      "A stream with room for only two variables",
+      "Combining partial results from several machines"
+    ],
+    "derive": [
+      {
+        "text": "Throw away two different values, and suppose m was a majority. At most one of the two was m. So m loses at most one copy while the list gets two shorter, and m still fills more than half.",
+        "math": "c > n/2   ⇒   c − 1 > (n − 2)/2"
+      },
+      {
+        "text": "Go on until no two different values are left. Everything that remains is equal, and if there was a majority, it is this value."
+      },
+      {
+        "text": "Read from left to right and keep only the values without a partner. They are always all equal, since two different ones would have been paired. So one value and one number describe them: `candidate` and `votes`."
+      },
+      {
+        "text": "A new value that equals the candidate adds a vote. A different one takes the partner role and removes a vote. When no vote is left, the next value starts as the new candidate."
+      },
+      {
+        "text": "In 1 2 3 the 3 survives although every value occurs once. So count the survivor in a second pass and accept it only if it fills more than half."
+      }
+    ],
+    "proof": "At every moment the values seen so far are `votes` copies of `candidate` plus disjoint pairs of different values. If m occurs more than n/2 times, the at most n/2 pairs contain at most one m each, so some m is unpaired. All unpaired values equal the candidate, hence m is it.",
+    "cost": "One pass to vote and one to count, each constant work per value: O(n). Two variables, O(1).",
+    "breaks": [
+      {
+        "if": "the second pass is dropped",
+        "then": "1, 2, 3 ends with candidate 3 and one vote, though no majority exists."
+      },
+      {
+        "if": "the threshold is n/3",
+        "then": "Two values can qualify and one candidate cannot represent them. Keep two candidates and cancel triples of different values."
+      }
+    ],
+    "traps": [
+      "Test `votes==0` before comparing. The new candidate must receive its own vote.",
+      "Strict majority: `total*2<=int(a.size())` means failure. Exactly half is not enough.",
+      "The final `votes` is not the frequency, only what was left unpaired."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "3 3 4 2 3"
+      },
+      "steps": [
+        "3: candidate 3, votes 1. 3: votes 2",
+        "4: votes 1. 2: votes 0",
+        "3: votes is 0, candidate 3, votes 1",
+        "Count: 3 occurs 3 times, and 2·3 = 6 > 5"
+      ],
+      "result": "3 is the majority, although only 1 vote was left"
+    },
+    "recall": [
+      {
+        "q": "Can the candidate be wrong in the middle of the scan when a majority exists?",
+        "a": "Yes. For 1, 1, 2, 2, 2 it is 1 for the first four values. Only the whole array's majority is promised at the end."
+      },
+      {
+        "q": "How do you merge the results (x, a) and (y, b) of two halves?",
+        "a": "If x = y add the counts. Otherwise pair them off: keep the one with more votes and |a − b|. Then verify by counting."
+      },
+      {
+        "q": "How does it generalise to values above n/k?",
+        "a": "Keep k − 1 candidates and cancel k different values at once (Misra-Gries). At most n/k cancellations occur, so each such value survives."
+      }
+    ],
+    "related": [
+      "frequency",
+      "mex",
+      "quickselect"
+    ],
+    "start": {
+      "ask": "In a list of votes, did somebody get more than half of all votes, and who? In 7 4 7 7 2 the number 7 appears three times out of five, so 7 has the majority. The Boyer–Moore method finds it with two variables and no table of counts.",
+      "words": [
+        {
+          "term": "Majority",
+          "means": "a value that fills more than half of the cells. Exactly half is not enough"
+        },
+        {
+          "term": "Candidate",
+          "means": "the value that is currently ahead and might be the majority"
+        },
+        {
+          "term": "Votes",
+          "means": "how many copies of the candidate have not been cancelled yet"
+        }
+      ],
+      "slow": "You could count every value on its own. With one loop per value that is up to n² comparisons. With a table of counts it is fast, but the table may need an entry for each of n different values, although you care about only one of them.",
+      "trick": "Let different values cancel each other in pairs, like opponents who both leave the room. Every pair removes at most one copy of the majority value. That value has more copies than all other values together, so its opponents run out first and it is what is left. If there is no majority, something may be left as well. Therefore the survivor must be counted once more at the end.",
+      "walk": {
+        "inputs": {
+          "nums": "7 4 7 7 2"
+        },
+        "steps": [
+          "7 comes first. It becomes the candidate with 1 vote.",
+          "4 is different. It cancels that vote: 0 votes. This 7 and this 4 are out.",
+          "7 comes when no vote is left, so it becomes the candidate again with 1 vote. The next 7 makes it 2.",
+          "2 is different and cancels one vote: 1 is left. The survivor is 7.",
+          "Check it: 7 occurs 3 times, and 2 · 3 = 6 is more than 5. So 7 is the majority."
+        ]
+      },
+      "use": "When you need the value that fills more than half of a list or a stream and may store almost nothing."
+    }
+  },
+  "next-permutation": {
+    "idea": "The counter picture gives the plan: find the pivot, raise it a little, reset the rest. It remains to see how each of these three jobs is done in one short scan.",
+    "when": [
+      "The next larger number with the same digits",
+      "Enumerate all arrangements in sorted order, duplicates once",
+      "Brute force over orders for n up to about 10"
+    ],
+    "derive": [
+      {
+        "text": "Go left from the end as long as the numbers do not rise from left to right. That suffix is already the largest order of its values, so a change inside it alone cannot help.",
+        "math": "a[i + 1] ≥ a[i + 2] ≥ … ≥ a[n − 1]"
+      },
+      {
+        "text": "The first number that is smaller than its right neighbour is the pivot. This is the rightmost place that can grow, and changing a place further right leaves everything before it as it was.",
+        "math": "a[i] < a[i + 1]"
+      },
+      {
+        "text": "If there is no such place, the whole array falls and is the last order. The code then reverses everything, which gives the first order, and returns false."
+      },
+      {
+        "text": "Otherwise the pivot should grow as little as possible. The suffix falls, so its last number that is larger than a[i] is also the smallest larger one. Search from the right and take the first that fits."
+      },
+      {
+        "text": "Swap the two. The suffix still falls: every number left of the changed place is larger than the old pivot, and every number right of it is not larger."
+      },
+      {
+        "text": "The suffix should now be as small as possible, which means rising. A falling list turned round is rising, so a reversal does it and no sort is needed."
+      }
+    ],
+    "proof": "Any larger permutation must first differ from the current at some index ≤ i, because the suffix is maximal. The smallest such permutation differs as late as possible, at i, takes the least value above a[i] there, and has the smallest suffix afterwards. The code builds exactly this one.",
+    "cost": "One scan for the pivot, one for the replacement and one reversal, each over the suffix: O(n). Only indices are stored, O(1).",
+    "breaks": [
+      {
+        "if": "the array is the last permutation",
+        "then": "No pivot exists, i = −1, and the reversal of everything gives the first permutation with return value false."
+      },
+      {
+        "if": "the comparison a[i] >= a[i+1] becomes >",
+        "then": "For 1, 1 the pivot is found at 0 with no larger value to its right, and the j loop runs out of the array."
+      }
+    ],
+    "traps": [
+      "The j loop needs no bound check only because a[i + 1] > a[i] is guaranteed.",
+      "Choose the last larger value, not the first: with duplicates the swap must keep the suffix ordered.",
+      "Store n as an int, as here. With the unsigned `a.size()` the start n − 2 would become a huge number for n = 0 or 1."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "2 3 3 1"
+      },
+      "steps": [
+        "i = 2: 3 ≥ 1, move left. i = 1: 3 ≥ 3, move left",
+        "i = 0: 2 < 3, pivot 2",
+        "j = 3: 1 ≤ 2, move left. j = 2: 3 > 2, swap: 3 3 2 1",
+        "Reverse indices 1 to 3: 3 1 2 3"
+      ],
+      "result": "3 1 2 3"
+    },
+    "recall": [
+      {
+        "q": "Why does it produce each distinct arrangement once when values repeat?",
+        "a": "Each call moves to the next strictly larger sequence. Equal copies never act as pivot and replacement, so no sequence repeats."
+      },
+      {
+        "q": "What is the average cost over a full enumeration of n distinct values?",
+        "a": "Constant. A suffix of length at least k is descending in a 1/k! share of permutations, so the mean suffix length is below e."
+      },
+      {
+        "q": "How do you get the previous permutation?",
+        "a": "Reverse every comparison: find the last a[i] > a[i + 1], swap with the last value smaller than a[i], and reverse the suffix."
+      }
+    ],
+    "related": [
+      "puzzle-parity",
+      "reverse-list",
+      "fisher-yates",
+      "combinations"
+    ],
+    "start": {
+      "ask": "Write down all orders of some numbers as in a dictionary: 1234, 1243, 1324, and so on. Which one comes right after a given order? After 1 4 3 2 comes 2 1 3 4. This step is called the next permutation.",
+      "words": [
+        {
+          "term": "Permutation",
+          "means": "one arrangement of the given numbers"
+        },
+        {
+          "term": "Dictionary order",
+          "means": "compare the first place, and only if it is equal the second, and so on. 1 4 3 2 comes before 2 1 3 4"
+        },
+        {
+          "term": "Suffix",
+          "means": "the end part of the array from some index on"
+        },
+        {
+          "term": "Pivot",
+          "means": "here: the one place that will get a larger number"
+        }
+      ],
+      "slow": "You could create all n! orders, sort them and look up the next one. For 10 numbers that is already 3.6 million orders, and for 13 it is over 6 billion. All of them are built to use a single one.",
+      "trick": "Think of a kilometre counter. To get the next number you change the rightmost wheel that can still go up, and set all wheels behind it back to the lowest position. Here a suffix that falls from left to right is like wheels full of nines: it is already in its largest order. So look for the first place, coming from the right, that has something larger behind it. Raise it as little as possible and put the rest into its smallest order.",
+      "walk": {
+        "inputs": {
+          "nums": "1 4 3 2"
+        },
+        "steps": [
+          "From the right: 3 ≥ 2 and 4 ≥ 3. The suffix 4 3 2 falls, so no larger order of it exists.",
+          "1 < 4, so the 1 at index 0 is the place that has to grow. It is the pivot.",
+          "The smallest number behind it that is larger than 1 is the 2. Swap them: 2 4 3 1.",
+          "The rest 4 3 1 still falls. Reverse it to get its smallest order: 1 3 4.",
+          "The result is 2 1 3 4."
+        ]
+      },
+      "use": "When you need the next larger number with the same digits, or want to run through all orders one by one."
+    }
+  },
+  "trapping-rain": {
+    "idea": "The lower side can be finished at once. It remains to write the water as a formula and to make sure that the wall on the other side is really high enough.",
+    "when": [
+      "A cell's answer is a min of a left maximum and a right maximum",
+      "Heights, levels or barriers in a line",
+      "O(1) memory is asked for"
+    ],
+    "derive": [
+      {
+        "text": "Let L(i) and R(i) be the highest bars to the left and to the right of bar i, counting bar i itself. Water stands up to the lower one.",
+        "math": "water(i) = min(L(i), R(i)) − h[i]"
+      },
+      {
+        "text": "`left` and `right` hold the highest finished bar on each side. The two pointers enclose the bars that are still open."
+      },
+      {
+        "text": "Suppose h[l] < h[r]. The pointer that moves is always the one at the lower bar, so every finished left bar was at most as high as some bar on the right that is still standing at r or was already passed there. No finished left bar is higher than h[r]."
+      },
+      {
+        "text": "So L(l) ≤ R(l), and the minimum is L(l). It is known exactly: the larger of `left` and h[l].",
+        "math": "water(l) = max(left, h[l]) − h[l]"
+      },
+      {
+        "text": "If h[l] ≥ h[r], the same argument with the sides exchanged finishes bar r."
+      },
+      {
+        "text": "Each step finishes one bar, so after n − 1 steps only one bar is left. It is a highest bar and holds no water."
+      }
+    ],
+    "proof": "Invariant: left ≤ max(h[l], h[r]) and likewise right. A pointer moves only while its bar is the lower one, or equal on the right. So the side that moved had bars at most as high as the bar where the other pointer stands. When h[l] < h[r], every earlier left bar is then at most h[r] ≤ R(l), so min(L, R) = L(l).",
+    "cost": "The gap r − l shrinks by one each step, so there are n − 1 steps of constant work: O(n) time and O(1) space.",
+    "breaks": [
+      {
+        "if": "water may leak through the ends or the bottom",
+        "then": "The formula assumes solid ground and open sides at height 0. Other boundary levels need their own starting maxima."
+      },
+      {
+        "if": "the grid is two-dimensional",
+        "then": "Water can escape around a wall. Two pointers fail and you process cells from the border inward with a min-heap."
+      }
+    ],
+    "traps": [
+      "Update the maximum before subtracting. Otherwise a new highest bar adds a negative amount.",
+      "Compare h[l] with h[r], the current bars, consistently with the update order.",
+      "The last bar, where l = r, is a highest bar and is skipped safely."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "3 0 1 2"
+      },
+      "steps": [
+        "l 0, r 3: 3 < 2 fails. right = 2, add 2 − 2 = 0, r = 2",
+        "3 < 1 fails. right stays 2, add 2 − 1 = 1, r = 1",
+        "3 < 0 fails. right stays 2, add 2 − 0 = 2, r = 0",
+        "The pointers met at height 3"
+      ],
+      "result": "0 + 1 + 2 = 3 units"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Two pointers",
+        "Prefix maxima",
+        "Stack"
+      ],
+      "rows": [
+        [
+          "Extra memory",
+          "O(1)",
+          "O(n)",
+          "O(n)"
+        ],
+        [
+          "Adds water",
+          "Per bar",
+          "Per bar",
+          "Per horizontal layer"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Why may the unknown bars between l and r be ignored?",
+        "a": "They can only raise the higher side's maximum. The minimum is already fixed by the lower side."
+      },
+      {
+        "q": "Would using a monotonic stack give the same total?",
+        "a": "Yes. It adds rectangles between two walls layer by layer instead of columns, so it splits the same area differently."
+      },
+      {
+        "q": "What is the answer for a non-decreasing array?",
+        "a": "0. The left maximum including i equals h[i], so every bar has min(L, R) = h[i]."
+      }
+    ],
+    "related": [
+      "container-water",
+      "two-pointers",
+      "histogram-rectangle",
+      "monotonic-stack"
+    ],
+    "start": {
+      "ask": "Bars of different heights stand side by side, and it rains. How much water stays between them? For the heights 2 0 3 1 2 the answer is 3: two units above the 0 and one above the 1. The method shown uses two pointers, one from each end.",
+      "words": [
+        {
+          "term": "Water level",
+          "means": "the height up to which water stands above a bar"
+        },
+        {
+          "term": "Highest wall on the left",
+          "means": "the largest height among the bar itself and all bars to its left"
+        },
+        {
+          "term": "Pointer",
+          "means": "here: an index that moves along the array"
+        }
+      ],
+      "slow": "Water above a bar flows off over the lower of its two surrounding walls. So for each bar you could search the highest wall on the left and on the right. That is a walk through the whole array for every bar, about n² steps, and it finds the same highest walls again and again.",
+      "trick": "You need only the lower of the two walls, never the exact height of the higher one. Stand at both ends and look at the two bars there. If the left bar is lower than the right bar, water above it cannot run off to the right, because a higher wall stands there. So the highest wall seen on the left decides alone, and this bar is finished. Otherwise the same holds for the right side.",
+      "walk": {
+        "inputs": {
+          "nums": "2 0 3 1 2"
+        },
+        "steps": [
+          "Ends: 2 on the left, 2 on the right. The left bar is not lower, so finish the right end. It is its own highest wall and holds 0.",
+          "Now 2 against 1. Finish the right bar 1: the highest wall on its right is 2, so it holds 2 − 1 = 1.",
+          "Now 2 against 3. The left bar is lower, so finish it: it is its own highest wall and holds 0.",
+          "Now 0 against 3. Finish the bar 0: the highest wall on its left is 2, so it holds 2 − 0 = 2.",
+          "The pointers meet at the bar 3, the highest one. The total is 0 + 1 + 0 + 2 = 3."
+        ]
+      },
+      "use": "When the answer at each place depends on the smaller of the best value on its left and the best value on its right."
+    }
+  },
+  "container-water": {
+    "idea": "The lower wall can always be crossed out. It remains to prove this in one line and to see why no good pair is ever thrown away.",
+    "when": [
+      "Maximise distance times the smaller of two values",
+      "A pair of ends in an array without sorting",
+      "Dropping one end can be justified for all its partners"
+    ],
+    "derive": [
+      {
+        "text": "Two walls l and r stand r − l apart, and the water rises to the lower one.",
+        "math": "area(l, r) = (r − l) · min(h[l], h[r])"
+      },
+      {
+        "text": "Suppose the left wall is lower. Take any other partner r′ between them. The distance is smaller, and the lower of the two heights is still at most h[l].",
+        "math": "area(l, r′) ≤ (r′ − l) · h[l] < (r − l) · h[l] = area(l, r)"
+      },
+      {
+        "text": "The pair (l, r) has already been measured. So every remaining pair with wall l is worse, and l can move right."
+      },
+      {
+        "text": "If the right wall is lower, the same argument removes r. If both are equally high, it works for either of them. The code removes the right one."
+      },
+      {
+        "text": "Each step removes one wall for good. After n − 1 steps one wall is left, and every pair was either measured or shown to be worse."
+      }
+    ],
+    "proof": "At every moment some best pair is already recorded in `best` or lies inside [l, r]. The step discards only pairs (l, r′) or (l′, r) that are no better than the current area, which was recorded first. When l = r no pair is left, so `best` is the maximum.",
+    "cost": "Each step removes one wall, giving n − 1 steps of constant work: O(n) time, O(1) space.",
+    "breaks": [
+      {
+        "if": "the taller wall is moved instead",
+        "then": "For 1, 5, 5 the first area is 2. Moving the taller right wall gives 1, then the scan ends and misses area 5 for the pair of fives."
+      },
+      {
+        "if": "area depends on the walls in between",
+        "then": "That is the histogram problem. Inner bars then limit the height and the discard argument fails."
+      }
+    ],
+    "traps": [
+      "Width is r − l, not r − l + 1. Walls have no thickness here.",
+      "Multiply as `1LL*(r-l)*min(h[l],h[r])`. Two int factors can overflow before the assignment widens them.",
+      "Record the area before moving a pointer."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "2 5 4 1"
+      },
+      "steps": [
+        "l 0, r 3: 3·min(2, 1) = 3. Right is lower, r = 2",
+        "l 0, r 2: 2·min(2, 4) = 4. Left is lower, l = 1",
+        "l 1, r 2: 1·min(5, 4) = 4. Right is lower, r = 1",
+        "6 pairs exist and 3 were checked"
+      ],
+      "result": "4"
+    },
+    "recall": [
+      {
+        "q": "Which pairs are skipped when l advances, and why is that safe?",
+        "a": "(l, r′) for all l < r′ < r. They have less width and a lower wall of at most h[l], so none beats the recorded area."
+      },
+      {
+        "q": "Can you skip further walls after moving l?",
+        "a": "Yes. Any new left wall not higher than the old one gives less width and no more height, so the loop may run past it. The bound stays O(n)."
+      },
+      {
+        "q": "Why does this problem not need sorting, unlike pair sum?",
+        "a": "Pair sum needs order to know how the sum changes. Here the width always shrinks when an index moves inward, which gives the needed order."
+      }
+    ],
+    "related": [
+      "trapping-rain",
+      "two-pointers",
+      "histogram-rectangle"
+    ],
+    "start": {
+      "ask": "Vertical walls of different heights stand at equal distances. Choose two of them so that they hold as much water as possible. For the heights 2 5 4 3 the most is 6 units, for example with 5 and 3: they stand 2 apart and hold 2 · 3 = 6.",
+      "words": [
+        {
+          "term": "Area",
+          "means": "distance between the two walls times the height of the lower one"
+        },
+        {
+          "term": "Pointer",
+          "means": "here: an index that marks one of the two chosen walls"
+        }
+      ],
+      "slow": "Trying every pair works, but n walls have n(n − 1)/2 pairs. For 100,000 walls that is 5 billion. Most of these pairs are hopeless: they are narrower than a pair you have already measured and have a wall that is no higher.",
+      "trick": "Start with the outermost pair, the greatest possible width. The water stands only as high as the lower wall. Keep that lower wall and try any other partner for it: the partner stands closer, and the water still cannot rise above the lower wall. So nothing better can come from this wall, and you may cross it out together with all its remaining pairs. One comparison removes a whole wall.",
+      "walk": {
+        "inputs": {
+          "nums": "2 5 4 3"
+        },
+        "steps": [
+          "Walls 0 and 3 have the heights 2 and 3, distance 3. Area 3 · 2 = 6. This is the best so far.",
+          "The left wall is lower. With any closer partner it holds at most 2 · 2 = 4, so cross it out.",
+          "Walls 1 and 3 have the heights 5 and 3, distance 2. Area 2 · 3 = 6, equal to the best. The right wall is lower, so cross it out.",
+          "Walls 1 and 2 have the heights 5 and 4, distance 1. Area 1 · 4 = 4.",
+          "No pair is left. The result is 6, after measuring 3 of the 6 pairs."
+        ]
+      },
+      "use": "When a pair is judged by its distance and by the smaller of its two values."
+    }
+  },
+  "histogram-rectangle": {
+    "idea": "The stack knows both ends of a rectangle at the moment a bar leaves it. It remains to write down the width exactly and to deal with bars of equal height and with the end of the array.",
+    "when": [
+      "Largest rectangle, or largest area in a 0/1 matrix row by row",
+      "Sum over all subarrays of their minimum",
+      "Nearest smaller value on both sides"
+    ],
+    "derive": [
+      {
+        "text": "Take bar i as the lowest bar. Let L and R be the nearest lower bars on its left and right. The rectangle fills everything between them.",
+        "math": "area = h[i] · (R − L − 1)"
+      },
+      {
+        "text": "The stack holds the indexes of the bars whose right end is unknown. Each is higher than the one below it, because a bar that is not lower than the new one is removed first."
+      },
+      {
+        "text": "When bar i arrives and the top bar is at least as high, bar i is the right end of the top bar. Remove it and measure it now."
+      },
+      {
+        "text": "The bar that is now on top is lower than the removed one. All bars between the two were removed earlier because they were at least as high. So the rectangle starts one place after the new top.",
+        "math": "left = newTop + 1,   width = i − left"
+      },
+      {
+        "text": "If the stack is empty after the removal, no lower bar stands on the left. The rectangle reaches back to index 0."
+      },
+      {
+        "text": "At the end some bars are still open. A bar of height 0 added behind the array is lower than all of them, so it ends every one."
+      }
+    ],
+    "proof": "For the popped bar, all bars between the new top and i are at least as high, so the rectangle fits and cannot widen left. Equal bars are popped early with a width that may be too small, but the last bar of an equal run is popped with the full width. So the maximum is always measured.",
+    "cost": "Every index is pushed once and popped at most once, so the inner loop runs at most n + 1 times in total: O(n). The stack may hold all bars of a rising array, O(n).",
+    "breaks": [
+      {
+        "if": "the final zero bar is missing",
+        "then": "For 1, 2, 3 no bar is ever popped and the answer stays 0."
+      },
+      {
+        "if": "the left limit is taken as the popped index",
+        "then": "For 2, 1, 2 bar 1 extends to the whole width 3, but this gives width 2."
+      }
+    ],
+    "traps": [
+      "An empty stack after the pop means the bar reaches index 0, so left = 0.",
+      "The function takes `h` by value, because it appends the zero bar.",
+      "`height` is `long long`, so the product height·width is computed without overflow."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "2 4 3"
+      },
+      "steps": [
+        "Push 0 (height 2), push 1 (height 4)",
+        "i = 2, height 3: pop 4, left = 1, area 4·(2 − 1) = 4. Push 2",
+        "i = 3, height 0: pop 3, left = 0 + 1 = 1, area 3·(3 − 1) = 6",
+        "Pop 2: stack empty, left = 0, area 2·(3 − 0) = 6"
+      ],
+      "result": "6, reached by both 3 × 2 and 2 × 3"
+    },
+    "recall": [
+      {
+        "q": "Trace equal bars 2, 2. Which pop gives the right area?",
+        "a": "The first 2 is popped at i = 1 with area 2. The second is popped by the zero bar with left = 0 and width 2, area 4."
+      },
+      {
+        "q": "How do you find the largest all-ones rectangle in a matrix?",
+        "a": "For each row keep the count of consecutive ones above each column and solve this problem on it. That is O(rows · columns)."
+      },
+      {
+        "q": "Why do rising heights on the stack guarantee the left limit?",
+        "a": "An index between the new top and the popped one must have been popped earlier, by a bar no higher than it. That chain ends at the popped bar, so all of them are at least as high."
+      }
+    ],
+    "related": [
+      "monotonic-stack",
+      "zero-rectangle",
+      "trapping-rain",
+      "stack"
+    ],
+    "start": {
+      "ask": "Bars of width 1 stand side by side. What is the largest rectangle that fits inside them? For the heights 2 1 3 4 the answer is 6: height 3 across the last two bars. The bars together are called a histogram.",
+      "words": [
+        {
+          "term": "Stack",
+          "means": "a pile where you add and remove only at the top"
+        },
+        {
+          "term": "Pop",
+          "means": "take the top element off the stack"
+        },
+        {
+          "term": "Index",
+          "means": "the position of a bar, counted from 0"
+        }
+      ],
+      "slow": "Every bar can be the lowest bar of a rectangle. To find how wide that rectangle gets, walk left and right until a lower bar stops you. In a flat histogram each of the n bars walks across the whole width: about n² steps, over the same bars again and again.",
+      "trick": "Go from left to right and keep every bar open as long as its rectangle can still grow. A bar can grow until a lower one arrives. So the open bars get higher from left to right, and they fit on a stack. When a lower bar arrives, the higher ones on top are blocked on the right. On the left, the bar below them on the stack is the lower one that blocks them. Now both ends are known without any walking.",
+      "walk": {
+        "inputs": {
+          "nums": "2 1 3 4"
+        },
+        "steps": [
+          "Bar 0 (height 2) goes on the stack.",
+          "Bar 1 (height 1) is lower and ends bar 0: 2 · 1 = 2. Bar 1 goes on the stack. Bars 2 and 3 are higher each time and are added.",
+          "An extra bar of height 0 arrives at index 4 and ends everything. Height 4 spans only bar 3: 4 · 1 = 4.",
+          "Height 3 stops on the left behind bar 1, so it spans bars 2 and 3: 3 · 2 = 6.",
+          "Height 1 has no lower bar on its left, so it spans all four bars: 1 · 4 = 4. The largest area is 6."
+        ]
+      },
+      "use": "When every element needs the nearest smaller element on its left and on its right."
+    }
+  },
+  "spiral-matrix": {
+    "idea": "Four boundaries describe everything that is left. The interesting part is what happens at the end, when the rectangle becomes a single row or a single column.",
+    "when": [
+      "Read or fill a matrix in rings",
+      "Rotate a matrix layer by layer",
+      "Simulation where the remaining area stays a rectangle"
+    ],
+    "derive": [
+      {
+        "text": "The unread cells are the rows `top` to `bottom` and the columns `left` to `right`. At the start this is the whole table."
+      },
+      {
+        "text": "Read row `top` from left to right. It is finished, so `top` grows by one. The corner cell on the right belongs to this row, so the next side starts one row lower."
+      },
+      {
+        "text": "Read column `right` from the new `top` down to `bottom`, then lower `right` by one. If no row was left, this loop has nothing to do."
+      },
+      {
+        "text": "Now a check is needed. If the table had only one unread row, it is finished, but `bottom` still points at it. Reading the bottom row would repeat it.",
+        "math": "only if  top ≤ bottom"
+      },
+      {
+        "text": "The left column needs the same check, because the unread part may have been a single column.",
+        "math": "only if  left ≤ right"
+      },
+      {
+        "text": "Repeat until one pair of boundaries has crossed. Each round reads one ring."
+      }
+    ],
+    "proof": "At every moment the unread cells are exactly the rectangle. Each side loop reads one full border line of it and the boundary update removes just that line, so no cell is read twice or lost. Each pass removes at least one line and the loop ends when the rectangle is empty.",
+    "cost": "Each cell is appended exactly once and each pass adds constant overhead, so O(rows × columns). The boundaries are O(1) besides the output.",
+    "breaks": [
+      {
+        "if": "the check before the bottom row is removed",
+        "then": "For the single row 1 2 3 the output becomes 1 2 3 2 1: after ++top the old row is still `bottom`."
+      },
+      {
+        "if": "rows have different lengths",
+        "then": "g[0].size() is used for all rows, so shorter ones are read out of range."
+      }
+    ],
+    "traps": [
+      "The bottom check comes after both ++top and --right. An early check uses stale limits.",
+      "The left column runs upward from the new `bottom` to the new `top`.",
+      "An empty grid must return before g[0] is touched."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "1 2 3 4 5 6",
+        "cols": "3"
+      },
+      "steps": [
+        "Rows 1 2 3 and 4 5 6. Limits: top 0, bottom 1, left 0, right 2",
+        "Top row: 1 2 3, top = 1",
+        "Right column, row 1 only: 6, right = 1",
+        "top 1 ≤ bottom 1: bottom row from column 1 to 0: 5 4, bottom = 0",
+        "Left column from row 0 up to row 1: empty. left = 1. Then top > bottom, stop"
+      ],
+      "result": "1 2 3 6 5 4"
+    },
+    "recall": [
+      {
+        "q": "Why does the right column need no check of its own?",
+        "a": "If no row is left after ++top, its loop from top to bottom runs zero times. The bottom row loop is over columns, so it does not notice a missing row."
+      },
+      {
+        "q": "How many passes does the outer loop make?",
+        "a": "⌈min(rows, columns) / 2⌉, because each pass removes up to two rows and two columns."
+      },
+      {
+        "q": "Which cell is read last in an n × n grid with odd n?",
+        "a": "The centre. The rings have odd sizes n, n − 2, …, 1, and the last is a single cell read by the top row loop."
+      }
+    ],
+    "related": [
+      "rotate-array",
+      "grid-paths",
+      "reverse-list"
+    ],
+    "start": {
+      "ask": "Read a table of numbers along a spiral: along the top row, down the right side, back along the bottom, up the left side, and so on inward. For the rows 1 2 and 3 4 and 5 6 the result is 1 2 4 6 5 3.",
+      "words": [
+        {
+          "term": "Matrix",
+          "means": "a table of numbers with rows and columns, both counted from 0"
+        },
+        {
+          "term": "Boundary",
+          "means": "the number of the first or last row or column that has not been read yet"
+        }
+      ],
+      "slow": "You could imitate a person who walks through the table: step forward, and turn right when the next cell is outside or was already visited. This takes a second table of the same size for the visited marks, a list of directions and a check before every step. All of that is easy to get wrong.",
+      "trick": "Look at the cells that have not been read. They always form a rectangle. Four numbers describe it: first row, last row, first column, last column. Read one side of the rectangle completely, then move that side inward by one. No visited table and no turning rule is needed.",
+      "walk": {
+        "inputs": {
+          "nums": "1 2 3 4 5 6",
+          "cols": "2"
+        },
+        "steps": [
+          "3 rows and 2 columns. Unread: rows 0 to 2, columns 0 to 1.",
+          "Read the top row: 1 2. The unread rows now start at 1.",
+          "Read the right column in rows 1 and 2: 4 6. Only column 0 is left.",
+          "Rows are left, so read the bottom row backwards: 5. The unread rows end at 1.",
+          "A column is left, so read the left column upward: 3. No cell remains.",
+          "The result is 1 2 4 6 5 3."
+        ]
+      },
+      "use": "When a table has to be read, filled or turned ring by ring."
+    }
+  },
+  "rotate-array": {
+    "idea": "Two wrongs make a right here: the first reversal moves the blocks and spoils them, the others repair them. It remains to check that this works for every length and every k.",
+    "when": [
+      "Shift an array cyclically in place",
+      "Swap two neighbouring blocks of different length",
+      "Text editors and strings: move a segment without a buffer"
+    ],
+    "derive": [
+      {
+        "text": "A shift by n brings every value back to its place. So only the remainder counts.",
+        "math": "k ← k mod n"
+      },
+      {
+        "text": "Call the last k values B and the values before them A. The array is A B, and the goal is B A."
+      },
+      {
+        "text": "Write Xᴿ for a block X that is turned around. Reading A B from the back gives first B backwards, then A backwards.",
+        "math": "(A B)ᴿ = Bᴿ Aᴿ"
+      },
+      {
+        "text": "The first k cells now hold Bᴿ and the other n − k cells hold Aᴿ. Turning a block around twice gives the block itself.",
+        "math": "(Bᴿ)ᴿ (Aᴿ)ᴿ = B A"
+      },
+      {
+        "text": "To turn a stretch around in place, swap its two outer values, move both ends inward by one, and stop when they meet."
+      }
+    ],
+    "proof": "Track index i. The full reversal sends it to p = n − 1 − i. If i ≥ n − k then p < k, and the first block reversal sends it to k − 1 − p = i + k − n. Otherwise p ≥ k and it goes to k + n − 1 − p = i + k. Both equal (i + k) mod n.",
+    "cost": "Reversing m values takes ⌊m/2⌋ swaps, so the total is at most n/2 + k/2 + (n − k)/2 = n swaps: O(n) time and O(1) space.",
+    "breaks": [
+      {
+        "if": "k is not reduced",
+        "then": "For n = 5 and k = 7, flip(0, 6) swaps cells outside the array."
+      },
+      {
+        "if": "k is negative (a left shift)",
+        "then": "In C++ −1 % 5 is −1, so the block limits are invalid. Use ((k % n) + n) % n."
+      }
+    ],
+    "traps": [
+      "Return for n = 0 before computing k % n. The remainder by zero is undefined.",
+      "Left rotation by k is right rotation by n − k. Mixing them up passes tests where 2k = n.",
+      "For k = 0, flip(0, −1) must do nothing. The signed comparison l < r ensures it."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "1 2 3 4 5",
+        "k": "7"
+      },
+      "steps": [
+        "k = 7 mod 5 = 2",
+        "Reverse all: 5 4 3 2 1",
+        "Reverse the first 2: 4 5 3 2 1",
+        "Reverse the last 3: 4 5 1 2 3",
+        "Value 1 moved from index 0 to (0 + 2) mod 5 = 2"
+      ],
+      "result": "4 5 1 2 3"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Three reversals",
+        "Cycle moves",
+        "Extra array"
+      ],
+      "rows": [
+        [
+          "Writes",
+          "About 2n",
+          "n + gcd(n, k)",
+          "2n"
+        ],
+        [
+          "Memory",
+          "O(1)",
+          "O(1)",
+          "O(n)"
+        ],
+        [
+          "Memory access",
+          "Sequential",
+          "Jumps by k",
+          "Sequential"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "In the cycle method, how many cycles are there?",
+        "a": "gcd(n, k). Stepping by k returns to the start after n / gcd(n, k) steps, so that many positions share a cycle."
+      },
+      {
+        "q": "Can the full reversal be done last?",
+        "a": "Yes, if the first two reversals use the original blocks: reverse A (n − k values) and B (k values), then everything. (Aᴿ Bᴿ)ᴿ = B A."
+      },
+      {
+        "q": "How do you test whether t is a rotation of s?",
+        "a": "Check equal length and search for t inside s + s, which contains every rotation as a substring. With KMP this is O(n)."
+      }
+    ],
+    "related": [
+      "reverse-list",
+      "next-permutation",
+      "gcd",
+      "kmp"
+    ],
+    "start": {
+      "ask": "Move every value of an array k places to the right. Values that fall off the end come back in at the front. Shifting 1 2 3 4 5 6 by 2 gives 5 6 1 2 3 4. Can this be done without a second array?",
+      "words": [
+        {
+          "term": "Reversal",
+          "means": "turning a stretch around: 1 2 3 becomes 3 2 1"
+        },
+        {
+          "term": "Block",
+          "means": "a stretch of neighbouring values"
+        },
+        {
+          "term": "k mod n",
+          "means": "the remainder when k is divided by n: 7 mod 5 is 2"
+        }
+      ],
+      "slow": "Shifting everything by one place and doing that k times costs n · k moves, 250,000 for 1,000 values and k = 250. A second array makes it fast, but it needs memory for all n values once more.",
+      "trick": "A shift by k only exchanges two blocks: the last k values go in front of all the others. If you turn the whole array around, the last block lands in front, which is what we want. But each block now stands backwards. So turn each block around once more on its own, and its old order is back. Reversing needs only swaps, so no second array is used.",
+      "walk": {
+        "inputs": {
+          "nums": "1 2 3 4 5 6",
+          "k": "2"
+        },
+        "steps": [
+          "The two blocks are 1 2 3 4 and 5 6. The goal is 5 6 1 2 3 4.",
+          "Reverse everything: 6 5 4 3 2 1. The block of 5 and 6 is in front, but backwards.",
+          "Reverse the first 2 values: 5 6 4 3 2 1. The front block is right.",
+          "Reverse the other 4 values: 5 6 1 2 3 4. That is the result, after 3 + 1 + 2 = 6 swaps."
+        ]
+      },
+      "use": "When an array must be shifted in a circle, or two neighbouring blocks must change places, without extra memory."
+    }
+  },
+  "fisher-yates": {
+    "idea": "Each place gets one slip from the hat. It remains to see that this makes all orders equally likely, and why the range of the draw must be exactly right.",
+    "when": [
+      "Uniform random permutation",
+      "Random sample of k items from an array in memory",
+      "Random pivots or orders to defeat bad inputs"
+    ],
+    "derive": [
+      {
+        "text": "Fill the places from the last to the first. When place i is filled, the values still in the hat stand at the indexes 0 to i. That makes i + 1 choices."
+      },
+      {
+        "text": "Draw an index j from 0 to i, every one with the same chance. The place i itself must be allowed, because a value may stay where it is."
+      },
+      {
+        "text": "Swap a[i] and a[j]. The drawn value is now final. The other one moves into the gap, so the hat is again one closed block, one cell shorter."
+      },
+      {
+        "text": "Every draw is independent of the ones before it. So the chance of one particular sequence of draws is the product of the single chances.",
+        "math": "1/n · 1/(n − 1) · … · 1/2 = 1/n!"
+      },
+      {
+        "text": "Each final order comes from exactly one sequence of draws: the value that must stand at place i is at one known spot in the hat. So each of the n! orders has the chance 1/n!."
+      }
+    ],
+    "proof": "Each target order is produced by exactly one sequence of draws: the value required at position i sits at one known place in the prefix. The sequence has probability Π 1/(i + 1) for i = n − 1 down to 1, which is 1/n!. All orders are thus equally likely, given fair draws.",
+    "cost": "n − 1 draws and swaps: O(n) time. The swap happens in place, O(1) space.",
+    "breaks": [
+      {
+        "if": "j is drawn from all n indices every time",
+        "then": "There are nⁿ equally likely draw sequences. For n = 3, 27 is not divisible by 3! = 6, so the orders cannot be equally likely."
+      },
+      {
+        "if": "j is drawn from 0 to i − 1",
+        "then": "No value can stay, and only permutations that form a single cycle appear (Sattolo's algorithm)."
+      }
+    ],
+    "traps": [
+      "The bound passed to `nextRandom` is i + 1, not i.",
+      "A 32-bit seed yields at most 2³² different runs, fewer than 13! ≈ 6.2·10⁹. Most orders of 13 items are then unreachable.",
+      "`(unsigned long long)seed*bound>>32` needs a 64-bit product. It is not perfectly uniform either: counts differ by at most one in 2³²."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "10 20 30",
+        "seed": "7"
+      },
+      "steps": [
+        "Seed: 7·1664525 + 1013904223 = 1025555898",
+        "i = 2: ⌊1025555898·3 / 2³²⌋ = ⌊0.716⌋ = 0. Swap indices 2 and 0: 30 20 10",
+        "i = 1: the next draw from 0 to 1 is 1. 20 stays: 30 20 10",
+        "Index 0 has only one value left"
+      ],
+      "result": "30 20 10, one of 6 equally likely orders under fair draws"
+    },
+    "recall": [
+      {
+        "q": "How do you draw only k random items?",
+        "a": "Stop after k iterations. The last k positions are a uniform ordered sample, in O(k) time after the array exists."
+      },
+      {
+        "q": "Why is sorting with a random comparator wrong?",
+        "a": "The answers contradict each other, which breaks the comparator contract. In C++ that is undefined behaviour, and orders are not equally likely."
+      },
+      {
+        "q": "What is the probability that a given value does not move?",
+        "a": "1/n. Its final position is uniform over all n places."
+      }
+    ],
+    "related": [
+      "reservoir-sampling",
+      "quick",
+      "randomized-heap",
+      "next-permutation"
+    ],
+    "start": {
+      "ask": "How do you shuffle a list so that every order is equally likely? The three values 10 20 30 can stand in 6 orders, and each should appear in one sixth of all shuffles. The Fisher–Yates shuffle does this with n − 1 random draws.",
+      "words": [
+        {
+          "term": "Uniform",
+          "means": "every possible result has the same chance"
+        },
+        {
+          "term": "n!",
+          "means": "the number of orders of n values: 3! = 3 · 2 · 1 = 6"
+        },
+        {
+          "term": "Seed",
+          "means": "the start number of a random generator. The same seed gives the same shuffle again"
+        }
+      ],
+      "slow": "The first idea is often to swap randomly chosen pairs many times, or to give every place a value from the whole list. Both look random, but some orders come out more often than others. Listing all orders and picking one would be fair, but 13 values already have over 6 billion orders.",
+      "trick": "Think of numbers on slips of paper in a hat. Draw one slip for the last place, then one of the remaining slips for the place before it, and so on. Every slip that is still in the hat has the same chance. The array can be the hat itself: its front part holds the slips that are left, its back part the finished places. A swap moves the drawn value to the back and closes the gap in front.",
+      "walk": {
+        "inputs": {
+          "nums": "10 20 30 40",
+          "seed": "3"
+        },
+        "steps": [
+          "The hat holds 10 20 30 40, and the last place is filled first. The draw from indexes 0 to 3 gives 0, the value 10.",
+          "Swap it with the last value: 40 20 30 10. The 10 is final.",
+          "The hat now holds 40 20 30. The draw from 0 to 2 gives 1, the value 20. Swap: 40 30 20 10.",
+          "The hat holds 40 30. The draw from 0 to 1 gives 1, so the 30 stays where it is.",
+          "Only 40 is left for the first place. The result is 40 30 20 10."
+        ]
+      },
+      "use": "When you need a random order, a random sample from an array, or a random input for testing."
+    }
+  },
+  "reservoir-sampling": {
+    "idea": "One draw per item decides both whether it enters and whom it replaces. What is left is to check that older and newer items really end up with equal chances.",
+    "when": [
+      "Uniform sample from a stream or huge file",
+      "The length is unknown or the data does not fit in memory",
+      "A random node of a linked list in one pass"
+    ],
+    "derive": [
+      {
+        "text": "As long as at most k items have arrived, all of them are kept. That is trivially fair."
+      },
+      {
+        "text": "In a fair sample of k out of i items, each item is included with chance k/i. So the new item number i must enter with this chance.",
+        "math": "P(enter) = k/i"
+      },
+      {
+        "text": "Draw j from the i numbers 0 to i − 1. Exactly k of them are below k, so the test j < k succeeds with chance k/i. The code counts items from 0, so its range ends at the index of the item."
+      },
+      {
+        "text": "If j < k, every slot number is equally likely, so j can also name the slot to replace. An item that is already in the reservoir is thrown out only if j hits its own slot.",
+        "math": "P(thrown out) = 1/i"
+      },
+      {
+        "text": "Suppose an older item was in the reservoir with chance k/(i − 1) before. It is still there afterwards if it was not hit.",
+        "math": "k/(i − 1) · (1 − 1/i) = k/(i − 1) · (i − 1)/i = k/i"
+      },
+      {
+        "text": "So old and new items all have the chance k/i after item i. At the end i = n, and every item has the chance k/n."
+      }
+    ],
+    "proof": "Induction on i, as derived: after i ≥ k items, each is in the reservoir with probability k/i. The base case i = k has all items with probability 1. At the end i = n, so every item has probability k/n.",
+    "cost": "One draw and at most one write per item: O(n) time. Only the k kept items are stored, O(k), whatever n is.",
+    "breaks": [
+      {
+        "if": "the draw uses a fixed range",
+        "then": "With chance 1/2 for each item and k = 1, the last item is kept half the time and early ones almost never."
+      },
+      {
+        "if": "items have weights",
+        "then": "Equal chances are wrong. Give each item the key u^(1/w) for uniform u in (0, 1) and keep the k largest keys."
+      }
+    ],
+    "traps": [
+      "The index i is 0-based, so the draw bound is i + 1.",
+      "Reuse j as the slot. It is already uniform over 0..k − 1 given j < k, so no second draw is needed.",
+      "The order inside the reservoir is not random: early items tend to stay in their first slot."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "5 6 7 8",
+        "k": "2",
+        "seed": "5"
+      },
+      "steps": [
+        "Keep 5 and 6: the reservoir is [5, 6]",
+        "Item 7 (i = 2): the draw from 0 to 2 is 0 < 2, so slot 0 becomes 7: [7, 6]",
+        "Item 8 (i = 3): the draw from 0 to 3 is 2, not below 2, skip",
+        "Fairness check for 5: 1 · (1 − 1/3) · (1 − 1/4) = 2/3 · 3/4 = 1/2 = k/n"
+      ],
+      "result": "[7, 6]"
+    },
+    "recall": [
+      {
+        "q": "How many replacements are expected in total?",
+        "a": "Σ k/i for i from k + 1 to n, about k·ln(n/k). Changes become rare in a long stream."
+      },
+      {
+        "q": "How can the number of random draws be cut below n?",
+        "a": "Compute how many items to skip until the next acceptance from its distribution (Algorithm L). That takes O(k(1 + log(n/k))) draws."
+      },
+      {
+        "q": "Does equal inclusion chance alone prove a fair sample?",
+        "a": "No. Picking a random block of k neighbours can also give equal chances. Here all k-subsets are equally likely, which the same induction on subsets shows: a set without item i survives with C(i − 1, k)⁻¹·(1 − k/i) = C(i, k)⁻¹."
+      }
+    ],
+    "related": [
+      "fisher-yates",
+      "quickselect",
+      "top-k",
+      "running-median"
+    ],
+    "start": {
+      "ask": "Numbers arrive one after another, and you do not know how many will come. At the end you want k of them, chosen at random, so that each had the same chance. From 11 22 33 44 55 with k = 2 the sample might be 44 and 22. You may store only k numbers at any time.",
+      "words": [
+        {
+          "term": "Stream",
+          "means": "data that arrives piece by piece and can be read only once"
+        },
+        {
+          "term": "Sample",
+          "means": "a random selection from all the data"
+        },
+        {
+          "term": "Reservoir",
+          "means": "the k slots that hold the current sample"
+        }
+      ],
+      "slow": "If you knew the length n, you could choose k random positions in advance. Without it you would have to store the whole stream first and choose afterwards. For a log file with a billion lines that means a billion stored lines to keep ten of them.",
+      "trick": "Keep a sample that is fair at every moment, as if the stream could stop now. The first k numbers fill the slots. When item number i arrives, a fair sample of i items must contain it with chance k/i. So let it in with exactly that chance, and throw out one of the kept items at random. Later items enter less often, and early items face more chances to be thrown out. The two effects balance exactly.",
+      "walk": {
+        "inputs": {
+          "nums": "11 22 33 44 55",
+          "k": "2",
+          "seed": "9"
+        },
+        "steps": [
+          "11 and 22 fill the two slots.",
+          "33 is item 3. A number from 0 to 2 is drawn: 0. It is below 2, so 33 enters and replaces slot 0: 33 22.",
+          "44 is item 4. The draw from 0 to 3 gives 0 again: 44 22.",
+          "55 is item 5. The draw from 0 to 4 gives 4. That is not a slot number, so 55 is skipped.",
+          "The sample is 44 22. If the draws are fair, each of the 5 items had the chance 2/5."
+        ]
+      },
+      "use": "When you need a fair random sample from data that is too long to store or whose length is unknown."
+    }
+  },
+  "merge-intervals": {
+    "idea": "Sorting leaves one question per interval: does it reach into the last block or not? What remains is the exact test and the new end of the block.",
+    "when": [
+      "Union of ranges, or total covered length",
+      "Free slots between bookings",
+      "Inserting an interval into a disjoint list"
+    ],
+    "derive": [
+      {
+        "text": "Sort the intervals by start. If an interval x is next, every earlier one starts at x.start or before."
+      },
+      {
+        "text": "Look only at the last block. It overlaps or touches x exactly if x starts no later than the block ends.",
+        "math": "x.start ≤ block.end"
+      },
+      {
+        "text": "If so, x belongs to the block. The start of the block stays, because it is not later than x.start. The end is the larger of the two ends, since x may lie completely inside the block.",
+        "math": "block.end = max(block.end, x.end)"
+      },
+      {
+        "text": "If x starts after the block has ended, there is a gap. No later interval can fill it, because they all start at x.start or later. So the block is final, and x opens the next one."
+      },
+      {
+        "text": "Older blocks never need another look. They ended before the last block started, and x starts even later than that."
+      }
+    ],
+    "proof": "At every moment `out` is the union of the processed intervals as disjoint blocks in ascending order. Earlier blocks end before the last block starts, which is ≤ x.start, so x cannot touch them. Joining or appending x keeps this true, and at the end `out` covers the full union.",
+    "cost": "Sorting costs O(n log n), the scan O(n). The output can hold all n intervals, O(n) space.",
+    "breaks": [
+      {
+        "if": "you sort by end instead",
+        "then": "For [2, 3], [4, 5], [1, 6] the first two become separate blocks, and the third should swallow both but is compared only with the last."
+      },
+      {
+        "if": "touching intervals must stay separate",
+        "then": "[1, 4] and [4, 5] merge here because the test is strict. Use `out.back().second<=x.first` for half-open meaning."
+      }
+    ],
+    "traps": [
+      "Extend with max. For [1, 10], [2, 3] a plain assignment shrinks the block to [1, 3].",
+      "For integer sets, [1, 2] and [3, 4] cover 1 to 4 without a gap but are not merged. Compare with end + 1 if you want that.",
+      "`out.back()` is valid only after the `out.empty()` test, so the order in the condition matters."
+    ],
+    "worked": {
+      "inputs": {
+        "spans": "[[5,7],[1,4],[2,3],[4,5]]"
+      },
+      "steps": [
+        "Sorted: [1,4], [2,3], [4,5], [5,7]",
+        "[1,4] opens a block",
+        "[2,3]: 2 ≤ 4, end = max(4, 3) = 4",
+        "[4,5]: 4 ≤ 4, end = 5",
+        "[5,7]: 5 ≤ 5, end = 7"
+      ],
+      "result": "[[1, 7]]"
+    },
+    "recall": [
+      {
+        "q": "How do you insert one interval into a sorted disjoint list in O(n)?",
+        "a": "Copy blocks that end before it, merge all that overlap into it with min and max, then copy the rest. No sort is needed."
+      },
+      {
+        "q": "How do you compute the covered length without storing blocks?",
+        "a": "Keep only the current block and add end − start whenever a new one opens, plus the last one."
+      },
+      {
+        "q": "Why does the order of equal starts not matter?",
+        "a": "All of them overlap the block opened by the first, and max gives the same end in any order."
+      }
+    ],
+    "related": [
+      "meeting-rooms",
+      "interval-scheduling",
+      "segment-union",
+      "interval-tree"
+    ],
+    "start": {
+      "ask": "You have several time spans, and some of them overlap. Which spans remain if overlapping ones are joined? From 6–8, 1–3, 2–5, 9–12 and 10–11 you get 1–5, 6–8 and 9–12. The task is called merging intervals.",
+      "words": [
+        {
+          "term": "Interval",
+          "means": "a stretch from a start to an end, such as 2–5"
+        },
+        {
+          "term": "Overlap",
+          "means": "two intervals share at least one point. Here also touching counts: 1–4 and 4–6 are joined"
+        },
+        {
+          "term": "Block",
+          "means": "the joined interval that is being built"
+        }
+      ],
+      "slow": "You could compare every interval with every other one, about n²/2 pairs. That is not even enough: joining two intervals makes a longer one, which may now touch a third that you compared before. So you would have to start over again and again.",
+      "trick": "Put the intervals in order of their start. Now walk along the time line from left to right. The next interval starts no earlier than all the ones before it, so there are only two cases. Either it starts before the current block has ended, then it belongs to this block. Or it starts later, then the block is finished for good, because all following intervals start even later. One comparison per interval is enough.",
+      "walk": {
+        "inputs": {
+          "spans": "[[6,8],[1,3],[2,5],[9,12],[10,11]]"
+        },
+        "steps": [
+          "In order of start: 1–3, 2–5, 6–8, 9–12, 10–11.",
+          "1–3 opens the first block. 2–5 starts at 2, before the block ends at 3. The block becomes 1–5.",
+          "6–8 starts at 6, after the end 5. Block 1–5 is finished and a new one opens.",
+          "9–12 starts after 8 and opens the third block.",
+          "10–11 starts before 12, but it also ends earlier. The larger end counts, so the block stays 9–12.",
+          "The result is 1–5, 6–8 and 9–12."
+        ]
+      },
+      "use": "When bookings, ranges or line segments must be combined, or when you need the gaps between them."
+    }
+  },
+  "meeting-rooms": {
+    "idea": "A counter that moves along the events gives the highest overlap. It remains to see why events with the same time need a fixed order, and why the highest overlap is really enough rooms.",
+    "when": [
+      "The largest number of things active at once",
+      "Minimum platforms, servers or rooms",
+      "Overlap counts over a large time range"
+    ],
+    "derive": [
+      {
+        "text": "At time t the running meetings are those that have started and not yet ended.",
+        "math": "busy(t) = starts up to t − ends up to t"
+      },
+      {
+        "text": "Between two events nothing changes. So it is enough to look at the 2n moments where a meeting starts or ends."
+      },
+      {
+        "text": "Store a start at time t as (t, +1) and an end as (t, −1). Sort them by time and add up the second numbers. The running total is busy(t)."
+      },
+      {
+        "text": "What if one meeting ends at the moment another starts? The room can be used again, so the end must be counted first. Pairs with equal times are sorted by their second number, and −1 comes before +1, so the normal order does this by itself."
+      },
+      {
+        "text": "At the highest total, that many meetings run at once, and each needs its own room. So fewer rooms are impossible. They are also enough: whenever a meeting starts, one of these rooms is free."
+      }
+    ],
+    "proof": "Lower bound: at the moment with `best` active meetings, each needs its own room. Upper bound: handle meetings by start and give each any free room. When one starts, at most best − 1 others are active, so among `best` rooms one is free. Hence `best` rooms suffice.",
+    "cost": "2n events are sorted in O(n log n) and scanned in O(n). The event list takes O(n).",
+    "breaks": [
+      {
+        "if": "ends count as still occupied",
+        "then": "For closed intervals [1, 3] and [3, 5] two rooms are needed. Put starts first at equal times."
+      },
+      {
+        "if": "a meeting has length 0",
+        "then": "Its −1 sorts before its own +1, so the running total dips and the meeting is not counted: [5, 5] alone gives 0 rooms."
+      }
+    ],
+    "traps": [
+      "Do not encode an end as +1 and a start as −1 without changing the order for ties.",
+      "A difference array over time works only for small integer times. Times up to 10⁹ need sorting or compression.",
+      "The answer is the maximum over time, not the final total, which is always 0."
+    ],
+    "worked": {
+      "inputs": {
+        "spans": "[[1,5],[2,3],[3,6]]"
+      },
+      "steps": [
+        "Events: (1,+1), (2,+1), (3,−1), (3,+1), (5,−1), (6,−1)",
+        "Time 1: busy 1. Time 2: busy 2, best 2",
+        "Time 3: −1 gives 1, then +1 gives 2",
+        "Time 5: 1. Time 6: 0"
+      ],
+      "result": "2 rooms. The room of [2, 3] is reused at time 3"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Event sweep",
+        "Min-heap of end times"
+      ],
+      "rows": [
+        [
+          "Time",
+          "O(n log n)",
+          "O(n log n)"
+        ],
+        [
+          "Assigns a room to each meeting",
+          "No",
+          "Yes"
+        ],
+        [
+          "Overlap profile over time",
+          "Yes",
+          "No"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "How would you find the time span with the most meetings?",
+        "a": "Remember the event time at which `best` was last raised. The span runs until the next event after it."
+      },
+      {
+        "q": "Why is the maximum overlap enough, although graph colouring is hard in general?",
+        "a": "Intervals are a special case. Giving rooms in order of start uses exactly as many as the largest group that overlaps at one moment. General graphs do not have this property."
+      },
+      {
+        "q": "Can the −1 events make busy negative?",
+        "a": "Only through zero-length meetings or an end before its start. Otherwise each end is preceded by its own start."
+      }
+    ],
+    "related": [
+      "merge-intervals",
+      "interval-scheduling",
+      "difference-array",
+      "heap"
+    ],
+    "start": {
+      "ask": "Several meetings are planned. How many rooms do you need so that no two meetings share a room at the same time? For 1–4, 2–6 and 4–7 two rooms are enough: the third meeting can use the room that becomes free at 4.",
+      "words": [
+        {
+          "term": "Event",
+          "means": "a moment at which something changes: here the start or the end of a meeting"
+        },
+        {
+          "term": "Sweep line",
+          "means": "an imagined vertical line that moves along the time axis from event to event"
+        },
+        {
+          "term": "[s, e)",
+          "means": "a span that includes the start s but not the end e, so the room is free again at time e"
+        }
+      ],
+      "slow": "For every meeting you could count how many others run at the same time. That compares all pairs, about n² steps. Or you could look at every minute of the day, but almost all minutes look exactly like the minute before.",
+      "trick": "The number of running meetings changes only when one starts or ends. So put all starts and ends in one list, sorted by time, and walk through it with a counter. A start adds one, an end takes one away. The highest value the counter ever reaches is the answer. Who overlaps with whom does not matter, only how many run at once.",
+      "walk": {
+        "inputs": {
+          "spans": "[[1,4],[2,6],[4,7]]"
+        },
+        "steps": [
+          "Six events in order: 1 start, 2 start, 4 end, 4 start, 6 end, 7 end.",
+          "Time 1: one meeting runs. Time 2: two run at once. This is the best so far.",
+          "Time 4: first the end is counted, so one meeting runs. Then the next one starts and there are two again.",
+          "Time 6: one is left. Time 7: none.",
+          "The counter never went above 2, so 2 rooms are enough."
+        ]
+      },
+      "use": "When you need the largest number of things that are active at the same time: rooms, platforms, servers or guests."
+    }
+  },
+  "merge-k-lists": {
+    "idea": "The heap answers \"which head is the smallest\". What is left is to remember which list a number came from, and to keep the chain of nodes intact while moving them.",
+    "when": [
+      "Several sorted streams must become one",
+      "External sorting: merge sorted runs from disk",
+      "The k-th smallest across sorted rows"
+    ],
+    "derive": [
+      {
+        "text": "Each list rises from its head to its end. So the smallest unused number of all is one of the at most k heads."
+      },
+      {
+        "text": "Put the heads into a min-heap. The top is the next node of the answer. Reading and removing it takes about log₂ k steps instead of k comparisons."
+      },
+      {
+        "text": "The heap must also know the list. So store pairs of value and list number. The pair with the smallest value comes first, and for equal values the smaller list number.",
+        "math": "(value, i)"
+      },
+      {
+        "text": "Attach the node to the end of the answer, then move the pointer of list i to its next node. Only this list has changed."
+      },
+      {
+        "text": "If list i has a node left, add its value to the heap. Now the heap again holds the heads of all lists that are not empty, exactly as at the start."
+      },
+      {
+        "text": "When the heap is empty, all lists are empty and every node has been attached."
+      }
+    ],
+    "proof": "At every moment the heap holds the head of each nonempty list, and the output is sorted and no larger than any remaining node. The heap minimum is ≤ every head and each head is ≤ the rest of its list, so it is the smallest remaining node. Appending it keeps this true.",
+    "cost": "Each of the n nodes is pushed and popped once in a heap of size at most k: O(n log k). The nodes are relinked, not copied, so extra space is O(k).",
+    "breaks": [
+      {
+        "if": "one list is not sorted",
+        "then": "For 5, 1 the head 5 hides the 1. The output is out of order with no error."
+      },
+      {
+        "if": "two iterators share one list",
+        "then": "Relinking `next` in the first changes the second. Each input list must be separate."
+      }
+    ],
+    "traps": [
+      "Skip empty lists at the start. Reading `at[i]->val` of a null head crashes.",
+      "`priority_queue` is a max-heap by default. Passing `greater` as the comparator turns it into a min-heap.",
+      "Set `tail=at[i]` before advancing at[i], or the current node is lost."
+    ],
+    "worked": {
+      "inputs": {
+        "a": "1 7",
+        "b": "2",
+        "c": "3 4"
+      },
+      "steps": [
+        "Heap: (1, A), (2, B), (3, C)",
+        "Take 1, push 7: heap (2, B), (3, C), (7, A)",
+        "Take 2, B is empty: heap (3, C), (7, A)",
+        "Take 3, push 4: heap (4, C), (7, A)",
+        "Take 4, then 7"
+      ],
+      "result": "1 2 3 4 7"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Heap",
+        "Pairwise rounds",
+        "One after another"
+      ],
+      "rows": [
+        [
+          "Time",
+          "O(n log k)",
+          "O(n log k)",
+          "O(nk)"
+        ],
+        [
+          "Extra memory",
+          "O(k)",
+          "O(1) on linked lists",
+          "O(1)"
+        ],
+        [
+          "Works on streams",
+          "Yes",
+          "No",
+          "No"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Why is no final `tail->next = nullptr` needed?",
+        "a": "The last node taken is the end of its own list, because its successor would still be in the heap. Its next is already null."
+      },
+      {
+        "q": "Show that log k per node cannot be beaten by comparisons.",
+        "a": "With k lists of equal length m there are n!/(m!)ᵏ possible interleavings, about kⁿ, so about n·log₂ k comparisons are required."
+      },
+      {
+        "q": "Does the merge keep equal values in list order?",
+        "a": "Yes here. Pairs compare the index second, so among equal values the lower-numbered list goes first, and within a list order is kept."
+      }
+    ],
+    "related": [
+      "merge",
+      "heap",
+      "reverse-list",
+      "running-median"
+    ],
+    "start": {
+      "ask": "You have k lists that are each sorted. How do you join them into one sorted list? From 2 6 and 1 5 and 3 you get 1 2 3 5 6. This is called a k-way merge.",
+      "words": [
+        {
+          "term": "Linked list",
+          "means": "nodes in a chain, where each node knows only the next one"
+        },
+        {
+          "term": "Head",
+          "means": "the first node of a list that has not been used yet"
+        },
+        {
+          "term": "Min-heap",
+          "means": "a container that always gives you its smallest element. Adding or removing one among k elements takes about log₂ k steps"
+        }
+      ],
+      "slow": "You could look at all k heads each time and take the smallest. With 1,000 lists and a million numbers that is a billion comparisons. Most of them repeat, because after one number is taken 999 of the 1,000 heads are the same as before.",
+      "trick": "The smallest number that is left must be a head, because every list rises. So put only the heads into a min-heap. It hands you the smallest one in a few steps. After that only one list has a new head, so add this one number to the heap and continue. The heap remembers the comparisons between the other heads, and nothing is compared twice without need.",
+      "walk": {
+        "inputs": {
+          "a": "2 6",
+          "b": "1 5",
+          "c": "3"
+        },
+        "steps": [
+          "The heads 2, 1 and 3 go into the heap.",
+          "Take the smallest, 1, from list B. Its next number 5 goes into the heap: 2 3 5.",
+          "Take 2 from list A and add its next number: 3 5 6.",
+          "Take 3 from list C. This list is empty now, so nothing is added.",
+          "Take 5 and then 6. The result is 1 2 3 5 6."
+        ]
+      },
+      "use": "When several sorted lists, files or streams must become one, or when you need the next smallest element across all of them."
+    }
+  },
+  "running-median": {
+    "idea": "The two tops give the median at once. What is left is a way to insert a number that keeps the halves in order and equally large, without checking many cases.",
+    "when": [
+      "Median or fixed percentile after each insertion",
+      "Keep the point with the smallest total distance to all numbers so far",
+      "Only the middle of the order matters"
+    ],
+    "derive": [
+      {
+        "text": "Call the halves `low` and `high`. Two things must hold: no number in low is larger than a number in high, and the halves are equally large, or low has one more.",
+        "math": "max(low) ≤ min(high)"
+      },
+      {
+        "text": "Of low you need the maximum, so it is a max-heap. Of high you need the minimum, so it is a min-heap."
+      },
+      {
+        "text": "A new number x may belong to either side. Push it into low, then move the largest number of low to high. If x was large, x itself moves on. If x was small, it stays and another one moves. In both cases the first rule holds again."
+      },
+      {
+        "text": "Now high has gained one number. If it is larger than low, move its smallest number back. The first rule still holds, and so does the second."
+      },
+      {
+        "text": "If low has one number more, the total count is odd and the median is the top of low. Otherwise it lies halfway between the two tops.",
+        "math": "median = (max(low) + min(high)) / 2"
+      }
+    ],
+    "proof": "Order: moving the maximum of low up, or the minimum of high down, keeps max(low) ≤ min(high). Sizes: from equal sizes high becomes larger by one, and moving back gives low one extra. From low one larger, high gains one and the sizes are equal. The tops are therefore the middle values.",
+    "cost": "Every insertion does at most three pushes and three pops in heaps of at most n values: O(log n) each, O(n log n) in total. Reading the median is O(1), and the heaps hold O(n) values.",
+    "breaks": [
+      {
+        "if": "old values must expire (sliding window)",
+        "then": "A heap cannot delete from its interior. Delete lazily with counts, or use two multisets."
+      },
+      {
+        "if": "x is pushed by size alone",
+        "then": "Low {1}, high {9}, x = 20: pushing to low makes max(low) = 20 > 9, and the median is wrong."
+      }
+    ],
+    "traps": [
+      "Write `double(low.top())+high.top()`. Adding two ints first can overflow, and integer division loses .5.",
+      "Pop after reading `top()`. `pop` returns nothing in C++.",
+      "For an odd count the extra value must be in low, because the code reads low.top()."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "4 9 2 6"
+      },
+      "steps": [
+        "4: low {4}, high {}. Median 4",
+        "9: through low to high. low {4}, high {9}. Median (4 + 9)/2 = 6.5",
+        "2: low {2, 4} sends 4 up, high {4, 9} is larger and sends 4 back. Median 4",
+        "6: low {2, 4, 6} sends 6 up. low {2, 4}, high {6, 9}. Median (4 + 6)/2 = 5"
+      ],
+      "result": "4, 6.5, 4, 5"
+    },
+    "recall": [
+      {
+        "q": "Why does the median minimise Σ |x − a[i]|?",
+        "a": "Moving x right by a small δ changes the sum by δ·(values on the left − values on the right). That is zero or changes sign exactly at the middle."
+      },
+      {
+        "q": "How would you maintain the 90th percentile?",
+        "a": "Keep the sizes at ratio 9 to 1 instead of 1 to 1, and rebalance after each push. The order argument is unchanged."
+      },
+      {
+        "q": "What structure also supports deleting any value and any rank?",
+        "a": "A balanced tree with subtree sizes, or a Fenwick tree over compressed values with descent. Both give O(log n) for insert, delete and k-th."
+      }
+    ],
+    "related": [
+      "heap",
+      "top-k",
+      "treap",
+      "quickselect"
+    ],
+    "start": {
+      "ask": "Numbers arrive one after another. After each one, what is the middle number in sorted order? For 5, 9, 2, 7 the answers are 5, 7, 5 and 6. This middle is called the median. For an even count it lies halfway between the two middle numbers.",
+      "words": [
+        {
+          "term": "Median",
+          "means": "the middle number after sorting. For 2 5 9 it is 5, for 2 5 7 9 it is (5 + 7) / 2 = 6"
+        },
+        {
+          "term": "Heap",
+          "means": "a container that gives quick access to one extreme element"
+        },
+        {
+          "term": "Max-heap, min-heap",
+          "means": "the top is the largest element, or the smallest one"
+        }
+      ],
+      "slow": "Sorting all numbers again after every arrival takes far too long. Keeping a sorted array is better, but each new number must be squeezed in, and up to n others move one place. For 100,000 numbers that is billions of moves, although only the middle is ever read.",
+      "trick": "You do not need the full order, only the border in the middle. So split the numbers into a smaller half and a larger half of equal size. Of the smaller half you only need its largest number, of the larger half only its smallest. Two heaps give exactly these two. A new number goes to its side, and if one half gets too big, one number crosses the border.",
+      "walk": {
+        "inputs": {
+          "nums": "5 9 2 7"
+        },
+        "steps": [
+          "5 arrives. It ends up in the smaller half. Median 5.",
+          "9 arrives and moves on to the larger half. Halves 5 and 9, median (5 + 9) / 2 = 7.",
+          "2 arrives in the smaller half, which holds 2 5 for a moment. 5 moves up, then back again, because the larger half would have too many. Halves 2 5 and 9, median 5.",
+          "7 arrives in the smaller half. It is the largest there, so it moves up. Halves 2 5 and 7 9, median (5 + 7) / 2 = 6.",
+          "The medians are 5, 7, 5, 6."
+        ]
+      },
+      "use": "When you need the middle, or any fixed percentage point, of data that keeps growing."
+    }
+  },
+  "top-k": {
+    "idea": "The heap holds the best k so far. It remains to see why a number that was thrown out can never be needed again, and why adding first and removing afterwards is enough.",
+    "when": [
+      "The k largest or most frequent items with k much smaller than n",
+      "A stream too long to store",
+      "The k-th largest after each insertion"
+    ],
+    "derive": [
+      {
+        "text": "Suppose S holds the k largest numbers seen so far, and x arrives. If x is not larger than the smallest in S, nothing changes. Otherwise x takes the place of that smallest one."
+      },
+      {
+        "text": "So only two actions are needed: add a number and remove the smallest. A min-heap does each in about log₂ k steps."
+      },
+      {
+        "text": "The code avoids the comparison. It always adds x, and if there are now k + 1 numbers it removes the smallest. If x was too small, x itself is removed. Both cases are covered."
+      },
+      {
+        "text": "When a number is removed, k others that are at least as large are still there. So it can never again be among the k largest, whatever arrives later."
+      },
+      {
+        "text": "At the end the heap gives its numbers from small to large. Reverse them to get the largest first."
+      }
+    ],
+    "proof": "At every moment the heap holds the k largest values seen, or all of them if fewer. A popped value is the smallest of k + 1 values, so k values at least as large exist and it is not needed. After the last value this is what was to be shown.",
+    "cost": "Each of the n values causes at most one push and one pop in a heap of size ≤ k + 1: O(n log k). The final emptying is O(k log k). Memory is O(k).",
+    "breaks": [
+      {
+        "if": "a max-heap of size k is used",
+        "then": "Its top is the best value, so popping throws away exactly the wrong one. For 1, 5, 6 with k = 2 it drops 6."
+      },
+      {
+        "if": "k is close to n",
+        "then": "log k is near log n and the heap saves nothing. Sort, or use quickselect in O(n) expected."
+      }
+    ],
+    "traps": [
+      "Pop when size > k, not ≥ k. Otherwise only k − 1 values remain.",
+      "Compare as int: `q.size()` is unsigned, and a difference such as `q.size()-k` wraps around when it would be negative.",
+      "If k > n the result simply has n values. Reading the k-th largest then is an error."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "4 9 2 9 5",
+        "k": "2"
+      },
+      "steps": [
+        "4, 9: heap {4, 9}",
+        "2: {2, 4, 9}, pop 2",
+        "9: {4, 9, 9}, pop 4",
+        "5: {5, 9, 9}, pop 5",
+        "Pop order 9, 9, reversed"
+      ],
+      "result": "9, 9. Duplicates count separately"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Min-heap",
+        "Quickselect",
+        "Full sort"
+      ],
+      "rows": [
+        [
+          "Time",
+          "O(n log k)",
+          "O(n) expected",
+          "O(n log n)"
+        ],
+        [
+          "Streaming",
+          "Yes",
+          "No",
+          "No"
+        ],
+        [
+          "Memory",
+          "O(k)",
+          "O(n), in place",
+          "O(n), in place"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "How many heap changes are expected for a random order if you compare with the top first?",
+        "a": "Value i enters with probability k/i, so about k + k·ln(n/k). Most values cost a single comparison."
+      },
+      {
+        "q": "How do you adapt this to the k most frequent values?",
+        "a": "Count with a hash map, then run the same heap on (count, value) pairs: O(n + u log k) for u distinct values."
+      },
+      {
+        "q": "Which element is the top of the final heap?",
+        "a": "The k-th largest overall, since the heap holds the k largest and the top is their minimum."
+      }
+    ],
+    "related": [
+      "heap",
+      "quickselect",
+      "running-median",
+      "reservoir-sampling"
+    ],
+    "start": {
+      "ask": "Which are the k largest of many numbers? For 3 8 1 6 9 and k = 2 they are 9 and 8. The numbers may arrive one by one, and you do not want to store or sort them all.",
+      "words": [
+        {
+          "term": "Min-heap",
+          "means": "a container that gives quick access to its smallest element, the top"
+        },
+        {
+          "term": "k-th largest",
+          "means": "the number at place k when sorted from large to small. For k = 2 it is 8 here"
+        }
+      ],
+      "slow": "Sorting everything works, but it also puts all the losers in order. For the 10 largest of 100 million numbers you would keep all of them in memory and sort them, only to throw nearly everything away.",
+      "trick": "Think of a list of records with room for k names. A newcomer does not have to be compared with everybody, only with the weakest on the list. If it is better, the weakest leaves. So you need quick access to the smallest of the kept numbers, and a min-heap has exactly this one on top. It feels backwards to use a min-heap for the largest numbers, but the top is the one that is thrown out next.",
+      "walk": {
+        "inputs": {
+          "nums": "3 8 1 6 9",
+          "k": "2"
+        },
+        "steps": [
+          "3 and 8 come first. There is room for both.",
+          "1 is added. Now there are three, one too many. The smallest is 1 itself, so it leaves.",
+          "6 is added. The smallest is 3, so 3 leaves. Kept: 6 8.",
+          "9 is added. The smallest is 6, so 6 leaves. Kept: 8 9.",
+          "The result is 9 8. The top of the heap, 8, is the second largest number."
+        ]
+      },
+      "use": "When you need the best few of many items, or the k-th largest after every new number."
+    }
+  },
+  "morris-inorder": {
+    "idea": "Borrowed links show the way back. What remains is to find the right node to borrow from, and to notice whether you see a node for the first or the second time.",
+    "when": [
+      "Inorder traversal with O(1) extra memory",
+      "Checking or repairing a search tree in constant space",
+      "Very deep trees where a stack would overflow"
+    ],
+    "derive": [
+      {
+        "text": "Stand at node u. If it has no left child, nothing comes before it in its part of the tree. Write it and follow its right link, which is either a real child or a thread."
+      },
+      {
+        "text": "If it has a left child, find the node p that is visited just before u. Go left once and then right as long as possible."
+      },
+      {
+        "text": "On the first visit the right link of p is empty, because p is the last one on the right. Set it to u, then go to the left child of u.",
+        "math": "p.right = u"
+      },
+      {
+        "text": "The walk goes through the whole left part and visits p last. From p it follows the right link and arrives at u again."
+      },
+      {
+        "text": "On this second visit the search for p ends because the right link of p is u itself. This is the sign that the left part is finished."
+      },
+      {
+        "text": "So remove the thread, write u and go right. Each thread is set once and removed once, so the tree is unchanged at the end."
+      }
+    ],
+    "proof": "Induction on subtree size: starting at u with its last node's right link leading to s, the walk visits the subtree in inorder, restores its links and arrives at s. For u with a left child, the thread makes s = u for the left subtree. Then u is visited, and the right subtree follows by the same claim.",
+    "cost": "The search for p follows right links inside one left subtree. Each such link belongs to only one u and is followed at most twice, so all searches cost O(n) together. Two pointers give O(1) besides the output.",
+    "breaks": [
+      {
+        "if": "the loop is left early",
+        "then": "Remaining threads form cycles. Any later traversal of the tree then runs for ever."
+      },
+      {
+        "if": "another thread reads the tree",
+        "then": "It can follow a temporary right link upward and visit nodes twice."
+      }
+    ],
+    "traps": [
+      "The search needs both tests, `p->right && p->right!=u`. Without the second it goes round the cycle.",
+      "Visit u on the second arrival for inorder. Visiting on the first gives preorder.",
+      "Nodes must be writable. It cannot work on a const tree."
+    ],
+    "worked": {
+      "inputs": {
+        "root": "[2, 1, 3]"
+      },
+      "steps": [
+        "u = 2: p = 1, its right is null. Set 1.right = 2 and go to 1",
+        "u = 1: no left child, output 1, follow right to 2",
+        "u = 2: p = 1 and 1.right = 2. Set it back to null, output 2, go to 3",
+        "u = 3: no left child, output 3, right is null"
+      ],
+      "result": "1 2 3, and the tree is as before"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Morris",
+        "Stack"
+      ],
+      "rows": [
+        [
+          "Extra memory",
+          "O(1)",
+          "O(h)"
+        ],
+        [
+          "Changes the tree",
+          "Temporarily",
+          "No"
+        ],
+        [
+          "Link steps",
+          "Up to about 3 times more",
+          "Baseline"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Why is the total search time O(n) and not O(nh)?",
+        "a": "The right links on the right spine of u's left subtree belong to u only. The spines of different nodes are disjoint, so their total length is at most n."
+      },
+      {
+        "q": "How do you get postorder?",
+        "a": "It is harder: walk the mirrored preorder (node, right, left) with threads and reverse the output, or output each right spine backwards when its thread is removed."
+      },
+      {
+        "q": "How many threads can exist at once?",
+        "a": "One per ancestor whose left subtree is being walked, so up to the height of the tree. They cost no memory as they reuse null links."
+      }
+    ],
+    "related": [
+      "tree-inorder",
+      "tree-preorder",
+      "binary-lifting",
+      "reverse-list"
+    ],
+    "start": {
+      "ask": "How do you visit all nodes of a binary tree from left to right without recursion and without a stack? For a tree with 4 on top, 2 and 5 below it, and 1 and 3 below the 2, the order is 1 2 3 4 5. Morris traversal does it with two pointers.",
+      "words": [
+        {
+          "term": "Binary tree",
+          "means": "nodes with at most one left and one right child"
+        },
+        {
+          "term": "Inorder",
+          "means": "first everything on the left of a node, then the node, then everything on its right"
+        },
+        {
+          "term": "Stack",
+          "means": "a pile that remembers the nodes you still have to come back to"
+        },
+        {
+          "term": "Thread",
+          "means": "a borrowed link that leads from a node back up to an earlier one"
+        }
+      ],
+      "slow": "When you walk down to the left, you must later return to the node above. Links lead only downwards, so the usual way is to remember all nodes on the way, by recursion or on a stack. In a very deep tree with a million levels that is a million stored nodes, and recursion can crash.",
+      "trick": "The last node you visit before returning to a node u is the rightmost node of its left part. This node has no right child, so its right link is unused. Borrow it: let it point to u before you go down. When the walk arrives there later, it follows the link as usual and lands on u. Then the borrowed link is removed, and the tree is as before.",
+      "walk": {
+        "inputs": {
+          "root": "[4, 2, 5, 1, 3]"
+        },
+        "steps": [
+          "At 4: the node visited right before it is 3, since 3 is the rightmost one on its left. Let 3 point to 4, then go to 2.",
+          "At 2: the node visited right before it is 1. Let 1 point to 2, then go to 1.",
+          "1 has no left child: write 1. Its right link leads back to 2.",
+          "At 2 the link from 1 already exists, so the left part is done. Remove it, write 2, go to 3.",
+          "Write 3 and follow its link to 4. Remove that link, write 4, go to 5.",
+          "Write 5. The result is 1 2 3 4 5, and both borrowed links are gone."
+        ]
+      },
+      "use": "When a tree must be read in sorted order with almost no extra memory and may be changed for a moment."
+    }
+  },
+  "tree-diameter": {
+    "idea": "One number per node is passed upwards, and another is checked on the way. The key is not to confuse the two.",
+    "when": [
+      "Longest path between any two nodes",
+      "Maximum path sum, longest chain of equal values",
+      "A quantity that joins two branches at a node"
+    ],
+    "derive": [
+      {
+        "text": "Handle both children first. They return the heights `left` and `right`. An empty side returns 0."
+      },
+      {
+        "text": "From u down to the deepest node on the left there are exactly `left` edges: one to the child and left − 1 below it. The same holds on the right."
+      },
+      {
+        "text": "So the longest path with its highest point at u joins the two deepest ways down. Compare it with the best so far.",
+        "math": "edges(u) = left + right"
+      },
+      {
+        "text": "The parent of u wants to pass through u. Such a path arrives from above and can continue on only one side, so it takes the deeper one.",
+        "math": "height(u) = 1 + max(left, right)"
+      },
+      {
+        "text": "This is why there are two values: the height is returned, and `best` is kept aside for the final answer."
+      },
+      {
+        "text": "Every path has exactly one highest node, so checking all nodes covers every path."
+      }
+    ],
+    "proof": "Any path has a unique highest node u, and its two arms lie in different subtrees of u. They have at most height(left) and height(right) edges, so its length is at most edges(u). That value is attained by the two deepest leaves. Taking the maximum over all u covers every path.",
+    "cost": "Each node is handled once with constant work: O(n). The recursion holds one root path, O(h), which is O(n) for a path-shaped tree.",
+    "breaks": [
+      {
+        "if": "only the root is examined",
+        "then": "For a root with one child that has two long arms, the longest path avoids the root."
+      },
+      {
+        "if": "edges have weights that may be negative",
+        "then": "An arm can hurt. Use max(0, arm) when the path may stop at u. The heights must become weighted lengths."
+      }
+    ],
+    "traps": [
+      "Decide between edges and nodes. The node count is one more than this result.",
+      "Return 1 + max, not 1 + left + right. The latter lets the parent use a forked path.",
+      "Pass `best` by reference, or the updates inside the recursion are lost."
+    ],
+    "worked": {
+      "inputs": {
+        "root": "[1, 2, null, 3, 4, 5, null, null, 6]"
+      },
+      "steps": [
+        "Leaves 5 and 6: height 1, 0 edges",
+        "Node 3: 1 + 0 = 1 edge, height 2. Node 4: 0 + 1 = 1 edge, height 2",
+        "Node 2: 2 + 2 = 4 edges, best 4, height 3",
+        "Node 1: 3 + 0 = 3 edges, best stays 4"
+      ],
+      "result": "4 edges, the path 5, 3, 2, 4, 6, which misses the root"
+    },
+    "recall": [
+      {
+        "q": "In a general tree, two BFS runs also find the diameter. When does that fail?",
+        "a": "With negative edge weights. The first run's farthest node is an end of a diameter only when distances are nonnegative."
+      },
+      {
+        "q": "How do you extend this to nodes with many children?",
+        "a": "Keep the two largest child heights. Their sum is the bend at u and the largest plus one is returned."
+      },
+      {
+        "q": "What breaks if height counts edges and an empty tree returns 0?",
+        "a": "A leaf child and a missing child would look the same. The empty tree must then return −1 and the bend is left + right + 2."
+      }
+    ],
+    "related": [
+      "tree-postorder",
+      "graph-bfs",
+      "centroid-decomposition",
+      "lca"
+    ],
+    "start": {
+      "ask": "What is the longest path between any two nodes of a tree, counted in edges? Take a tree with 1 on top, 2 below it, 3 and 4 below the 2, and 5 below the 3. The longest path is 5, 3, 2, 4 with 3 edges. This length is the diameter.",
+      "words": [
+        {
+          "term": "Edge",
+          "means": "the link between a node and its child"
+        },
+        {
+          "term": "Leaf",
+          "means": "a node without children"
+        },
+        {
+          "term": "Height",
+          "means": "here: the number of nodes on the longest way down from a node. A leaf has height 1, an empty side 0"
+        }
+      ],
+      "slow": "You could start at every node and search for the node farthest away. Each search visits the whole tree, so n nodes cost about n² steps. Neighbouring starts walk through nearly the same nodes each time.",
+      "trick": "Every path has one highest node, where it changes from going up to going down. Fix this node: then the longest path goes as deep as possible on its left and as deep as possible on its right. Both depths are known once the two sides have been handled. So go through the tree from the bottom up, and let every node report its height to its parent. On the way, each node checks the path that bends at itself.",
+      "walk": {
+        "inputs": {
+          "root": "[1, 2, null, 3, 4, 5]"
+        },
+        "steps": [
+          "5 is a leaf and has height 1.",
+          "Node 3 has 5 on the left: 1 + 0 = 1 edge, height 2. Node 4 is a leaf, height 1.",
+          "Node 2 has the heights 2 and 1. A path bending here has 2 + 1 = 3 edges, the best so far. Its height is 3.",
+          "Node 1 has the heights 3 and 0. Its path has 3 + 0 = 3 edges, which is not more.",
+          "The diameter is 3. The path 5, 3, 2, 4 does not pass through the root."
+        ]
+      },
+      "use": "When you look for a longest or best path that may start and end anywhere in a tree."
+    }
+  },
+  "tree-serialize": {
+    "idea": "Writing is a plain walk through the tree. The interesting half is reading: how does the program know where the left side ends?",
+    "when": [
+      "Store or send a tree and rebuild it exactly",
+      "Compare trees, or find equal subtrees by their text",
+      "Deep copy through a stream"
+    ],
+    "derive": [
+      {
+        "text": "Define the text of a tree by itself. An empty tree is #. Any other tree is its value, then the text of its left side, then the text of its right side.",
+        "math": "S(empty) = #,   S(u) = value S(left) S(right)"
+      },
+      {
+        "text": "The reader takes the next token. If it is #, the tree is empty and already complete."
+      },
+      {
+        "text": "Otherwise the token is the value of a node. Its left side comes next, so call the same function to read it."
+      },
+      {
+        "text": "That call takes exactly the tokens of the left side, not one more. So the next token must be the start of the right side, and the same function reads it."
+      },
+      {
+        "text": "How long is the text? A tree with n nodes has 2n child places, and n − 1 of them are filled, because every node except the root sits in one. The others get a #.",
+        "math": "2n − (n − 1) = n + 1 marks,   2n + 1 tokens"
+      }
+    ],
+    "proof": "Induction on size: `load` consumes exactly S(T) and returns T, whatever text follows. It holds for #. For a node it reads the value, then S(left) and S(right) by induction, and builds the same node. So no text encodes two trees, and `load(save(T)) = T`.",
+    "cost": "There are 2n + 1 tokens, each written and read once: O(n). The text needs O(n), and the recursion O(h) ≤ O(n).",
+    "breaks": [
+      {
+        "if": "markers are left out",
+        "then": "1 with left child 2 and 1 with right child 2 both give the text 1 2."
+      },
+      {
+        "if": "values are strings with spaces or #",
+        "then": "Tokens split wrongly or look like markers. Write lengths or escape the values."
+      }
+    ],
+    "traps": [
+      "Read the left subtree before the right, in the order of writing. Inside one call expression, such as f(load(in), load(in)), C++ does not fix the order.",
+      "Without separators 1 and 12 cannot be told from 11 and 2.",
+      "Truncated input returns null for missing parts, so damage passes unnoticed."
+    ],
+    "worked": {
+      "inputs": {
+        "root": "[1, null, 2]"
+      },
+      "steps": [
+        "save(1): write 1",
+        "Left child missing: write #",
+        "save(2): write 2, then # and #",
+        "load: 1 is the root, # ends its left side, 2 starts the right side, # # closes it",
+        "n = 2 nodes, 2·2 + 1 = 5 tokens"
+      ],
+      "result": "1 # 2 # #"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Preorder with #",
+        "Preorder + inorder"
+      ],
+      "rows": [
+        [
+          "Duplicates allowed",
+          "Yes",
+          "No"
+        ],
+        [
+          "Tokens",
+          "2n + 1",
+          "2n"
+        ],
+        [
+          "Rebuild time",
+          "O(n)",
+          "O(n) with a position map"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Does inorder with markers work as well?",
+        "a": "No. The tree 1 with left child 2 and the tree 2 with right child 1 both give # 2 # 1 #."
+      },
+      {
+        "q": "When can the markers be dropped for a binary search tree?",
+        "a": "Always, if keys are distinct. Preorder plus key bounds fixes the shape: a token outside the current bounds means the subtree is empty."
+      },
+      {
+        "q": "How do you check a text without building the tree?",
+        "a": "Count open slots: start with 1, a value changes it by +1 and # by −1. It must reach 0 exactly at the last token and not before."
+      }
+    ],
+    "related": [
+      "tree-preorder",
+      "tree-levelorder",
+      "prufer",
+      "brackets"
+    ],
+    "start": {
+      "ask": "How do you write a tree as one line of text, so that exactly the same tree can be built again? A tree with 5 on top, 3 and 8 below it, and 4 to the right below the 3 becomes 5 3 # 4 # # 8 # #. This is called serializing.",
+      "words": [
+        {
+          "term": "Token",
+          "means": "one piece of the text: a number or the sign #"
+        },
+        {
+          "term": "Preorder",
+          "means": "first the node, then everything on its left, then everything on its right"
+        },
+        {
+          "term": "#",
+          "means": "a mark for a missing child"
+        }
+      ],
+      "slow": "In memory a tree is held together by addresses, and these mean nothing in a file or on another computer. Writing only the values is not enough: the text 1 2 fits a tree where 2 is the left child and also one where it is the right child. A second list in another order can help, but only if no value occurs twice.",
+      "trick": "Write down the missing children as well. Then every node is followed by exactly two parts, its left and its right side, and an empty side is the single sign #. A reader who follows the same rule always knows what comes next. It never needs a length or a bracket, because each part ends by itself.",
+      "walk": {
+        "inputs": {
+          "root": "[5, 3, 8, null, 4]"
+        },
+        "steps": [
+          "Write 5, then go left and write 3. It has no left child: write #.",
+          "Its right child is 4, a leaf: write 4 # #.",
+          "Back at 5, go right: write 8 # #. The text is 5 3 # 4 # # 8 # #.",
+          "Read it: 5 is the root, and 3 is its left child. The # says that nothing is on the left of 3.",
+          "So 4 is the right child of 3. Two # close it, and with it 3 is complete too.",
+          "8 must then be the right child of 5. Two # close it, and the tree is back."
+        ]
+      },
+      "use": "When a tree must be saved, sent, copied or compared as text."
+    }
+  },
+  "trie-xor": {
+    "idea": "One walk down the trie finds the best partner of x. It remains to see that taking the opposite bit greedily is never a mistake.",
+    "when": [
+      "Maximum XOR of a pair, or of a subarray through prefix XORs",
+      "Best partner for x among a changing set",
+      "Bitwise conditions decided from the highest bit down"
+    ],
+    "derive": [
+      {
+        "text": "XOR gives 1 at a bit exactly when the two numbers differ there. Bit b is worth 2ᵇ, and all lower bits together are worth one less.",
+        "math": "2ᵇ⁻¹ + … + 2 + 1 = 2ᵇ − 1"
+      },
+      {
+        "text": "So a partner that differs from x at bit b beats every partner that does not, if they were equal before. Decide the bits from the highest to the lowest."
+      },
+      {
+        "text": "A node of the trie stands for all stored numbers that begin with the same bits. These are the partners that are still possible. Its two children split them by the next bit."
+      },
+      {
+        "text": "If the child with the opposite bit exists, go there and add 2ᵇ. If it does not, every number that is left has the same bit as x here, so nothing can be gained."
+      },
+      {
+        "text": "Every number is stored first and then asked for its best partner. For each pair, the number that comes later finds the earlier one, so no pair is missed.",
+        "math": "best = max over x of query(x)"
+      }
+    ],
+    "proof": "At each level v holds exactly the stored numbers that match the greedy choices, and it is never empty. If the opposite child exists, any partner without it loses 2ᵇ and can regain at most 2ᵇ − 1. So some best partner stays in the chosen subtree, and the leaf reached is one.",
+    "cost": "Insertion and query take B steps per number: O(nB). Each number creates at most B nodes, so memory is O(nB).",
+    "breaks": [
+      {
+        "if": "numbers have more than B bits",
+        "then": "Only the low 5 bits are read here, so 32 looks like 0 and results are wrong without any error."
+      },
+      {
+        "if": "bits are inserted lowest first",
+        "then": "The greedy choice then secures bit 0 at the expense of higher bits."
+      }
+    ],
+    "traps": [
+      "Fixed width is needed: pad with leading zeros so that all numbers end at the same depth.",
+      "0 means no child, which is safe because the root is never a child.",
+      "`next[u][bit]=next.size();` must run before `push_back`, so the index is that of the new node."
+    ],
+    "worked": {
+      "inputs": {
+        "nums": "5 2 7"
+      },
+      "steps": [
+        "Insert 5 = 00101. Its only partner is itself: 0",
+        "Insert 2 = 00010. Bits 4 and 3 agree. Bit 2: 0 against 1, gain 4. Bit 1: 1 against 0, gain 2. Bit 0: gain 1. Total 7",
+        "Insert 7 = 00111. Bit 2: a 0 branch exists (2), gain 4. Bit 1: only 1, gain 0. Bit 0: 1 against 0, gain 1. Total 5",
+        "best = max(0, 7, 5)"
+      ],
+      "result": "7, from 5 XOR 2"
+    },
+    "recall": [
+      {
+        "q": "How do you find the subarray with the largest XOR?",
+        "a": "The XOR of a[l..r] is P[r + 1] XOR P[l] with prefix XORs P. Insert P[0] = 0 and all prefixes, then take the best pair."
+      },
+      {
+        "q": "How do you support deletion?",
+        "a": "Store in each node how many numbers pass through it. Deleting lowers the counts, and a branch exists only if its count is positive."
+      },
+      {
+        "q": "Why does a number pairing with itself not spoil the answer?",
+        "a": "It gives 0, and any pair of different numbers gives more. If all are equal, 0 is the right answer."
+      }
+    ],
+    "related": [
+      "trie",
+      "bitmask-dp",
+      "nim",
+      "matrix-rank"
+    ],
+    "start": {
+      "ask": "Which two numbers of a list have the largest XOR? For 1, 6 and 4 it is 1 and 6, because 001 and 110 differ in all three bits, and that gives 111 = 7. A binary trie finds the best partner of a number bit by bit.",
+      "words": [
+        {
+          "term": "Bit",
+          "means": "one digit 0 or 1 of a number written in base 2: 6 is 110"
+        },
+        {
+          "term": "XOR",
+          "means": "compare two numbers bit by bit: 1 where they differ, 0 where they are equal"
+        },
+        {
+          "term": "Trie",
+          "means": "a tree in which each number is a path from the root. Numbers with the same beginning share the first part of the path"
+        }
+      ],
+      "slow": "Trying all pairs costs about n²/2 XOR operations, 5 billion for 100,000 numbers. Yet many numbers begin with the same bits, and for all of them the first part of the comparison is the same every time.",
+      "trick": "The highest bit counts more than all lower bits together: 8 is more than 4 + 2 + 1. So the best partner of x should differ in the highest bit if any number allows it, then in the next one, and so on. Store the numbers as paths of bits, highest first. Then walk down once and take the opposite bit of x wherever such a branch exists. Each step leaves out all numbers that cannot win.",
+      "walk": {
+        "inputs": {
+          "nums": "1 6 4"
+        },
+        "steps": [
+          "The numbers are stored with 5 bits: 1 = 00001, 6 = 00110, 4 = 00100.",
+          "1 comes first. It finds only itself, XOR 0.",
+          "6: the first two bits are 0, and there is no branch with 1. At the third bit 6 has 1, and a 0 branch exists: gain 4.",
+          "The next two bits differ as well: gain 2 and 1. The partner is 1 and the XOR is 7.",
+          "4 = 00100: gain 4 at the third bit, then 0, then 1. That is 5, again with 1.",
+          "The largest XOR is 7, from 6 and 1."
+        ]
+      },
+      "use": "When you look for the number that differs most from x in its bits, or for a pair or a subarray with the largest XOR."
+    }
+  }
+}

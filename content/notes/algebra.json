@@ -1,0 +1,1739 @@
+{
+ "gcd": {
+  "idea": "The tiles say that a pair can be replaced by a smaller one. What is left to show is that no common divisor gets lost on the way, and that the numbers shrink quickly.",
+  "when": [
+   "Reduce a fraction or a direction vector to lowest terms",
+   "Equal spacing, tiling or cycles that must line up",
+   "Every operation adds or subtracts one of two fixed amounts"
+  ],
+  "derive": [
+   {
+    "text": "Divide a by b. The quotient q says how often b fits, and r is the remainder.",
+    "math": "a = q·b + r,  0 ≤ r < b"
+   },
+   {
+    "text": "Let d divide both a and b. Then d also divides q·b, and so it divides the difference a − q·b, which is r."
+   },
+   {
+    "text": "The other way round: if d divides b and r, it divides q·b + r, which is a. So the pairs (a, b) and (b, r) have exactly the same common divisors.",
+    "math": "gcd(a, b) = gcd(b, a mod b)"
+   },
+   {
+    "text": "The second number gets smaller in every round, because r < b. It is never negative, so it must reach 0."
+   },
+   {
+    "text": "Every number divides 0. So the common divisors of g and 0 are the divisors of g, and the largest one is g itself.",
+    "math": "gcd(g, 0) = g"
+   }
+  ],
+  "proof": "What stays true in every round: `(a, b)` has the same common divisors as the original pair. Each iteration preserves it by the two inclusions above. The loop ends because `b` is a nonnegative integer that strictly decreases, and at `b = 0` the answer is `a`.",
+  "cost": "For a ≥ b, r < a/2: if b ≤ a/2 then r < b ≤ a/2, and if b > a/2 then r = a − b < a/2. Any two iterations at least halve the larger entry, which gives O(log min(a,b)) after the first step. Only three integers are stored, so space is O(1).",
+  "breaks": [
+   {
+    "if": "an input is negative",
+    "then": "C++ `%` takes the sign of the dividend. `gcdPair(4,-6)` goes (4,−6), (−6,4), (4,−2), (−2,0) and returns −2."
+   },
+   {
+    "if": "both inputs are 0",
+    "then": "It returns 0. Every integer divides both zeros, so no greatest divisor exists. Dividing by this result afterwards crashes."
+   }
+  ],
+  "traps": [
+   "`a=b; b=r;` needs `r` saved first. Writing `a=b; b=a%b;` computes b mod b, which is 0.",
+   "There is no need to order the inputs. If a < b, the first pass gives r = a and swaps them.",
+   "For an array, folding gcd costs O(n + log max) in total, not O(n log max), because the running value can only shrink."
+  ],
+  "worked": {
+   "inputs": {
+    "a": "252",
+    "b": "198"
+   },
+   "steps": [
+    "252 = 1·198 + 54, pair becomes (198, 54)",
+    "198 = 3·54 + 36, pair becomes (54, 36)",
+    "54 = 1·36 + 18, pair becomes (36, 18)",
+    "36 = 2·18 + 0, pair becomes (18, 0)",
+    "Check: 252 = 18·14 and 198 = 18·11, and 14 and 11 share no factor."
+   ],
+   "result": "gcd(252, 198) = 18"
+  },
+  "recall": [
+   {
+    "q": "Which inputs force the most iterations for their size?",
+    "a": "Consecutive Fibonacci numbers. Every quotient is 1 until the last one, so each step removes as little as possible: (F(k+1), F(k)) becomes (F(k), F(k−1))."
+   },
+   {
+    "q": "Why does gcd(a, b) = gcd(a − b, b) not give a fast algorithm by itself?",
+    "a": "It subtracts one copy at a time. For (10⁹, 1) that is a billion steps. The remainder does all q subtractions at once."
+   },
+   {
+    "q": "An array allows replacing any x by x − y, repeatedly, with positive values. What is the smallest value reachable everywhere?",
+    "a": "The gcd g of all values. Every reachable value stays a multiple of g, so none is smaller, and Euclid by subtraction reaches g."
+   }
+  ],
+  "related": [
+   "extended-gcd",
+   "continued-fraction",
+   "inverse",
+   "stern-brocot"
+  ],
+  "start": {
+   "ask": "Which is the largest number that divides two given numbers without a remainder? For 48 and 18 it is 6, because 48 = 8 · 6 and 18 = 3 · 6, and nothing larger divides both. This number is called the greatest common divisor, short gcd.",
+   "words": [
+    {
+     "term": "Divisor",
+     "means": "a number that goes into another one without a remainder: 6 is a divisor of 18"
+    },
+    {
+     "term": "Remainder",
+     "means": "what is left after a division: 48 divided by 18 is 2, remainder 12"
+    },
+    {
+     "term": "a mod b",
+     "means": "the remainder of a divided by b, written a % b in C++"
+    }
+   ],
+   "slow": "Try every number from 1 up to the smaller input and remember the last one that divides both. For numbers near one billion that is a billion divisions. Almost all of them test a candidate that has no chance.",
+   "trick": "Think of a floor of 48 by 18 that you want to cover with square tiles. Lay two squares of side 18. A strip of 12 by 18 is left. A tile that fits the whole floor also fits the big squares, so it must fit the strip too. So the strip asks the same question with smaller numbers, and you may forget the rest of the floor.",
+   "walk": {
+    "inputs": {
+     "a": "48",
+     "b": "18"
+    },
+    "steps": [
+     "48 and 18: two squares of side 18 fit, and 48 − 2 · 18 = 12 is left.",
+     "18 and 12: one square of side 12 fits, and 18 − 12 = 6 is left.",
+     "12 and 6: two squares of side 6 fit, and nothing is left.",
+     "When nothing is left, the last squares fit everything before them. The gcd is 6."
+    ]
+   },
+   "use": "Reach for it to shorten fractions, to find when two repeating events meet again (with the least common multiple a / gcd · b), or whenever a problem asks for a common step size."
+  }
+ },
+ "extended-gcd": {
+  "idea": "Euclid already gives the gcd. What is left is to say exactly how the recipe changes in one round, so that it stays true.",
+  "when": [
+   "Modular inverse when the modulus is not prime",
+   "Integer solutions of ax + by = c",
+   "Combining congruences with different moduli"
+  ],
+  "derive": [
+   {
+    "text": "Call the inputs A and B. The current numbers a and b each carry a recipe.",
+    "math": "a = x·A + y·B,   b = u·A + v·B"
+   },
+   {
+    "text": "At the start a is A and b is B, so the recipes are (1, 0) and (0, 1)."
+   },
+   {
+    "text": "Euclid replaces a by b, and b by the rest a − q·b. Put the two recipes into that difference and collect the copies of A and of B.",
+    "math": "a − q·b = (x − q·u)·A + (y − q·v)·B"
+   },
+   {
+    "text": "So the recipe numbers follow the same rule as a and b. That is why the code has three `tie` lines of the same form."
+   },
+   {
+    "text": "When b reaches 0, a is the gcd, and (x, y) is its recipe."
+   },
+   {
+    "text": "An important use: if the gcd of a and m is 1, then a·x + m·y = 1. The part m·y is a multiple of m, so a·x leaves the remainder 1 modulo m. Such an x is called the inverse of a modulo m: multiplying by it undoes multiplying by a.",
+    "math": "a·x ≡ 1 (mod m)"
+   }
+  ],
+  "proof": "The two receipt equations are the invariant. They hold at the start, and the substitution above shows that one pass keeps them. Euclid's own argument gives a = gcd at termination, so the first equation reads g = x·A + y·B.",
+  "cost": "The loop runs exactly as often as plain Euclid, O(log min(a,b)), with a constant number of extra multiplications per pass. Six integers are stored, so space is O(1). The final coefficients do not exceed the inputs, so they need no wider type.",
+  "breaks": [
+   {
+    "if": "you assume x is the least nonnegative coefficient",
+    "then": "It can be negative. In the worked example x = −9. Normalize with `((x%m)+m)%m` for an inverse."
+   },
+   {
+    "if": "you ask for ax + by = c where g does not divide c",
+    "then": "No solution exists. The left side is always a multiple of g: 240x + 46y is even, so it can never equal 7."
+   }
+  ],
+  "traps": [
+   "Compute `q` before any `tie` line. After the first one, `a` and `b` have changed.",
+   "`make_pair` copies the values before `tie` assigns them. Two plain assignments would need a temporary.",
+   "The pair is not unique. (x + k·B/g, y − k·A/g) works for every integer k, so compare a·x + b·y and not the coefficients in tests."
+  ],
+  "worked": {
+   "inputs": {
+    "a": "240",
+    "b": "46"
+   },
+   "steps": [
+    "q = 5: remainders (46, 10), receipt of 10 is (1, −5)",
+    "q = 4: remainders (10, 6), receipt of 6 is (0 − 4·1, 1 + 4·5) = (−4, 21)",
+    "q = 1: remainders (6, 4), receipt of 4 is (1 + 4, −5 − 21) = (5, −26)",
+    "q = 1: remainders (4, 2), receipt of 2 is (−4 − 5, 21 + 26) = (−9, 47)",
+    "q = 2: remainders (2, 0), stop",
+    "Check: 240·(−9) + 46·47 = −2160 + 2162 = 2"
+   ],
+   "result": "g = 2, x = −9, y = 47"
+  },
+  "recall": [
+   {
+    "q": "What do u and v equal when the loop ends?",
+    "a": "A receipt for 0: u·A + v·B = 0. Up to sign they are B/g and −A/g. In the example 23·240 − 120·46 = 0."
+   },
+   {
+    "q": "How do you read a⁻¹ mod m from this?",
+    "a": "Run it on (a, m). If g = 1, then a·x + m·y = 1, and modulo m the second term vanishes, so a·x ≡ 1. The inverse is x mod m."
+   },
+   {
+    "q": "Why does a⁻¹ mod m not exist when g > 1?",
+    "a": "a·x − 1 would be a multiple of m and hence of g. Since g divides a·x, it would divide 1, which is impossible."
+   }
+  ],
+  "related": [
+   "gcd",
+   "inverse",
+   "diophantine",
+   "crt"
+  ],
+  "start": {
+   "ask": "You have two sticks of length 48 and 18 and may lay them forward or backward as often as you like. Which lengths can you measure, and how? The smallest is their greatest common divisor 6, for example 3 sticks of 18 forward and one of 48 backward: 54 − 48 = 6. The method that finds the numbers 3 and −1 is the extended Euclidean algorithm.",
+   "words": [
+    {
+     "term": "gcd",
+     "means": "greatest common divisor: the largest number that divides both inputs, here 6"
+    },
+    {
+     "term": "Recipe",
+     "means": "how many copies of each input make a number: 6 = (−1) · 48 + 3 · 18 has the recipe (−1, 3)"
+    },
+    {
+     "term": "Quotient",
+     "means": "how often one number fits into another: 18 fits 2 times into 48"
+    }
+   ],
+   "slow": "Try all pairs of counts x and y until 48x + 18y hits 6. For inputs near one million the right counts can be near one million too, so trying pairs is hopeless. Plain Euclid finds the 6 quickly, but it throws away how the 6 was made.",
+   "trick": "Euclid only ever subtracts copies of one number from the other. So write down for each number how it is made from the inputs, and do the same subtraction on that recipe. It is like cooking with a written record: whatever you do in the pot, you also write down. When the gcd appears, its recipe stands next to it.",
+   "walk": {
+    "inputs": {
+     "a": "48",
+     "b": "18"
+    },
+    "steps": [
+     "Start: 48 has the recipe (1, 0), and 18 has the recipe (0, 1).",
+     "18 fits 2 times into 48. The rest is 12, with the recipe (1, 0) − 2 · (0, 1) = (1, −2).",
+     "12 fits once into 18. The rest is 6, with the recipe (0, 1) − (1, −2) = (−1, 3).",
+     "6 fits 2 times into 12 and nothing is left, so 6 is the gcd.",
+     "Check: (−1) · 48 + 3 · 18 = −48 + 54 = 6."
+    ]
+   },
+   "use": "Use it to divide in arithmetic with remainders, and to solve equations such as 48x + 18y = 30 in whole numbers."
+  }
+ },
+ "binary-power": {
+  "idea": "The list of needed powers is the binary form of the exponent. What is left is to walk through that list with two variables, and to see why taking remainders on the way is allowed.",
+  "when": [
+   "A huge exponent under a modulus",
+   "Inverse modulo a prime through a^(p−2)",
+   "The same associative step applied n times: matrices, permutations, maps"
+  ],
+  "derive": [
+   {
+    "text": "Write the exponent b in binary. Exponents add when powers are multiplied, so a^b is the product of the powers that belong to the bits with value 1.",
+    "math": "a^b = Π a^(2^i),  over all i where bit i of b is 1"
+   },
+   {
+    "text": "Each of these powers is the square of the one before. So one variable is enough: square it once per bit.",
+    "math": "a^(2^(i+1)) = (a^(2^i))²"
+   },
+   {
+    "text": "Read the bits from the low end. `b&1` is the lowest bit, and `b>>=1` drops it. Then the variable `a` always holds the power that belongs to the bit being read."
+   },
+   {
+    "text": "Take the remainder modulo m after every multiplication. Replacing a factor by its remainder changes the product by a multiple of m, so the final remainder stays the same and the numbers stay small."
+   }
+  ],
+  "proof": "Let A and B be the inputs. What stays true: ans · a^b ≡ A^B (mod m). If b is odd, moving one factor a into ans keeps it, and then b is even in effect. For even b, a^b = (a²)^(b/2). At b = 0 the invariant reads ans ≡ A^B.",
+  "cost": "Each pass removes one bit of b, so there are ⌊log₂ b⌋ + 1 passes with at most two products each: O(log exponent). Two running values give O(1) space.",
+  "breaks": [
+   {
+    "if": "the operation is not associative",
+    "then": "Regrouping is illegal. With subtraction, (8 − 4) − 2 = 2 but 8 − (4 − 2) = 6. Commutativity is not needed, because only powers of the same element are mixed."
+   },
+   {
+    "if": "the modulus grows past about 3·10⁹",
+    "then": "`a*a` exceeds 2⁶³ before the reduction. Use `__int128` for the product."
+   }
+  ],
+  "traps": [
+   "With `b = 0` and `m = 1` the function returns 1, but the correct residue is 0. Start from `1%m`.",
+   "A negative `a` keeps negative remainders in C++. Normalize the base first.",
+   "Do not reduce the exponent modulo m. For prime m and a not divisible by m, exponents reduce modulo m − 1."
+  ],
+  "worked": {
+   "inputs": {
+    "a": "5",
+    "b": "11",
+    "m": "23"
+   },
+   "steps": [
+    "11 = 1011 in binary, so 5¹¹ = 5¹·5²·5⁸",
+    "Bit 0 is 1: ans = 1·5 = 5. Square: 5² = 25 ≡ 2",
+    "Bit 1 is 1: ans = 5·2 = 10. Square: 2² = 4",
+    "Bit 2 is 0: ans stays 10. Square: 4² = 16",
+    "Bit 3 is 1: ans = 10·16 = 160 = 6·23 + 22, so ans = 22"
+   ],
+   "result": "5¹¹ ≡ 22 ≡ −1 (mod 23)"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Binary power",
+    "Repeated product"
+   ],
+   "rows": [
+    [
+     "Products for b = 10¹⁸",
+     "at most 120",
+     "10¹⁸"
+    ],
+    [
+     "Needs associativity",
+     "yes",
+     "no"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "How many products does b = 2^k need, and how many does b = 2^k − 1?",
+    "a": "The first needs 1 product into ans, the second k, one per set bit. The code squares once per pass, so k + 1 and k times."
+   },
+   {
+    "q": "Why can the same code compute Fibonacci numbers?",
+    "a": "Replace numbers by 2×2 matrices. The proof uses only associativity and an identity element, and matrix multiplication has both."
+   },
+   {
+    "q": "What is 5²² mod 23, using the worked result?",
+    "a": "(5¹¹)² ≡ (−1)² = 1. This agrees with Fermat's theorem, a^(p−1) ≡ 1."
+   }
+  ],
+  "related": [
+   "fibonacci",
+   "inverse",
+   "fixed-walk-count",
+   "trial-prime"
+  ],
+  "start": {
+   "ask": "How do you compute a huge power such as 3 to the power 1,000,000, if you only need its remainder modulo some m? A small case: 3⁵ = 243 leaves the remainder 5 when divided by 7. The fast way is called binary exponentiation or repeated squaring.",
+   "words": [
+    {
+     "term": "Modulo m",
+     "means": "keep only the remainder after division by m: 243 mod 7 = 5, because 243 = 34 · 7 + 5"
+    },
+    {
+     "term": "Exponent",
+     "means": "the number of factors: in 3⁵ the exponent is 5"
+    },
+    {
+     "term": "Binary",
+     "means": "writing a number as a sum of 1, 2, 4, 8 and so on: 5 = 4 + 1 is 101"
+    }
+   ],
+   "slow": "Multiply by 3 again and again. An exponent of one billion needs one billion multiplications. Yet once you know 3⁴, you could get 3⁸ with a single multiplication, 3⁴ · 3⁴. The slow loop never uses what it already has in this way.",
+   "trick": "Squaring doubles the exponent. So prepare 3¹, 3², 3⁴, 3⁸ and so on, each one the square of the one before. Every exponent is a sum of some of 1, 2, 4, 8, and adding exponents means multiplying powers. So pick the powers that belong to the exponent and multiply only those. The binary form of the exponent is the shopping list.",
+   "walk": {
+    "inputs": {
+     "a": "3",
+     "b": "5",
+     "m": "7"
+    },
+    "steps": [
+     "5 = 4 + 1, so 3⁵ = 3¹ · 3⁴. The answer starts at 1.",
+     "The bit under 1 is 1: multiply the answer by 3. It is now 3.",
+     "Square: 3² = 9 leaves 2 modulo 7. The bit under 2 is 0, so this power is skipped.",
+     "Square again: 2² = 4. This stands for 3⁴.",
+     "The bit under 4 is 1: 3 · 4 = 12 leaves 5. So 3⁵ leaves the remainder 5."
+    ]
+   },
+   "use": "Use it for every large power with a remainder, for dividing modulo a prime, and for repeating any step many times, for example with matrices."
+  }
+ },
+ "fibonacci": {
+  "idea": "Two variables are enough. What is left is to write the slide of the window without destroying a value that is still needed.",
+  "when": [
+   "Each value depends on a fixed number of previous values",
+   "Ways to climb stairs or tile a 1×n strip with sizes 1 and 2",
+   "A linear DP array where only the last few cells are read"
+  ],
+  "derive": [
+   {
+    "text": "Ask what you must know to continue. The next number F(i+1) needs F(i) and F(i−1), and nothing older."
+   },
+   {
+    "text": "So keep exactly such a pair, and write down how it moves by one place.",
+    "math": "(a, b) = (F(i), F(i+1))  →  (b, a + b) = (F(i+1), F(i+2))"
+   },
+   {
+    "text": "Both new values are made from the old pair. If a were changed first, the sum would already use the new a. `make_pair(b,a+b)` computes both values before `tie` stores them."
+   },
+   {
+    "text": "Start with the pair for index 0.",
+    "math": "(a, b) = (F(0), F(1)) = (0, 1)"
+   },
+   {
+    "text": "After n moves the first part of the pair is F(n), so the function returns `a`. This also works for n = 0, where the loop does not run."
+   }
+  ],
+  "proof": "What stays true in every round: after i passes, a = F(i) and b = F(i+1). It holds for i = 0. A pass sets a to F(i+1) and b to F(i) + F(i+1) = F(i+2), so it holds for i + 1. After n passes a = F(n).",
+  "cost": "One addition per pass and n passes give O(n) time. Two variables give O(1) space. This counts additions as constant work. With big integers F(n) has about 0.694·n bits, so exact values cost O(n²) bit operations.",
+  "breaks": [
+   {
+    "if": "the assignment is split into `a=b; b=a+b;`",
+    "then": "The old a is lost and b doubles instead: 1, 2, 4, 8. Both right-hand sides must use the old pair."
+   },
+   {
+    "if": "n is huge, such as 10¹⁸",
+    "then": "A linear loop never finishes. The transition is a linear map, so raise its matrix to the n-th power in O(log n)."
+   }
+  ],
+  "traps": [
+   "F(93) exceeds signed 64 bits. The loop computes F(n+1) in `b`, so signed overflow, which is undefined behaviour, already happens at n = 92 although F(92) itself fits.",
+   "Returning `b` gives F(n+1), an off by one that small tests such as F(1) = F(2) = 1 can hide.",
+   "Check the problem's indexing. Some statements start with F(0) = F(1) = 1."
+  ],
+  "worked": {
+   "inputs": {
+    "n": "8"
+   },
+   "steps": [
+    "Start (0, 1)",
+    "i = 1: (1, 1),  i = 2: (1, 2)",
+    "i = 3: (2, 3),  i = 4: (3, 5)",
+    "i = 5: (5, 8),  i = 6: (8, 13)",
+    "i = 7: (13, 21),  i = 8: (21, 34)",
+    "Return the first component."
+   ],
+   "result": "F(8) = 21"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Pair loop",
+    "Plain recursion",
+    "Matrix power"
+   ],
+   "rows": [
+    [
+     "Time",
+     "O(n)",
+     "O(φⁿ), φ ≈ 1.618",
+     "O(log n)"
+    ],
+    [
+     "Space",
+     "O(1)",
+     "O(n) stack",
+     "O(1)"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "Why is the recursion exponential when only n different values exist?",
+    "a": "It does not remember results. T(n) = T(n−1) + T(n−2) + 1 grows like F(n) itself."
+   },
+   {
+    "q": "Which matrix performs the loop body on (a, b)?",
+    "a": "Rows (0, 1) and (1, 1): the first row picks b, the second adds a and b."
+   },
+   {
+    "q": "How would you adapt the window to T(n) = T(n−1) + T(n−2) + T(n−3)?",
+    "a": "Use a triple (a, b, c) → (b, c, a + b + c). The window width equals the order of the recurrence."
+   }
+  ],
+  "related": [
+   "binary-power",
+   "grid-paths",
+   "coin-change",
+   "fixed-walk-count"
+  ],
+  "start": {
+   "ask": "Start with 0 and 1, and let each next number be the sum of the two before it: 0, 1, 1, 2, 3, 5, 8. Which number stands at index 6? It is 8. These are the Fibonacci numbers, and F(6) means the one at index 6.",
+   "words": [
+    {
+     "term": "F(n)",
+     "means": "the Fibonacci number at index n, counted from 0: F(0) = 0 and F(1) = 1"
+    },
+    {
+     "term": "Recursion",
+     "means": "a function that calls itself with a smaller input"
+    },
+    {
+     "term": "Rolling DP",
+     "means": "keeping only the last few results of a table, because older ones are never read again"
+    }
+   ],
+   "slow": "Translate the rule directly: to get F(6), call the function for F(5) and for F(4). But F(5) calls F(4) again, F(3) is computed three times, and so on. The number of calls grows like the answer itself. For n = 50 that is billions of calls for only 50 different values.",
+   "trick": "Walk upward instead of asking downward. To write the next number you only look at the last two. So keep two variables, a and b, like a window of width two. In each step the window slides by one: the old b becomes a, and the sum becomes b. Everything further left may be forgotten.",
+   "walk": {
+    "inputs": {
+     "n": "6"
+    },
+    "steps": [
+     "Start with a = 0 and b = 1, the numbers at index 0 and 1.",
+     "Step 1: b = 0 + 1 = 1. Step 2: b = 1 + 1 = 2.",
+     "Step 3: b = 1 + 2 = 3. Step 4: b = 2 + 3 = 5.",
+     "Step 5: b = 3 + 5 = 8. Step 6: b = 5 + 8 = 13.",
+     "After step 6 the window holds a = 8 and b = 13. The answer is a, so F(6) = 8."
+    ]
+   },
+   "use": "The same window works whenever the next answer depends only on the last few, such as counting ways to climb stairs with steps of 1 or 2."
+  }
+ },
+ "sieve": {
+  "idea": "Crossing out is easy. What is left is to find out where each prime may start, and when the whole process may stop.",
+  "when": [
+   "All primes up to about 10⁷",
+   "Many primality queries below one limit",
+   "A table over 1..n that depends on prime factors"
+  ],
+  "derive": [
+   {
+    "text": "Take any composite number m and its smallest divisor p above 1. This p is prime, because a divisor of p would be a smaller divisor of m."
+   },
+   {
+    "text": "Write m = p·k. Then k is at least p, because p is the smallest divisor. So p² is at most m, and only primes with p² ≤ n have work to do.",
+    "math": "p² ≤ p·k = m ≤ n"
+   },
+   {
+    "text": "For a prime p, look at a multiple p·k with k smaller than p. It has a prime factor below p, so it was crossed out earlier. That is why the inner loop starts at p²."
+   },
+   {
+    "text": "When the loop reaches p, all smaller primes have finished. If p is not crossed out, it has no smaller prime factor, so p is prime."
+   },
+   {
+    "text": "The code writes the stop condition as `p<=n/p`. It means the same as p² ≤ n, but the numbers never get too large for the type."
+   }
+  ],
+  "proof": "No prime is ever crossed out, since only p·k with k ≥ p ≥ 2 is marked. Every composite m ≤ n is crossed out by its smallest prime factor p, because p ≤ √n makes the outer loop reach p and m = p·k ≥ p² lies on its path.",
+  "cost": "Prime p makes at most n/p marks. The sum of 1/p over primes up to n grows like ln ln n (Mertens), so the total is O(n log log n). The table has n + 1 flags: O(n) space.",
+  "breaks": [
+   {
+    "if": "the inner loop runs for every p, also composite ones",
+    "then": "The result stays correct, but the marks sum to n/2 + n/3 + n/4 + …, which is O(n log n)."
+   },
+   {
+    "if": "the limit is far too large for memory, but the range is short",
+    "then": "For [10¹², 10¹² + 10⁶] the table cannot be stored. Sieve only the window with primes up to 10⁶."
+   }
+  ],
+  "traps": [
+   "For n = 0 the vector has one cell, so `prime[1]=false` writes out of bounds.",
+   "`j+=p` must stay in range of `int`. For n near 2³¹ − 1, `j` overflows before `j<=n` can fail.",
+   "The bool vector packs bits: 8 times less memory than `char`, at the price of bit masking on each access."
+  ],
+  "worked": {
+   "inputs": {
+    "n": "49"
+   },
+   "steps": [
+    "p = 2 marks 4, 6, …, 48: 23 numbers",
+    "p = 3 starts at 9. New marks: 9, 15, 21, 27, 33, 39, 45, which is 7",
+    "p = 4 is already marked, skip",
+    "p = 5 starts at 25. New marks: 25 and 35, which is 2",
+    "p = 6 is already marked, skip",
+    "p = 7 satisfies 7 ≤ 49/7 and marks 49, which is 1",
+    "48 candidates from 2 to 49, minus 23 + 7 + 2 + 1 = 33 composites, leaves 15"
+   ],
+   "result": "15 primes, the largest is 47"
+  },
+  "recall": [
+   {
+    "q": "What fails if the outer condition is p < n/p?",
+    "a": "Squares of primes. For n = 49, p = 7 is skipped and 49 is reported as prime."
+   },
+   {
+    "q": "Why does nobody need to mark multiples of 11 for n = 100?",
+    "a": "11² = 121 > 100. Any multiple 11·k up to 100 has k ≤ 9, so it has a prime factor below 11."
+   },
+   {
+    "q": "How do you get the smallest prime factor of each number from this code?",
+    "a": "Store p instead of a flag, and only when the cell is empty. The first prime to reach m is its smallest factor."
+   }
+  ],
+  "related": [
+   "linear-sieve",
+   "trial-prime",
+   "factorization",
+   "totient"
+  ],
+  "start": {
+   "ask": "Which numbers up to 20 are prime, that is, can be divided only by 1 and by themselves? The answer is 2, 3, 5, 7, 11, 13, 17, 19. The Sieve of Eratosthenes finds all primes up to a limit in one go.",
+   "words": [
+    {
+     "term": "Prime",
+     "means": "a number above 1 whose only divisors are 1 and itself: 2, 3, 5, 7"
+    },
+    {
+     "term": "Composite",
+     "means": "a number above 1 that is not prime: 15 = 3 · 5"
+    },
+    {
+     "term": "Multiple",
+     "means": "a number you reach by adding p again and again: 9, 12, 15 are multiples of 3"
+    }
+   ],
+   "slow": "Test each number alone by dividing it by 2, 3, 4 and so on. For all numbers up to one million that is many millions of divisions. The tests never help each other: you find out that 15 is a multiple of 3, and then start from zero for 18.",
+   "trick": "Turn the question round. Do not ask a number for its divisors, but let each prime announce its multiples. Write all numbers in a row, take the first one that is not crossed out, and cross out its multiples by jumping: 6, 9, 12, 15. No division is needed, only steps of equal length. A number that nobody crosses out has no smaller divisor, so it is prime.",
+   "walk": {
+    "inputs": {
+     "n": "20"
+    },
+    "steps": [
+     "Write 2 to 20. The first number, 2, is prime.",
+     "Cross out 4, 6, 8 and so on up to 20. These are the multiples of 2.",
+     "3 is still there, so it is prime. Start at 9, because 6 = 2 · 3 is already gone. Cross out 9 and 15; 12 and 18 were gone before.",
+     "4 is crossed out, so skip it.",
+     "The next number is 5, but 5 · 5 = 25 is more than 20. Stop.",
+     "8 numbers are left: 2, 3, 5, 7, 11, 13, 17, 19."
+    ]
+   },
+   "use": "Use it when you need many primes, or a quick yes or no for many numbers, up to a limit of some ten million."
+  }
+ },
+ "linear-sieve": {
+  "idea": "Every composite number gets exactly one parent. What is left is to turn that rule into a condition that a loop can check.",
+  "when": [
+   "Factor many numbers up to n quickly",
+   "Compute a multiplicative function for all numbers up to n",
+   "A strictly linear sieve is requested"
+  ],
+  "derive": [
+   {
+    "text": "Every composite number m has one smallest prime factor p. Put i = m / p. Only this pair (i, p) may write m."
+   },
+   {
+    "text": "When is a pair allowed? The prime p must be the smallest factor of the product i·p. That is the case when i has no prime factor below p.",
+    "math": "p ≤ lp[i]"
+   },
+   {
+    "text": "So for each i go through the primes in increasing order and stop at the first one above lp[i]. The second condition only keeps the product inside the table.",
+    "math": "i·p ≤ n  ⇔  p ≤ ⌊n / i⌋"
+   },
+   {
+    "text": "If `lp[i]` is still 0 when the loop reaches i, no pair wrote it. A composite i would have been written by a smaller number. So i is prime."
+   },
+   {
+    "text": "Each composite number is written once and each i stops at most once by a failed check. So the work grows in step with n, which gives the name linear."
+   }
+  ],
+  "proof": "Each composite m is written by exactly one pair. Existence: i = m/p < m is processed before m, p ≤ lp[i], and p is already in the prime list since p ≤ i. Uniqueness: an allowed pair (i, p) has p = lp[i·p], so m determines p and then i.",
+  "cost": "The inner loop body runs once per composite, at most n times, and each i adds one failed check. The total is O(n). The arrays `lp` and `primes` take O(n) space.",
+  "breaks": [
+   {
+    "if": "the condition p > lp[i] is removed",
+    "then": "Work is duplicated: i = 4 with p = 3 writes lp[12] = 3, and later i = 6 with p = 2 writes 2. The last writer has the largest i and so the smallest p, so the final table is right but linear time is lost."
+   },
+   {
+    "if": "the primes are not in increasing order",
+    "then": "The early `break` would skip valid smaller primes and leave composites with lp = 0, reported as primes."
+   }
+  ],
+  "traps": [
+   "`lp` holds 4-byte integers, 32 times the memory of a bit table. Cache misses often make this slower than the simple sieve in practice.",
+   "Compare `p>n/i`, not `i*p>n`. The product overflows for large n.",
+   "`lp[0]` and `lp[1]` stay 0. A factoring loop `while(x>1)` must not touch them."
+  ],
+  "worked": {
+   "inputs": {
+    "n": "12"
+   },
+   "steps": [
+    "i = 2 is prime. p = 2: lp[4] = 2",
+    "i = 3 is prime. p = 2: lp[6] = 2, p = 3: lp[9] = 3",
+    "i = 4, lp = 2. p = 2: lp[8] = 2. p = 3 > 2, stop",
+    "i = 5 is prime. p = 2: lp[10] = 2. p = 3 > 12/5 = 2, stop",
+    "i = 6, lp = 2. p = 2: lp[12] = 2. p = 3 > 2, stop",
+    "i = 7 to 12: p = 2 > 12/i, nothing to write. 7 and 11 are prime"
+   ],
+   "result": "lp for 2..12 is 2, 3, 2, 5, 2, 7, 2, 3, 2, 11, 2"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Linear sieve",
+    "Eratosthenes"
+   ],
+   "rows": [
+    [
+     "Time",
+     "O(n)",
+     "O(n log log n)"
+    ],
+    [
+     "Writes per composite",
+     "1",
+     "one per distinct prime p with p² ≤ m"
+    ],
+    [
+     "Also gives factors",
+     "yes",
+     "only if modified"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "Factor 360 using only lp. How many steps?",
+    "a": "Divide by lp repeatedly: 2, 2, 2, 3, 3, 5. The number of steps is the number of prime factors with multiplicity, at most log₂ m."
+   },
+   {
+    "q": "How do you extend the sieve to Euler's phi?",
+    "a": "For a pair (i, p): if p = lp[i], then phi[i·p] = phi[i]·p, else phi[i·p] = phi[i]·(p − 1). Primes get p − 1."
+   },
+   {
+    "q": "Which i creates 45?",
+    "a": "lp[45] = 3, so i = 15. The pair (9, 5) is refused because 5 > lp[9] = 3."
+   }
+  ],
+  "related": [
+   "sieve",
+   "factorization",
+   "totient",
+   "divisors"
+  ],
+  "start": {
+   "ask": "For every number up to a limit, what is its smallest prime factor? For 9 it is 3, for 10 it is 2, and for the prime 7 it is 7 itself. The linear sieve fills this table and writes every composite number exactly once.",
+   "words": [
+    {
+     "term": "Prime factor",
+     "means": "a prime that divides a number: 10 has the prime factors 2 and 5"
+    },
+    {
+     "term": "lp[i]",
+     "means": "the least (smallest) prime factor of i, for example lp[15] = 3"
+    },
+    {
+     "term": "Composite",
+     "means": "a number above 1 that is not prime"
+    }
+   ],
+   "slow": "The ordinary sieve crosses out 12 for the prime 2 and once more for the prime 3. A number with many prime factors is visited many times. For large tables this extra work adds up, and after the first visit nothing new is learned.",
+   "trick": "Give every composite number one official parent. Split off its smallest prime factor: 12 = 6 · 2, so 12 belongs to 6, and it is not allowed to come from 4 · 3. In practice: take each number i and multiply it by the primes 2, 3, 5 and so on, but stop at the smallest prime factor of i. With a larger prime, the product would have a smaller factor than that prime, so it belongs to someone else.",
+   "walk": {
+    "inputs": {
+     "n": "10"
+    },
+    "steps": [
+     "2 has an empty cell, so it is prime. Write 2 · 2 = 4 with factor 2.",
+     "3 is prime. Write 3 · 2 = 6 with factor 2 and 3 · 3 = 9 with factor 3.",
+     "4 has the least factor 2. Write 4 · 2 = 8, then stop: 4 · 3 = 12 belongs to 6 (and lies beyond the table here).",
+     "5 is prime. Write 5 · 2 = 10 with factor 2. 5 · 3 is too large.",
+     "7 has an empty cell, so it is prime.",
+     "For 2 to 10 the table reads 2, 3, 2, 5, 2, 7, 2, 3, 2."
+    ]
+   },
+   "use": "Use the table to take many numbers apart quickly: divide by lp again and again. It is also the base for tables such as Euler’s phi."
+  }
+ },
+ "trial-prime": {
+  "idea": "Only one partner of each pair must be tested. What is left is to prove the bound √n and to write it in code without rounding errors.",
+  "when": [
+   "One primality check for n up to about 10¹²",
+   "A few checks where a sieve table would be wasteful",
+   "A correct baseline to test a faster method against"
+  ],
+  "derive": [
+   {
+    "text": "Let n = d·e be a split with d as the smaller partner, so d ≤ e. Multiply both sides of d ≤ e by d.",
+    "math": "d² ≤ d·e = n,  so d ≤ √n"
+   },
+   {
+    "text": "So every composite n has a divisor between 2 and √n. If the loop finds none, there is no split, and n is prime."
+   },
+   {
+    "text": "Avoid the square root in code. For whole numbers, `d<=n/d` is true exactly when d² ≤ n. It needs no rounding, and the product d·d cannot become too large for the type.",
+    "math": "d ≤ ⌊n/d⌋  ⇔  d² ≤ n"
+   },
+   {
+    "text": "The number 1 has only one divisor, so it is not prime. The line `if(n<2)` handles it before the loop."
+   }
+  ],
+  "proof": "If the loop returns false, d is a divisor with 2 ≤ d ≤ √n < n for n ≥ 4, so n is composite. If the loop ends, no divisor d ≤ √n exists, and by the pair argument no divisor strictly between 1 and n exists.",
+  "cost": "At most ⌊√n⌋ − 1 remainders are taken, so time is O(√n) in the worst case, which is a prime or the square of one. Space is O(1). In terms of the input length L in bits this is 2^(L/2), so the method is exponential.",
+  "breaks": [
+   {
+    "if": "the loop condition is strict, d < n/d",
+    "then": "Squares of primes pass as primes. For n = 49 the loop ends after d = 6."
+   },
+   {
+    "if": "n has 18 digits",
+    "then": "The loop needs up to 10⁹ divisions. Use Miller–Rabin instead."
+   }
+  ],
+  "traps": [
+   "`d*d<=n` overflows `int` once d reaches 46341. With n near 2³¹ − 1 the condition can then stay true forever.",
+   "`d<=sqrt(n)` depends on floating point rounding. For large 64-bit n the root can be off by one.",
+   "Composite trial values such as 4 and 6 are wasted. Testing 2, 3 and then 6k ± 1 cuts the work to a third."
+  ],
+  "worked": {
+   "inputs": {
+    "n": "91"
+   },
+   "steps": [
+    "91 looks prime but is not. The bound is ⌊√91⌋ = 9",
+    "d = 2: 91 = 2·45 + 1",
+    "d = 3: remainder 1,  d = 4: remainder 3",
+    "d = 5: remainder 1,  d = 6: remainder 1",
+    "d = 7: 7 ≤ 91/7 = 13 and 91 = 7·13 + 0, return false"
+   ],
+   "result": "91 is composite, with divisor 7"
+  },
+  "recall": [
+   {
+    "q": "Is the first divisor that the loop finds always prime?",
+    "a": "Yes. If d = x·y with 1 < x < d, then x divides n too and would have been found earlier."
+   },
+   {
+    "q": "You have all primes up to 10⁶. For which n does dividing by just those give a proof?",
+    "a": "For n < (10⁶ + 3)², since 10⁶ + 3 is the next prime. A composite below that has a prime factor at most 10⁶."
+   },
+   {
+    "q": "Why is O(√n) called exponential here?",
+    "a": "Input size is the number of bits L ≈ log₂ n. √n = 2^(L/2), which doubles for every two extra bits."
+   }
+  ],
+  "related": [
+   "sieve",
+   "factorization",
+   "linear-sieve",
+   "binary-power"
+  ],
+  "start": {
+   "ask": "Is 35 a prime number, or can it be split into smaller factors? It is not prime, because 35 = 5 · 7. The simplest reliable test tries possible divisors one after the other and is called trial division.",
+   "words": [
+    {
+     "term": "Prime",
+     "means": "a number above 1 that only 1 and itself divide"
+    },
+    {
+     "term": "Divisor pair",
+     "means": "two numbers whose product is n: 5 and 7 for 35"
+    },
+    {
+     "term": "√n",
+     "means": "the square root: the number whose square is n. √35 is about 5.9"
+    }
+   ],
+   "slow": "Try every number from 2 to 34. For a prime near one billion this means a billion divisions. Most of them are pointless: after you have seen that 2 does not divide n, you also know that n/2 is not a whole number.",
+   "trick": "Divisors come in pairs, such as 5 and 7. While one partner grows, the other one shrinks, and they meet at the square root of n. So the smaller partner is never larger than √n. If you find no divisor up to there, no pair exists at all, and n is prime. For a billion that leaves about 31,600 tests instead of a billion.",
+   "walk": {
+    "inputs": {
+     "n": "35"
+    },
+    "steps": [
+     "The square root of 35 lies between 5 and 6, so test only 2, 3, 4 and 5.",
+     "2: 35 = 17 · 2 + 1, a remainder is left.",
+     "3: 35 = 11 · 3 + 2, and 4: 35 = 8 · 4 + 3. Remainders again.",
+     "5: 35 = 5 · 7 without a remainder. So 35 is not prime."
+    ]
+   },
+   "use": "Use it for single numbers up to about 10¹². For many numbers a sieve is better, and for much larger ones a test such as Miller–Rabin."
+  }
+ },
+ "factorization": {
+  "idea": "Small factors are removed on the way. What is left is to see why every factor found is prime, and why the loop may stop so early.",
+  "when": [
+   "Prime factors of one number up to about 10¹²",
+   "Counting or summing divisors, or Euler's phi, for a single n",
+   "Compare two numbers by their prime exponents"
+  ],
+  "derive": [
+   {
+    "text": "Suppose all primes below d are already divided out of n. If d divides n, then d is prime: a smaller prime factor of d would also divide n, but those are gone."
+   },
+   {
+    "text": "Divide by d as long as it works. After a single division another copy of d could remain, and then the sentence above would no longer hold for the next candidate."
+   },
+   {
+    "text": "When may we stop? A composite rest has a prime factor p with p² at most the rest. All factors below d are gone. So once d² is larger than the rest, the rest is 1 or a prime.",
+    "math": "d > ⌊n/d⌋  ⇒  n = 1 or n is prime"
+   },
+   {
+    "text": "So after the loop, a rest above 1 is the last prime factor. It is added once."
+   }
+  ],
+  "proof": "Invariant at the top of the loop: product(out) · n equals the input, and n has no prime factor below d. Dividing out d fully restores both parts for d + 1. At exit n is 1 or prime, so `out` is a list of primes with the right product. Unique factorization makes it the answer.",
+  "cost": "d rises to at most √n, and the bound shrinks when factors are removed: O(√n) in the worst case, reached for primes. Each division at least halves n, so the output has at most log₂ n entries and takes O(log n) space.",
+  "breaks": [
+   {
+    "if": "the inner `while` becomes `if`",
+    "then": "For 8, d = 2 leaves 4. The next test 3 ≤ 4/3 = 1 fails, so 4 is pushed as if it were prime."
+   },
+   {
+    "if": "the line after the loop is dropped",
+    "then": "A large prime factor vanishes. 14 would give only [2]."
+   }
+  ],
+  "traps": [
+   "`n` is destroyed. Copy it first if the original value is needed later.",
+   "The loop condition must read the current `n`. Precomputing √n is correct but loses the early exit.",
+   "n = 1 returns an empty list, whose product is 1. Do not treat that as an error."
+  ],
+  "worked": {
+   "inputs": {
+    "n": "360"
+   },
+   "steps": [
+    "d = 2: 360 → 180 → 90 → 45, push 2, 2, 2",
+    "d = 3: 3 ≤ 45/3 = 15. 45 → 15 → 5, push 3, 3",
+    "d = 4: 4 ≤ 5/4 = 1 is false, stop",
+    "Leftover 5 > 1, push 5",
+    "Check: 8·9·5 = 360"
+   ],
+   "result": "[2, 2, 2, 3, 3, 5], so 360 = 2³·3²·5"
+  },
+  "recall": [
+   {
+    "q": "Can n have two prime factors above √n?",
+    "a": "No. Their product would exceed n. That is why at most one leftover prime exists."
+   },
+   {
+    "q": "Which inputs near 10¹² are fast, and which are slow?",
+    "a": "Numbers with only small factors shrink at once: 2³⁹ ends after one candidate. Primes, and products of two primes near 10⁶, need about 10⁶ candidates."
+   },
+   {
+    "q": "You must factor 10⁵ numbers below 10⁶. What changes?",
+    "a": "Precompute the least prime factor table once. Each number then needs at most 20 divisions instead of up to 1000."
+   }
+  ],
+  "related": [
+   "trial-prime",
+   "linear-sieve",
+   "divisors",
+   "totient"
+  ],
+  "start": {
+   "ask": "Which primes do you multiply to get 60? The answer is 2 · 2 · 3 · 5, and there is no other list of primes that works. Finding this list is called prime factorization.",
+   "words": [
+    {
+     "term": "Prime",
+     "means": "a number above 1 that only 1 and itself divide"
+    },
+    {
+     "term": "Factor",
+     "means": "a number that divides another one: 3 is a factor of 60"
+    },
+    {
+     "term": "Factorization",
+     "means": "writing a number as a product of primes"
+    }
+   ],
+   "slow": "You could first make a list of all primes up to 60 and then test each of them. For a number near one billion that means a very long list, and almost none of the primes in it divide the number.",
+   "trick": "Take small factors out as soon as you meet them, and go on with the rest. You do not need a list of primes: when you arrive at 4, all twos are already gone from the rest, so 4 cannot divide it. The first number that divides the rest is always a prime. The rest also gets smaller, so the search ends early. If something above 1 is left at the end, it is one last prime.",
+   "walk": {
+    "inputs": {
+     "n": "60"
+    },
+    "steps": [
+     "2 divides 60. Take it out twice: 60 → 30 → 15.",
+     "2 does not divide 15, so try 3. It does: 15 → 5.",
+     "Next would be 4, but 4 · 4 = 16 is more than the rest 5. Stop.",
+     "A composite rest would have a factor whose square is at most 5. None is left, so 5 is prime.",
+     "The list is 2, 2, 3, 5, and 2 · 2 · 3 · 5 = 60."
+    ]
+   },
+   "use": "It is the first step for counting divisors, for Euler’s phi, for shortening fractions and for many puzzles about divisibility."
+  }
+ },
+ "totient": {
+  "idea": "Each prime factor removes its share. What is left is to see why the shares can be multiplied, and how to find the primes on the way.",
+  "when": [
+   "Count integers up to n that are coprime to n",
+   "Reduce a huge exponent modulo a composite m",
+   "Count generators of a cyclic group or fractions in lowest terms"
+  ],
+  "derive": [
+   {
+    "text": "A number k is coprime to n exactly when no prime factor of n divides k. So only the different primes of n matter."
+   },
+   {
+    "text": "Among 1 to n, exactly n/p numbers are multiples of p. What remains is the share 1 − 1/p."
+   },
+   {
+    "text": "For different primes the shares are independent. In every block of 2 · 3 = 6 numbers, each pair of remainders for 2 and 3 occurs exactly once. So a third of the odd numbers are multiples of 3, just as for all numbers. The same holds for any set of different primes.",
+    "math": "φ(n) = n · Π (1 − 1/p),  over the different primes p of n"
+   },
+   {
+    "text": "Multiplying by 1 − 1/p is the same as subtracting the p-th part. This way the code stays with whole numbers.",
+    "math": "ans·(1 − 1/p) = ans − ans/p"
+   },
+   {
+    "text": "The primes come from trial division. The inner loop removes all copies of d, so each prime is used once. A rest above 1 is the last prime."
+   }
+  ],
+  "proof": "After handling a set Q of primes, ans = N·Π(1 − 1/q) over Q, with N the input. For the next prime d, d divides N, and dividing by the other primes q cannot remove that factor, so `ans/d` is exact. After all distinct primes the product formula is complete.",
+  "cost": "The trial division bounds everything: candidates up to √n and at most log₂ n divisions, so O(√n) time. A few integers give O(1) space.",
+  "breaks": [
+   {
+    "if": "the subtraction is placed inside the `while`",
+    "then": "A prime is applied once per copy. For n = 4: 4 → 2 → 1, but φ(4) = 2 (the numbers 1 and 3)."
+   },
+   {
+    "if": "φ(ab) = φ(a)·φ(b) is used without coprimality",
+    "then": "φ(2)·φ(2) = 1, but φ(4) = 2. Shared primes would be counted twice."
+   }
+  ],
+  "traps": [
+   "Write `ans-=ans/d`, not `ans=ans*(d-1)/d`. The product may overflow.",
+   "`ans-ans*(1.0/d)` in floating point loses exactness for large values.",
+   "φ(1) = 1, and the code returns it because both the loop and the leftover test are skipped."
+  ],
+  "worked": {
+   "inputs": {
+    "n": "60"
+   },
+   "steps": [
+    "Start: ans = 60, n = 60",
+    "d = 2: n 60 → 30 → 15, ans = 60 − 60/2 = 30",
+    "d = 3: 3 ≤ 15/3 = 5, n 15 → 5, ans = 30 − 30/3 = 20",
+    "d = 4: 4 ≤ 5/4 = 1 is false, stop",
+    "Leftover 5: ans = 20 − 20/5 = 16",
+    "Check: φ(4)·φ(3)·φ(5) = 2·2·4 = 16"
+   ],
+   "result": "φ(60) = 16"
+  },
+  "recall": [
+   {
+    "q": "Derive φ(p^k) by counting directly.",
+    "a": "The numbers up to p^k that are not coprime to it are the multiples of p. There are p^(k−1), so φ = p^k − p^(k−1)."
+   },
+   {
+    "q": "Why is φ(n) even for every n > 2?",
+    "a": "If k is coprime to n, so is n − k, and k ≠ n − k, since k = n/2 is coprime to n only when n = 2. The numbers pair up."
+   },
+   {
+    "q": "Compute 7¹⁰⁰ mod 60 with φ(60) = 16.",
+    "a": "gcd(7, 60) = 1, so exponents reduce modulo 16: 100 ≡ 4. 7⁴ = 2401 = 40·60 + 1, so the answer is 1."
+   }
+  ],
+  "related": [
+   "factorization",
+   "divisors",
+   "inclusion-exclusion",
+   "linear-sieve"
+  ],
+  "start": {
+   "ask": "How many of the numbers 1 to 12 share no factor above 1 with 12? They are 1, 5, 7 and 11, so the answer is 4. This count is called Euler’s totient, written φ(12) and spoken “phi of 12”.",
+   "words": [
+    {
+     "term": "Coprime",
+     "means": "two numbers with no common factor above 1: 5 and 12 are coprime, 8 and 12 are not"
+    },
+    {
+     "term": "φ(n)",
+     "means": "how many numbers from 1 to n are coprime to n"
+    },
+    {
+     "term": "Prime factor",
+     "means": "a prime that divides the number: 12 has the prime factors 2 and 3"
+    }
+   ],
+   "slow": "Check each number from 1 to n with a gcd computation. For n near one billion that is a billion gcds. The checks repeat one fact all the time: every even number fails for the same reason, the factor 2.",
+   "trick": "A number shares a factor with 12 only if 2 or 3 divides it. So remove whole groups at once. Every second number is a multiple of 2: take away half. Among the numbers that are left, every third one is a multiple of 3: take away a third of them. The two rules do not disturb each other, because 2 and 3 have nothing in common. Only the different primes matter, not how often they occur.",
+   "walk": {
+    "inputs": {
+     "n": "12"
+    },
+    "steps": [
+     "Start with all 12 numbers.",
+     "2 divides 12. Half of the numbers are even: 12 − 12 / 2 = 6 are left (1, 3, 5, 7, 9, 11).",
+     "All twos are taken out of 12, and the rest is 3, a prime.",
+     "A third of the 6 numbers are multiples of 3 (3 and 9): 6 − 6 / 3 = 4 are left.",
+     "So φ(12) = 4: the numbers 1, 5, 7 and 11."
+    ]
+   },
+   "use": "Use it to count shortened fractions with a given denominator, and to make exponents smaller when you compute with remainders."
+  }
+ },
+ "divisors": {
+  "idea": "A divisor is a list of free choices, one for each prime. What is left is to count the choices, and to add up all products without writing them down.",
+  "when": [
+   "Number or sum of divisors of one large n",
+   "Find n with exactly k divisors, or the most divisors",
+   "A product over prime powers appears in the formula"
+  ],
+  "derive": [
+   {
+    "text": "Write n as a product of prime powers p^e. A number d divides n exactly when it uses each prime p at most e times.",
+    "math": "d = Π p^f  with 0 ≤ f ≤ e"
+   },
+   {
+    "text": "For each prime there are e + 1 choices, because taking none is also a choice. Choices for different primes are free, so the counts multiply.",
+    "math": "count = Π (e + 1)"
+   },
+   {
+    "text": "For the sum, multiply out the brackets below. Every term of the result takes one power from each bracket, so every divisor appears exactly once.",
+    "math": "sum = Π (1 + p + p² + … + p^e)"
+   },
+   {
+    "text": "The code builds each bracket while it divides: `power` is the current power of d, and `series` adds it up."
+   },
+   {
+    "text": "A rest above 1 is a prime that occurs once. It brings the factor 2 for the count and 1 + n for the sum."
+   }
+  ],
+  "proof": "The map from exponent tuples to divisors is a bijection by unique factorization. That proves the count. The distributive law turns the product of brackets into the sum over all tuples, hence over all divisors. The loop visits each prime once with its full exponent.",
+  "cost": "Trial division up to √n dominates, with at most log₂ n extra divisions: O(√n) time. A constant number of integers gives O(1) space, because divisors are never listed.",
+  "breaks": [
+   {
+    "if": "factors are multiplied for parts that share a prime",
+    "then": "count(4)·count(6) = 3·4 = 12, but 24 = 2³·3 has 8 divisors. The rule needs coprime parts."
+   },
+   {
+    "if": "exponent zero is forgotten",
+    "then": "Starting `series` at 0 loses all divisors without p. For n = 4 the sum would be 2 + 4 = 6 instead of 7."
+   }
+  ],
+  "traps": [
+   "`sum` is an `int`. The divisor sum can exceed n several times, so use `long long` for n near 10⁹.",
+   "`n>1` after the loop is one prime with exponent 1. Forgetting it gives count(7) = 1.",
+   "When listing divisors in pairs (d, n/d) instead, a square root pairs with itself and must be counted once."
+  ],
+  "worked": {
+   "inputs": {
+    "n": "72"
+   },
+   "steps": [
+    "d = 2: 72 → 36 → 18 → 9, so e = 3",
+    "series = 1 + 2 + 4 + 8 = 15, count = 4, sum = 15",
+    "d = 3: 3 ≤ 9/3 = 3, 9 → 3 → 1, so e = 2",
+    "series = 1 + 3 + 9 = 13, count = 4·3 = 12, sum = 15·13 = 195",
+    "Leftover is 1, nothing to add",
+    "Check: 1+2+3+4+6+8+9+12+18+24+36+72 = 195"
+   ],
+   "result": "12 divisors with sum 195"
+  },
+  "recall": [
+   {
+    "q": "Which numbers have an odd number of divisors?",
+    "a": "Perfect squares. Π(e + 1) is odd only when every e is even. Equivalently, just the pair (√n, √n) collapses."
+   },
+   {
+    "q": "Find the smallest n with exactly 6 divisors.",
+    "a": "6 = 6 or 3·2, so the exponents are (5) or (2, 1). That gives 2⁵ = 32 or 2²·3 = 12. The smallest is 12."
+   },
+   {
+    "q": "What is the product of all divisors of n?",
+    "a": "Pair d with n/d. With t divisors the product is n^(t/2). For 72 it is 72⁶."
+   }
+  ],
+  "related": [
+   "factorization",
+   "totient",
+   "trial-prime",
+   "inclusion-exclusion"
+  ],
+  "start": {
+   "ask": "How many numbers divide 12, and what do they add up to? The divisors are 1, 2, 3, 4, 6 and 12. That makes 6 divisors with the sum 28. Both answers can be computed without listing the divisors.",
+   "words": [
+    {
+     "term": "Divisor",
+     "means": "a number that divides another one without a remainder: 4 is a divisor of 12"
+    },
+    {
+     "term": "Prime factorization",
+     "means": "writing a number as a product of primes: 12 = 2 · 2 · 3"
+    },
+    {
+     "term": "Prime power",
+     "means": "a prime multiplied by itself some number of times, such as 4 = 2 · 2"
+    }
+   ],
+   "slow": "Test every number from 1 to n. For n near one billion that is a billion divisions, although such a number has at most 1,344 divisors. Almost every test finds nothing.",
+   "trick": "Look at how a divisor is built. A divisor of 12 = 2 · 2 · 3 takes some of the twos (none, one or two) and some of the threes (none or one). These choices are free, like picking one of 3 shirts and one of 2 hats: 3 · 2 = 6 outfits. For the sum, start with the divisors 1, 2, 4. Choosing the 3 adds a second copy of the list, three times as large: 3, 6, 12.",
+   "walk": {
+    "inputs": {
+     "n": "12"
+    },
+    "steps": [
+     "Take out the twos: 12 → 6 → 3. The prime 2 occurs 2 times, so there are 3 choices: 1, 2 or 4.",
+     "So far: 3 divisors with the sum 1 + 2 + 4 = 7.",
+     "The rest is 3, a prime that occurs once. There are 2 choices: 1 or 3.",
+     "Count: 3 · 2 = 6. Sum: 7 · (1 + 3) = 28.",
+     "Check: 1 + 2 + 4 + 3 + 6 + 12 = 28."
+    ]
+   },
+   "use": "Use it for questions such as “which number has the most divisors”, or how many rectangles can be built from n tiles."
+  }
+ },
+ "balanced-ternary": {
+  "idea": "The remainder modulo 3 decides the lowest digit. What is left is to handle the remainder 2, which has no digit of its own.",
+  "when": [
+   "Weights or powers of three that may be added or subtracted",
+   "Signed digits in {−1, 0, 1}",
+   "A representation without a separate sign bit"
+  ],
+  "derive": [
+   {
+    "text": "Look at the lowest digit d. All higher places are multiples of 3, so n and d leave the same remainder when divided by 3. This is written with the sign ≡.",
+    "math": "n ≡ d (mod 3)"
+   },
+   {
+    "text": "The digits 0 and 1 cover the remainders 0 and 1. The digit −1 covers the remainder 2, because 2 and −1 differ by 3."
+   },
+   {
+    "text": "So the digit is forced. Take it away: n − d is a multiple of 3. Divide by 3 to move every place down by one, and repeat.",
+    "math": "n ← (n − d) / 3"
+   },
+   {
+    "text": "For d = −1 this gives (n + 1) / 3, one more than plain division. That extra unit is the carry: two weights of one size are replaced by one of the next size minus one of this size.",
+    "math": "2·3^i = 3^(i+1) − 3^i"
+   },
+   {
+    "text": "The lowest digit is found first, so the list is turned round at the end."
+   }
+  ],
+  "proof": "What stays true in every round: input = n·3^i + Σ of the i digits found so far, each times its power of three. It holds at i = 0 and is kept since n = 3·((n − d)/3) + d. For n ≥ 1 the new value is below n, except that it reaches 0 from 1, so the loop ends with n = 0. Each digit was forced, so the result is unique.",
+  "cost": "Each pass divides n by about 3, so there are O(log n) digits and the same time. k digits cover up to (3^k − 1)/2. Storing the output takes O(log n) space.",
+  "breaks": [
+   {
+    "if": "n is negative",
+    "then": "C++ gives `-2%3 == -2`, which the test for 2 misses. For n = −2 the output holds the illegal digit −2. Convert −n and flip all digits instead."
+   },
+   {
+    "if": "the update is written as n/3",
+    "then": "The carry is lost. For n = 2 the digits would be just −1."
+   }
+  ],
+  "traps": [
+   "n = 0 returns an empty vector. Print a 0 yourself.",
+   "Fix `d` before computing `(n-d)/3`. With d still 2 the carry disappears.",
+   "The leading digit of a positive number is always 1. A leading −1 means that the digits are not reversed or the number is negative."
+  ],
+  "worked": {
+   "inputs": {
+    "n": "25"
+   },
+   "steps": [
+    "25 mod 3 = 1, digit 1, n = (25 − 1)/3 = 8",
+    "8 mod 3 = 2, digit −1, n = (8 + 1)/3 = 3",
+    "3 mod 3 = 0, digit 0, n = 3/3 = 1",
+    "1 mod 3 = 1, digit 1, n = 0",
+    "Reversed: 1, 0, −1, 1",
+    "Check: 27 + 0 − 3 + 1 = 25"
+   ],
+   "result": "25 = 1 0 −1 1 in balanced ternary"
+  },
+  "recall": [
+   {
+    "q": "What is −25 in this system?",
+    "a": "Flip every digit: −1, 0, 1, −1. The value of each term changes sign, so no sign bit is needed."
+   },
+   {
+    "q": "How do you read the sign of a number from its digits?",
+    "a": "It is the sign of the leading nonzero digit. The lower i digits sum to at most (3^i − 1)/2, which is below 3^i."
+   },
+   {
+    "q": "Which loads can you weigh with 1, 3, 9 and 27 on two pans?",
+    "a": "All integers from 1 to 40, because (3⁴ − 1)/2 = 40, and each in exactly one way."
+   }
+  ],
+  "related": [
+   "binary-power",
+   "big-add",
+   "continued-fraction",
+   "digit-dp"
+  ],
+  "start": {
+   "ask": "You have one weight each of 1, 3, 9 and 27 and a balance scale. Can you weigh a load of 14? Yes: put 14 + 9 + 3 + 1 on one side and 27 on the other. Writing 1 for “opposite pan”, −1 for “next to the load” and 0 for “unused”, 14 becomes 1 −1 −1 −1. This notation is called balanced ternary.",
+   "words": [
+    {
+     "term": "Ternary",
+     "means": "writing numbers with the places 1, 3, 9, 27 instead of 1, 10, 100"
+    },
+    {
+     "term": "Remainder",
+     "means": "what is left after a division: 14 divided by 3 is 4, remainder 2"
+    },
+    {
+     "term": "Carry",
+     "means": "one unit that is passed on to the next higher place, as in 7 + 5 = 12: write 2, carry 1"
+    }
+   ],
+   "slow": "Try all ways to use the weights. Each weight has three positions, so k weights give 3 · 3 · … · 3 cases. Four weights already have 81 cases, and ten weights have 59,049.",
+   "trick": "Decide the smallest weight first. All other weights are multiples of 3, so only the weight 1 can fix the remainder of the load modulo 3. Remainder 0: leave it off. Remainder 1: put it on the opposite pan. Remainder 2: put it next to the load, so the load becomes a multiple of 3. Then divide everything by 3 and ask the same question again.",
+   "walk": {
+    "inputs": {
+     "n": "14"
+    },
+    "steps": [
+     "14 leaves remainder 2. Put the weight 1 next to the load: 15. Divide by 3: 5.",
+     "5 leaves remainder 2. Put the weight 3 next to the load, digit −1. (5 + 1) / 3 = 2.",
+     "2 leaves remainder 2. The weight 9 also goes next to the load, digit −1. (2 + 1) / 3 = 1.",
+     "1 leaves remainder 1. The weight 27 goes on the opposite pan, digit 1. Then 0 is left.",
+     "Read from the last digit back: 1 −1 −1 −1. Check: 27 − 9 − 3 − 1 = 14."
+    ]
+   },
+   "use": "Think of it when every item can be added, subtracted or left out and the sizes are powers of three."
+  }
+ },
+ "continued-fraction": {
+  "idea": "Splitting and turning over gives the list. What is left is to see that both steps together are one step of the gcd algorithm, so the list always ends for a fraction.",
+  "when": [
+   "Best approximation p/q with a small denominator",
+   "Compare or search fractions exactly",
+   "The quotients of Euclid's algorithm matter, not only the gcd"
+  ],
+  "derive": [
+   {
+    "text": "Divide a by b: q is the whole part and r the remainder.",
+    "math": "a/b = q + r/b,  0 ≤ r < b"
+   },
+   {
+    "text": "If r is not 0, then r/b is smaller than 1, and its reciprocal b/r is larger than 1. So it can be split in the same way.",
+    "math": "a/b = q + 1/(b/r)"
+   },
+   {
+    "text": "The next fraction is b/r with r = a mod b. This is exactly the step of Euclid’s gcd algorithm: replace (a, b) by (b, a mod b)."
+   },
+   {
+    "text": "Euclid’s remainders get smaller and reach 0. So the list of a fraction always ends.",
+    "math": "a/b = [q₀, q₁, …, q_k]"
+   },
+   {
+    "text": "To read the fraction after each term, use the two fractions before it: new top = q · last top + the top before that, and the same rule for the bottoms. For [3, 2, 2]: 3/1, then 7/2, then (2·7 + 3)/(2·2 + 1) = 17/5."
+   }
+  ],
+  "proof": "Induct on b. If r = 0, then a/b = q and the list [q] is exact. Otherwise b/r has denominator r < b, so its list is finite and exact by induction, and a/b = q + 1/(b/r) puts q in front. Remainders fall strictly, so the loop ends.",
+  "cost": "There is one term per Euclidean division, O(log min(a,b)) in time. The terms are stored, so the space bound is the same.",
+  "breaks": [
+   {
+    "if": "the value is irrational",
+    "then": "The expansion never ends. √2 = [1; 2, 2, 2, …]. In floating point, rounding errors take over after some terms and the later integers are noise."
+   },
+   {
+    "if": "b = 0 at the start",
+    "then": "The loop does not run and an empty list comes back. a/0 is not a rational number."
+   }
+  ],
+  "traps": [
+   "Common factors cancel by themselves: 86/60 and 43/30 give the same list. You cannot recover the original pair from it.",
+   "Push `a/b` before `tie` changes the pair.",
+   "For a negative a, C++ division truncates toward zero, so the terms are not the standard ones, which use floor."
+  ],
+  "worked": {
+   "inputs": {
+    "a": "43",
+    "b": "30"
+   },
+   "steps": [
+    "43 = 1·30 + 13, term 1",
+    "30 = 2·13 + 4, term 2",
+    "13 = 3·4 + 1, term 3",
+    "4 = 4·1 + 0, term 4, stop",
+    "Convergents: 1, then 1 + 1/2 = 3/2, then [1; 2, 3] = 10/7, then (4·10 + 3)/(4·7 + 2) = 43/30",
+    "10/7 = 1.42857 misses 43/30 by only 1/210"
+   ],
+   "result": "43/30 = [1; 2, 3, 4]"
+  },
+  "recall": [
+   {
+    "q": "Is the expansion of a rational number unique?",
+    "a": "Almost. The last term q ≥ 2 can be written as q − 1 followed by 1: [1; 2, 3, 4] = [1; 2, 3, 3, 1]. The algorithm gives the shorter one."
+   },
+   {
+    "q": "What do the terms look like for F(n+1)/F(n)?",
+    "a": "All ones until the final term, since each Euclidean quotient is 1. These are the slowest inputs."
+   },
+   {
+    "q": "How do you compute the convergents without evaluating nested fractions?",
+    "a": "h_i = q_i·h_(i−1) + h_(i−2), and the same for the denominators. The worked line (4·10 + 3)/(4·7 + 2) is one such step."
+   }
+  ],
+  "related": [
+   "gcd",
+   "stern-brocot",
+   "farey",
+   "extended-gcd"
+  ],
+  "start": {
+   "ask": "What is a good simple fraction close to 17/5 = 3.4, and how can you find such fractions for any number? Write 17/5 as 3 + 1/(2 + 1/2). The list [3, 2, 2] is called its continued fraction. If you stop early, you get the simpler fraction 3 + 1/2 = 7/2 = 3.5.",
+   "words": [
+    {
+     "term": "Whole part",
+     "means": "the integer below a number: the whole part of 3.4 is 3"
+    },
+    {
+     "term": "Reciprocal",
+     "means": "one divided by a number: the reciprocal of 2/5 is 5/2"
+    },
+    {
+     "term": "Convergent",
+     "means": "the fraction you get when you stop the expansion early, such as 7/2"
+    }
+   ],
+   "slow": "To find a simple fraction near a number, you could try every denominator 1, 2, 3 and so on and keep the best. For good precision you test thousands of denominators, and nearly all of them are useless.",
+   "trick": "Take the whole part away. What is left is smaller than 1, so turned upside down it is larger than 1, and it has a whole part again. Repeat. In a picture: cut the largest possible squares from a 17 by 5 rectangle. 3 squares of side 5 fit, then 2 of side 2, then 2 of side 1. The counts 3, 2, 2 are the list.",
+   "walk": {
+    "inputs": {
+     "a": "17",
+     "b": "5"
+    },
+    "steps": [
+     "17/5 = 3 + 2/5. Write down 3.",
+     "Turn 2/5 upside down: 5/2 = 2 + 1/2. Write down 2.",
+     "Turn 1/2 upside down: 2/1 = 2, and nothing is left. Write down 2.",
+     "Result: [3, 2, 2]. Stopping after one, two or three terms gives 3, then 7/2 = 3.5, then 17/5 = 3.4."
+    ]
+   },
+   "use": "Use it to replace an ugly number by a small fraction that is as close as possible, for example gear ratios or 22/7 for π."
+  }
+ },
+ "big-add": {
+  "idea": "Each place is solved alone. What is left is to show that the carry stays small, and to get the order of the digits and the end of the loop right.",
+  "when": [
+   "Numbers with more digits than `long long` can hold",
+   "Input arrives as strings or as linked lists of digits",
+   "Exact totals where floating point would round"
+  ],
+  "derive": [
+   {
+    "text": "Write both numbers with powers of ten. Digits of the same place can be added first.",
+    "math": "A + B = Σ (aᵢ + bᵢ)·10ⁱ"
+   },
+   {
+    "text": "If a place sum s is 10 or more, move the full ten one place up. Ten units of one place are worth one unit of the next, so the total does not change.",
+    "math": "s·10ⁱ = (s mod 10)·10ⁱ + ⌊s/10⌋·10ⁱ⁺¹"
+   },
+   {
+    "text": "How large can the carry get? It starts at 0. If it is at most 1, the sum is at most 9 + 9 + 1 = 19, so the next carry is again at most 1."
+   },
+   {
+    "text": "If one number is shorter, its missing digits count as 0. The two `if` lines skip them. The loop goes on while a digit or a carry is left."
+   },
+   {
+    "text": "The lowest digit is found first and appended first, so the result is written backwards. Remove zeros at its end, which are leading zeros of the number, and then reverse it."
+   }
+  ],
+  "proof": "Invariant after i places: the value written so far plus carry·10ⁱ equals the sum of the lowest i digits of A and B. Each pass keeps it by the splitting rule above. At the end no digits and no carry remain, so the written value is A + B.",
+  "cost": "One pass per digit of the longer number, plus at most one for the carry: O(n) time. The result takes O(n) space. Appending and reversing once avoids inserting at the front, which would cost O(n²).",
+  "breaks": [
+   {
+    "if": "`|| carry` is missing from the loop",
+    "then": "5 + 5 returns 0. The last carry is dropped."
+   },
+   {
+    "if": "an input contains a sign or a space",
+    "then": "`'-'-'0'` is −3, and it is added as if it were a digit. Signed numbers need a separate subtraction routine."
+   }
+  ],
+  "traps": [
+   "Cast `a.size()` to `int` before subtracting 1. For an empty string the unsigned value would wrap to a huge number.",
+   "Trim zeros before `reverse`, while they are at the back. Keep one digit so that 0 + 0 prints 0.",
+   "`a[i--]` must be guarded by `i>=0`, otherwise the shorter string is read out of bounds."
+  ],
+  "worked": {
+   "inputs": {
+    "s": "957",
+    "p": "68"
+   },
+   "steps": [
+    "Ones: 7 + 8 + 0 = 15, write 5, carry 1",
+    "Tens: 5 + 6 + 1 = 12, write 2, carry 1",
+    "Hundreds: 9 + 1 = 10, write 0, carry 1",
+    "Thousands: only the carry, write 1, carry 0",
+    "out = 5, 2, 0, 1 and reversed it reads 1025"
+   ],
+   "result": "957 + 68 = 1025"
+  },
+  "recall": [
+   {
+    "q": "What is the largest carry when three numbers are added at once?",
+    "a": "2. If the carry is at most 2, then s ≤ 27 + 2 = 29, which again gives at most 2."
+   },
+   {
+    "q": "How would you make this about nine times faster?",
+    "a": "Store blocks of nine digits, base 10⁹. A place sum is at most 2·10⁹ − 1, which fits in 31 bits, and one pass handles nine digits."
+   },
+   {
+    "q": "Why can the result not have two more digits than the longer input?",
+    "a": "Both numbers are below 10ⁿ, so the sum is below 2·10ⁿ, which has at most n + 1 digits."
+   }
+  ],
+  "related": [
+   "polynomial",
+   "reverse-list",
+   "balanced-ternary",
+   "two-pointers"
+  ],
+  "start": {
+   "ask": "How do you add two numbers with 80 digits when the largest built-in type of C++ ends at about 19 digits? Add them as you do on paper. A small case: 58 + 67 = 125.",
+   "words": [
+    {
+     "term": "Overflow",
+     "means": "a result that is too large for its type and silently becomes wrong"
+    },
+    {
+     "term": "Carry",
+     "means": "the ten that moves to the next place: 8 + 7 = 15, write 5, carry 1"
+    },
+    {
+     "term": "String",
+     "means": "a text; here it holds the digits as characters"
+    }
+   ],
+   "slow": "There is no slower correct method that is simpler. The tempting shortcut is to convert both texts to numbers and use +. For long inputs the values do not fit, and C++ gives no warning. A `double` would keep only about 16 digits and lose the rest.",
+   "trick": "Never look at the whole number. One place needs only two digits and the carry from the place to its right, a sum of at most 9 + 9 + 1 = 19. So one small variable for the carry is enough, however long the numbers are. The memory is the only limit.",
+   "walk": {
+    "inputs": {
+     "s": "58",
+     "p": "67"
+    },
+    "steps": [
+     "Ones: 8 + 7 = 15. Write 5 and carry 1.",
+     "Tens: 5 + 6 and the carry 1 make 12. Write 2 and carry 1.",
+     "No digits are left, but the carry is. Write 1.",
+     "The digits came out as 5, 2, 1. Turn them round: 125."
+    ]
+   },
+   "use": "Use it for sums, factorials or Fibonacci numbers with more than 18 digits, in languages without built-in big integers."
+  }
+ },
+ "fft": {
+  "idea": "One pair of results serves two opposite points. What is left is to write this as a formula, and to repeat it until only single numbers remain.",
+  "when": [
+   "Multiply long polynomials or big integers",
+   "Counts of all pairwise sums, or any convolution",
+   "Frequency content of a sampled signal"
+  ],
+  "derive": [
+   {
+    "text": "Put the even powers of A into a polynomial E and the odd ones into O. Both are evaluated at x².",
+    "math": "A(x) = E(x²) + x·O(x²)"
+   },
+   {
+    "text": "Take the n points w^k with w = e^(−2πi/n): the circle cut into n equal steps, clockwise. Half a circle further on stands the opposite point, with the same square.",
+    "math": "w^(k+n/2) = −w^k"
+   },
+   {
+    "text": "So both values come from the same two numbers. This step, one sum and one difference, is called a butterfly.",
+    "math": "A(w^k) = E + w^k·O,   A(w^(k+n/2)) = E − w^k·O"
+   },
+   {
+    "text": "The squares of the n points are the n/2 points of a coarser circle. So E and O are the same task with half the size. Continue until each part has one coefficient, whose value is itself."
+   },
+   {
+    "text": "Doing all splits first sends each index to the place with its binary digits reversed. That is the first loop. After it, blocks of length 2, 4, 8 and so on are joined in place."
+   }
+  ],
+  "proof": "Induct on `len`. After a stage, each block of that length holds the transform of its own subsequence. Length 1 is trivial, since a constant is its own value. The butterfly identity merges the even and odd halves into the transform of the doubled block. At `len = n` the whole array is transformed.",
+  "cost": "There are log₂ n stages with n/2 butterflies each, so O(n log n). In recursive form T(n) = 2T(n/2) + O(n). The array is changed in place and takes O(n) space.",
+  "breaks": [
+   {
+    "if": "n is not a power of two",
+    "then": "The halves do not match. With n = 3 and `len = 2`, the block at base 2 reads a[3], which is out of bounds."
+   },
+   {
+    "if": "a product is computed without padding",
+    "then": "The result wraps around modulo n. Transforms of length 2 for (1 + x)² give [2, 2] instead of [1, 2, 1]. Use length ≥ deg A + deg B + 1."
+   }
+  ],
+  "traps": [
+   "Save `u` and `v` before writing. `a[i]` is overwritten and would corrupt `a[j]`.",
+   "Results are floating point. Round to the nearest integer, and watch the size: large coefficients lose exactness in `double`.",
+   "Calling `polar` in the inner loop is accurate but slow. Precompute the roots; repeated multiplication by w accumulates error."
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "1 2 3 4"
+   },
+   "steps": [
+    "Bit reversal swaps indices 1 and 2: [1, 3, 2, 4]",
+    "len 2, pair (1, 3): 1 + 3 = 4 and 1 − 3 = −2",
+    "len 2, pair (2, 4): 2 + 4 = 6 and 2 − 4 = −2, giving [4, −2, 6, −2]",
+    "len 4, k = 0, w = 1: 4 + 6 = 10 and 4 − 6 = −2",
+    "len 4, k = 1, w = −i: v = −i·(−2) = 2i, giving −2 + 2i and −2 − 2i"
+   ],
+   "result": "[10, −2 + 2i, −2, −2 − 2i]"
+  },
+  "compare": {
+   "head": [
+    "Multiply two length n polynomials",
+    "FFT",
+    "Direct"
+   ],
+   "rows": [
+    [
+     "Time",
+     "O(n log n)",
+     "O(n²)"
+    ],
+    [
+     "Exact integers",
+     "only after rounding",
+     "yes"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "What is entry 0 of the transform, and why?",
+    "a": "The sum of all inputs, because it is A(1). Here 1 + 2 + 3 + 4 = 10."
+   },
+   {
+    "q": "Why are entries 1 and 3 complex conjugates?",
+    "a": "The input is real, so A evaluated at the conjugate point is the conjugate value, and w³ is the conjugate of w."
+   },
+   {
+    "q": "Why would the points 0, 1, 2, …, n − 1 not work?",
+    "a": "Their squares are all different, so E and O would still be needed at n points. Then T(n) = 2T(n/2, n points) stays O(n²)."
+   }
+  ],
+  "related": [
+   "polynomial",
+   "merge",
+   "big-add",
+   "prefix-sums"
+  ],
+  "start": {
+   "ask": "A polynomial such as A(x) = 1 + x can be described by its coefficients 1 and 1, or by its values at some points. How do you get from many coefficients to many values quickly? The fast Fourier transform, FFT, does this for n points at once. For the samples 1, 1, 0, 0 its result is 2, 1 − i, 0, 1 + i.",
+   "words": [
+    {
+     "term": "Polynomial",
+     "means": "a sum such as 1 + 2x + 3x²; the numbers 1, 2, 3 are its coefficients"
+    },
+    {
+     "term": "i",
+     "means": "a number with i · i = −1; multiplying by −i is a quarter turn clockwise"
+    },
+    {
+     "term": "Point on the circle",
+     "means": "here the points sit evenly on a circle of radius 1: for n = 4 they are 1, −i, −1 and i"
+    }
+   ],
+   "slow": "Put each of the n points into the polynomial. One point costs n multiplications, so all points cost n². For a million samples that is a million million steps. Points that lie opposite each other share almost all of this work, but the direct way computes it twice.",
+   "trick": "Split the polynomial into its even and its odd powers. The points x and −x have the same square, so the even part gives the same value at both, and the odd part only changes its sign. So one computation serves two points: one gets the sum, the other the difference. The points lie on a circle because then their squares lie on a circle again, and the trick can be repeated on both halves.",
+   "walk": {
+    "inputs": {
+     "nums": "1 1 0 0"
+    },
+    "steps": [
+     "The samples stand for A(x) = 1 + x. The four points are 1, −i, −1 and i.",
+     "Sort even places before odd places: 1, 0, 1, 0.",
+     "Join pairs by sum and difference: 1 + 0 = 1 and 1 − 0 = 1. The list is 1, 1, 1, 1.",
+     "Join the two halves. Points 0 and 2: 1 + 1 = 2 and 1 − 1 = 0.",
+     "Points 1 and 3: first turn the odd value 1 by 90 degrees clockwise, which gives −i. Then 1 − i and 1 + i.",
+     "Result: 2, 1 − i, 0, 1 + i. Check: A(−1) = 1 − 1 = 0."
+    ]
+   },
+   "use": "Use it to find which frequencies a sound contains, and to multiply very long polynomials or numbers."
+  }
+ },
+ "polynomial": {
+  "idea": "Every product goes to the place i + j. What is left is the size of the result, and a formula that says what each place contains.",
+  "when": [
+   "Combine two arrays where positions add up",
+   "Number of ways to reach a total from two independent choices",
+   "Generating functions or digit-by-digit multiplication"
+  ],
+  "derive": [
+   {
+    "text": "Multiply the two sums term by term. Each term of A meets each term of B once.",
+    "math": "A(x)·B(x) = Σᵢ Σⱼ aᵢ·bⱼ·x^(i+j)"
+   },
+   {
+    "text": "Collect the terms with the same power t. They come from all pairs with i + j = t.",
+    "math": "c_t = Σ a_i·b_(t−i)"
+   },
+   {
+    "text": "The highest powers are n − 1 and m − 1, if the lists have n and m entries. Their product has the power n + m − 2, so the result has n + m − 1 entries."
+   },
+   {
+    "text": "The code does not use the formula for c_t directly. It visits every pair once and adds the product to `c[i+j]`. That gives the same sums, without having to find the valid range of i for each t."
+   }
+  ],
+  "proof": "The double loop visits each pair (i, j) exactly once and adds aᵢ·bⱼ to the single cell i + j. After the loops, c_t holds the sum over all pairs with i + j = t, which is the coefficient formula.",
+  "cost": "There are n·m pairs with one multiplication and one addition each: O(nm). The result has n + m − 1 entries, so O(n + m) space. For long inputs, transforms bring the time to O(n log n).",
+  "breaks": [
+   {
+    "if": "both inputs are empty",
+    "then": "`a.size()+b.size()-1` is unsigned and wraps to a huge number, so the vector constructor throws."
+   },
+   {
+    "if": "the result is written back into `a`",
+    "then": "Later products read changed coefficients. For (1 + x)² done in place, a₁ is altered before it is used."
+   }
+  ],
+  "traps": [
+   "`1LL*` must come first. `a[i]*b[j]` alone overflows `int` before it is widened.",
+   "Coefficient order matters. The code expects the constant term first, while textbooks print the highest power first.",
+   "A leading coefficient can cancel only modulo something. Over the integers the top coefficient is a product of two nonzero numbers."
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "2 -1 3",
+    "b": "1 4"
+   },
+   "steps": [
+    "A = 2 − x + 3x², B = 1 + 4x, so there are 3 + 2 − 1 = 4 coefficients",
+    "i = 0: 2·1 = 2 to degree 0, 2·4 = 8 to degree 1",
+    "i = 1: −1·1 = −1 to degree 1, −1·4 = −4 to degree 2",
+    "i = 2: 3·1 = 3 to degree 2, 3·4 = 12 to degree 3",
+    "c = [2, 8 − 1, −4 + 3, 12] = [2, 7, −1, 12]",
+    "Check at x = 1: A = 4, B = 5, product 20 = 2 + 7 − 1 + 12"
+   ],
+   "result": "2 + 7x − x² + 12x³"
+  },
+  "recall": [
+   {
+    "q": "How do you get the number of ways to roll each total with two dice?",
+    "a": "Square the array with 0 at index 0 and 1 at indices 1 to 6. Entry t counts the pairs with sum t, for example 6 for t = 7."
+   },
+   {
+    "q": "Multiplying at x = 1 is a quick check. Can it miss an error?",
+    "a": "Yes. It only compares coefficient sums, so a product added to the wrong degree goes unnoticed. Test a second point such as x = 2."
+   },
+   {
+    "q": "How does this become big integer multiplication?",
+    "a": "Digits are coefficients and x = 10. The only extra step is to carry, because coefficients may exceed 9."
+   }
+  ],
+  "related": [
+   "fft",
+   "big-add",
+   "coin-change",
+   "subset-sum"
+  ],
+  "start": {
+   "ask": "What is (1 + 2x) · (3 + 4x)? Multiply everything with everything and collect: 3 + 10x + 8x². Stored as lists, 1 2 times 3 4 gives 3 10 8. This way of combining two lists is called convolution.",
+   "words": [
+    {
+     "term": "Coefficient",
+     "means": "the number in front of a power of x: in 3 + 10x the coefficients are 3 and 10"
+    },
+    {
+     "term": "Degree",
+     "means": "the power of x: 8x² has degree 2"
+    },
+    {
+     "term": "Index",
+     "means": "here the place in the list, which equals the power of x"
+    }
+   ],
+   "slow": "You could look at each power of the result and search for all pairs that produce it. For x² those are the pairs with powers 0 + 2, 1 + 1 and 2 + 0. You then need care at the ends of the lists, where some partners do not exist.",
+   "trick": "Turn it round: take each pair once and ask where its product belongs. Powers add when you multiply, so the product of place i and place j always lands in place i + j. Picture a table with one list down and one across. All cells on one diagonal have the same i + j, so each result is the sum of one diagonal. No searching and no special cases at the ends.",
+   "walk": {
+    "inputs": {
+     "nums": "1 2",
+     "b": "3 4"
+    },
+    "steps": [
+     "1 · 3 = 3 has power 0 + 0. Place 0 is now 3.",
+     "1 · 4 = 4 has power 0 + 1. Place 1 is now 4.",
+     "2 · 3 = 6 also has power 1. Place 1 becomes 4 + 6 = 10.",
+     "2 · 4 = 8 has power 2. Place 2 is now 8.",
+     "Result: 3 10 8, which means 3 + 10x + 8x². Check with x = 1: 3 · 7 = 21 = 3 + 10 + 8."
+    ]
+   },
+   "use": "The same pattern counts how often each total appears with several dice, multiplies long numbers digit by digit, and blurs images."
+  }
+ }
+}

@@ -1,0 +1,55 @@
+# DSA visualizer
+
+335 algorithms and data structures, drawn step by step beside their C++ code. As a **website** and inside **VS Code**.
+
+- **Lessons.** Step forwards and backwards, change the input, and watch the picture and the code line move together.
+- **Notes for beginners.** The question, the words, the slow way, the trick and a small example by hand. Proofs and common mistakes follow.
+- **Pattern tree.** Start with what a problem gives you, follow the sentences that are true, and arrive at the algorithm.
+- **Practice.** 2,251 free LeetCode questions, tagged with the topic they need. No paid questions.
+
+## Website
+
+Open [docs/index.html](docs/index.html) in a browser. There is nothing to install or build. What you save stays in your browser.
+
+To put it online with GitHub Pages: **Settings > Pages > Deploy from a branch**, branch `main`, folder `/docs`.
+
+## VS Code extension
+
+It has the whole website inside VS Code, and also:
+
+- opens LeetCode problems by number or name, with the statement beside your code
+- runs and debugs the samples on your computer in C++, Java and Python
+- stress-tests your solution against a slow reference and shrinks the failing case
+- keeps a review queue, a mistake journal and timed contests
+
+Build and install it (needs Node.js, and Git Bash on Windows):
+
+```
+bash extension/build-vsix.sh
+code --install-extension dist/dsa-cockpit-1.2.0.vsix
+```
+
+Then set **dsa.problemsFolder** in the VS Code settings to a folder for your problems. Press `Alt+D`, let go, then `V` for the visualizer or `K` for all shortcuts. C++ needs `g++`, Java a JDK, Python `python`. It was built and tested on Windows.
+
+## Folders
+
+| Folder | What it holds |
+| --- | --- |
+| `docs/` | the website, made by `node extension/build-site.mjs` |
+| `extension/` | the VS Code extension and the source of the website (`media/visualizer*`) |
+| `content/` | the notes and the question tags in editable form |
+
+## Change something
+
+```
+node extension/test/tools/build-notes.mjs --write      # after editing content/notes
+node extension/test/tools/build-problems.mjs --write   # after editing content/questions.json
+node extension/build-site.mjs                          # refresh docs/
+node --test extension/test/*.test.mjs                  # needs g++, java and python
+```
+
+More about the lessons, their sources and known gaps: [extension/VISUALIZER.md](extension/VISUALIZER.md).
+
+## Note
+
+A fan-made look inspired by Neon Genesis Evangelion, without its artwork. Not connected to LeetCode or to the makers of Evangelion. Questions link to LeetCode; no statements are copied.

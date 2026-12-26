@@ -1,0 +1,1535 @@
+{
+ "virtual-tree": {
+  "idea": "Two things need care: why the neighbouring pairs already give every parting place, and how to link the kept vertices in one pass without searching for parents.",
+  "when": [
+   "Many queries on one tree, each with its own vertex set and Σk bounded",
+   "A tree DP where only a few vertices carry values",
+   "Sum of pairwise distances or minimum cuts over chosen vertices"
+  ],
+  "derive": [
+   {
+    "text": "We must keep the key vertices and the LCA of every two of them. For k keys that looks like about k²/2 questions."
+   },
+   {
+    "text": "Number the vertices in visiting order. Everything below v is visited before the walk leaves v, so it gets numbers without a gap.",
+    "math": "below v: tin(v) to tin(v) + size(v) − 1"
+   },
+   {
+    "text": "Sort the keys by this number. Suppose the ways to two keys part at m. Then somewhere between them in the list one branch of m ends and another begins, and the two neighbours at this place also part at m. So the k − 1 neighbouring pairs are enough."
+   },
+   {
+    "text": "Add these LCAs, sort again and remove repeats.",
+    "math": "|kept| ≤ k + (k − 1) = 2k − 1"
+   },
+   {
+    "text": "Now go through the kept vertices in visiting order with a stack. It holds the way from the root to the last vertex. If the new vertex does not lie below the top of the stack, nothing that follows does, so take the top away."
+   },
+   {
+    "text": "What is then on top is the nearest kept vertex above the new one. Link the two and put the new vertex on the stack."
+   }
+  ],
+  "proof": "Let m = LCA(a, b) with a before b, m different from both. a and b lie in different child subtrees of m, and each child subtree is one range. Going through the list from a to b, some adjacent pair leaves the child subtree of a while still inside m. Its LCA is m. If m = a, the same argument applied to a and its successor gives a. For the stack: visit order means a popped vertex has its whole range behind us, so it can never be an ancestor again.",
+  "cost": "The ancestor table takes O(n log n) time and memory once. Each query sorts at most 2k vertices and makes k − 1 LCA calls: O(k log k + k log n) = O(k log n). The displayed function builds both, so it costs O((n + k) log n).",
+  "breaks": [
+   {
+    "if": "the LCAs are left out",
+    "then": "the keys 3, 7, 8 and 10 of the example have no kept ancestor at all, so the result is four separate vertices without an edge"
+   },
+   {
+    "if": "keys are sorted by vertex number instead of `tin`",
+    "then": "adjacent keys may be far apart, so LCAs are missed and the stack pops live ancestors"
+   }
+  ],
+  "traps": [
+   "`unique` removes only neighbours, so sort again after appending the LCAs",
+   "An edge of the virtual tree stands for depth[v] − depth[u] real edges. Forgetting that weight is the usual wrong answer",
+   "After each query reset only the vertices you touched, or the total is O(nq) again"
+  ],
+  "recall": [
+   {
+    "q": "When does the kept set reach exactly 2k − 1 vertices?",
+    "a": "When all k − 1 adjacent LCAs are distinct and none is a key. That happens exactly when the keys are leaves of a binary branching structure."
+   },
+   {
+    "q": "Why is the stack always one root path?",
+    "a": "Everything not containing the new vertex is popped before the push, so each stack entry is an ancestor of the one above it."
+   },
+   {
+    "q": "The root is not kept unless it is a key or an LCA. When must you add it by hand?",
+    "a": "When the DP needs paths from the root, for example cutting all keys off from the root at minimum cost."
+   }
+  ],
+  "related": [
+   "lca",
+   "binary-lifting",
+   "euler-tour",
+   "tree-dp"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "0 0 0 1 1 2 2 4 4 6 9",
+    "marks": "10 7 3 8"
+   },
+   "steps": [
+    "Visit numbers put the keys in the order 3, 7, 8, 10",
+    "LCA(3, 7) = 1, LCA(7, 8) = 4, LCA(8, 10) = 0",
+    "Kept set: 0, 1, 3, 4, 7, 8, 10, which is 2·4 − 1 = 7 vertices",
+    "Stack 0, 1, 3: link 0→1, 1→3. Vertex 4 is outside 3, pop it, link 1→4",
+    "Link 4→7. Pop 7, link 4→8",
+    "10 is outside 8, 4 and 1. Pop all three, link 0→10, which stands for 4 real edges"
+   ],
+   "result": "0→1, 1→3, 1→4, 4→7, 4→8, 0→10"
+  },
+  "start": {
+   "ask": "A company has a huge family tree of departments, and today only 3 of them matter. How do they hang together? If 3 and 4 both belong to 2, and 6 stands on another branch of the top 0, then a tiny tree is enough: 0 above 2 and 6, and 2 above 3 and 4. Such a shrunken tree is called a virtual tree.",
+   "words": [
+    {
+     "term": "Rooted tree",
+     "means": "a network without cycles with one top vertex, the root. Every other vertex has one parent above it"
+    },
+    {
+     "term": "Key vertex",
+     "means": "one of the k vertices that a question is about"
+    },
+    {
+     "term": "LCA",
+     "means": "lowest common ancestor: the deepest vertex that lies above both of two vertices, or is one of them"
+    },
+    {
+     "term": "Visit number",
+     "means": "the position of a vertex when you walk through the tree from the root, branch by branch"
+    }
+   ],
+   "slow": "For each question you could walk through the whole tree. With 100 000 vertices and 100 000 questions that is 10 billion steps, even if each question names only two or three vertices. Long stretches of the tree without any branching are walked again and again.",
+   "trick": "Only two kinds of vertices matter: the key vertices, and the places where the ways to them part. All others lie on a stretch without branching, and such a stretch can become one edge that remembers its length. To find the parting places, sort the key vertices by visit number. Then neighbours in the list are neighbours in the tree, and it is enough to ask for the LCA of each neighbouring pair.",
+   "walk": {
+    "inputs": {
+     "nums": "0 0 1 2 2 0 5",
+     "marks": "3 4 6"
+    },
+    "steps": [
+     "The tree: 0 is above 1 and 5, 1 above 2, 2 above 3 and 4, and 5 above 6. The key vertices in visiting order are 3, 4, 6.",
+     "The ways to 3 and 4 part at 2, and the ways to 4 and 6 part at 0. So keep 2 and 0 too.",
+     "Go through 0, 2, 3, 4, 6. Vertex 2 hangs below 0, and this edge replaces 2 edges.",
+     "3 and 4 both hang below 2.",
+     "6 is not below 2, so it hangs below 0, again in place of 2 edges. The result has 5 vertices instead of 7."
+    ]
+   },
+   "use": "Use it when many questions about one big tree each name only a few vertices."
+  }
+ },
+ "kruskal-reconstruction": {
+  "idea": "The new tree must answer the question correctly for every pair at once. So check that joins happen in the right order, and that the meeting node is the first join of the two places.",
+  "when": [
+   "Minimise the largest edge on a route, or maximise the smallest",
+   "Which vertices can I reach using edges of weight at most w",
+   "Many such queries on a fixed graph"
+  ],
+  "derive": [
+   {
+    "text": "The answer for u and v is the smallest w such that the edges with weight ≤ w connect them.",
+    "math": "b(u, v) = min over all routes of the heaviest edge"
+   },
+   {
+    "text": "Kruskal adds edges from light to heavy. After all edges up to weight w its groups are exactly the places that such edges connect. So b(u, v) is the weight at the moment when u and v first come into one group."
+   },
+   {
+    "text": "At that moment two groups become one. Create a new node, make both group roots its children and store the weight in it. With V vertices there are at most V − 1 joins, so at most 2V − 1 nodes."
+   },
+   {
+    "text": "Later joins stand above earlier ones. So on the way up the weights never get smaller, and the node numbers grow."
+   },
+   {
+    "text": "u and v share a group from the first node that lies above both. That is their lowest common ancestor, and its weight is the answer."
+   },
+   {
+    "text": "To find it, always move the lower-numbered of the two one step up. The meeting node was created after everything below it, so the smaller number has not arrived yet."
+   }
+  ],
+  "proof": "By induction over the edges in sorted order, the leaves below each current root are exactly one component of the graph with the edges so far. u and v lie under a common root for the first time when their LCA is created, by an edge of weight w. All earlier edges leave them apart, so no route with smaller maximum exists. After it they are connected by edges of weight ≤ w.",
+  "cost": "Sorting takes O(E log E), and the finds stay within that bound. There are at most 2V − 1 nodes. The climb follows parent links, up to O(V) of them in a chain. For many queries use an LCA table: O(V log V) once and O(log V) each.",
+  "breaks": [
+   {
+    "if": "edges are processed unsorted",
+    "then": "a node may lie above a heavier one, so the meeting weight says nothing about the route"
+   },
+   {
+    "if": "you want the shortest total length",
+    "then": "with edges 0–1 (4) and 0–2, 2–1 (3 each), the bottleneck route is 0–2–1 with length 6, while the shortest is 4"
+   }
+  ],
+  "traps": [
+   "Arrays need 2n − 1 entries, not n",
+   "`root` is compressed but `up` must not be. Using one array for both destroys the tree",
+   "The climb moves the smaller number because parents get larger numbers. After relabelling nodes that test is invalid"
+  ],
+  "recall": [
+   {
+    "q": "Why does any minimum spanning tree contain a bottleneck route for every pair?",
+    "a": "If the tree path had an edge heavier than b(u, v), removing it splits the tree, and the bottleneck route crosses that split with a lighter edge. Swapping would give a lighter spanning tree."
+   },
+   {
+    "q": "How do you count the vertices reachable from u with edges ≤ w?",
+    "a": "Climb from u to the highest ancestor of weight ≤ w and read its number of leaves. Binary lifting makes that O(log V)."
+   },
+   {
+    "q": "What changes for maximum bottleneck?",
+    "a": "Sort descending. Weights then never increase on the way up, and the LCA holds the largest possible minimum edge."
+   }
+  ],
+  "related": [
+   "kruskal",
+   "union-find",
+   "lca",
+   "parallel-binary-search"
+  ],
+  "worked": {
+   "inputs": {
+    "n": "6",
+    "edges": "[[0,1],[1,2],[0,2],[2,3],[3,4],[4,5],[3,5],[1,4]]",
+    "weights": "2 5 4 7 1 3 6 8",
+    "u": "1",
+    "v": "5"
+   },
+   "steps": [
+    "Sorted: 3-4 (1), 0-1 (2), 4-5 (3), 0-2 (4), 1-2 (5), 3-5 (6), 2-3 (7), 1-4 (8)",
+    "Weight 1 joins {3}, {4}. Weight 2 joins {0}, {1}. Weight 3 adds 5 to {3, 4}. Weight 4 adds 2 to {0, 1}",
+    "1-2 and 3-5 stay inside one group, skip both",
+    "Weight 7 joins {0, 1, 2} and {3, 4, 5}. 1-4 is skipped",
+    "From 1: node 2, node 4, node 7. From 5: node 3, node 7"
+   ],
+   "result": "7"
+  },
+  "start": {
+   "ask": "A truck drives from 0 to 3, and each road has a height of its worst bump. Which route has the smallest worst bump? With roads 0–1 (2), 1–2 (5), 2–3 (1) and 0–3 (4) the direct road has 4 and the detour has 5, so the answer is 4. This is the bottleneck of the best route, and a Kruskal reconstruction tree gives it for any two places.",
+   "words": [
+    {
+     "term": "Edge weight",
+     "means": "a number on a connection, here the height of the worst bump"
+    },
+    {
+     "term": "Kruskal's method",
+     "means": "add edges from light to heavy and use only those that connect two groups that were apart"
+    },
+    {
+     "term": "Bottleneck",
+     "means": "the heaviest edge on a route"
+    },
+    {
+     "term": "Lowest common ancestor",
+     "means": "in a tree, the deepest node that lies above both of two leaves"
+    }
+   ],
+   "slow": "For one question you could test every limit w: is there a route with roads of at most w? That is one search through the map per limit. With thousands of questions the same roads are searched thousands of times.",
+   "trick": "Open the roads one by one, lightest first. The road that first makes 0 and 3 reachable from each other is the answer: before it, no route existed. Kruskal's method already opens roads like this and joins groups, but it does not write down when. So write it down: for every join make a new tree node that holds the weight and stands above both groups. Two places meet in this tree exactly at the join that first connected them.",
+   "walk": {
+    "inputs": {
+     "n": "4",
+     "edges": "[[0,1],[1,2],[2,3],[0,3]]",
+     "weights": "2 5 1 4",
+     "u": "0",
+     "v": "3"
+    },
+    "steps": [
+     "Road 2–3 (1) joins 2 and 3. Put a node 1 above them.",
+     "Road 0–1 (2) joins 0 and 1. Put a node 2 above them.",
+     "Road 0–3 (4) joins the two groups. Put a node 4 above the nodes 1 and 2.",
+     "Road 1–2 (5) connects nothing new. Skip it.",
+     "Climb from 0: node 2, then node 4. From 3: node 1, then node 4. They meet at 4, so the answer is 4."
+    ]
+   },
+   "use": "Use it when many questions ask for the smallest limit at which two places are connected, or for everything you can reach under a limit."
+  }
+ },
+ "link-cut-tree": {
+  "idea": "Everything rests on one operation, `access(x)`, which makes the way from the root to x a single stored path. What is left is how it works, and how linking, cutting and asking use it.",
+  "when": [
+   "Path queries mixed with adding and deleting edges, online",
+   "The graph stays a forest, or you maintain a spanning forest of it",
+   "Rerooting is part of the operations"
+  ],
+  "derive": [
+   {
+    "text": "Cut each tree into paths that run downwards: every vertex continues to at most one of its children. Store each path in a splay tree sorted by depth, so left means higher up and right means deeper."
+   },
+   {
+    "text": "The top of such a splay tree remembers the real parent of the highest vertex on its path. The parent does not remember it back. The function `top` uses this to see where one path ends and the next begins."
+   },
+   {
+    "text": "`access(x)`: bring x to the top of its splay tree and cut off the deeper part on its right. Then go to the real parent above, bring it to its top and hang the path so far on its right side. Repeat up to the root. Now one path runs from the root to x."
+   },
+   {
+    "text": "`makeRoot(x)`: after `access(x)`, making x the root turns this one path upside down and changes nothing else. A single mark, `flip`, says that left and right must be exchanged. It is carried out later."
+   },
+   {
+    "text": "To ask about u and v, make u the root and access v. The splay tree of v then holds exactly the way from u to v.",
+    "math": "path(u, v) = sum stored at v"
+   },
+   {
+    "text": "`link` makes u a root and hangs it below v. `cut` checks that the way from u to v holds only these two and then removes the link."
+   }
+  ],
+  "proof": "Each splay tree lists one downward path in order of depth, and every sum covers the part below its node. This stays true. Rotations keep the order. `access` replaces only a right child, the deeper part, by the path that really continues there. A new root changes the order of depth only on the path from the old root to u, and that is the part that gets flipped.",
+  "cost": "Splay rotations cost O(log n) amortised with vertex weights equal to subtree sizes, and the bounds of consecutive chains telescope. The number of preferred-child changes is O(log n) amortised: each root path has at most log₂ n light edges, and every heavy edge switched in must first have been switched out. Total O(log n) amortised.",
+  "breaks": [
+   {
+    "if": "`link` is called when u and v are already connected",
+    "then": "the structure would hold a cycle and climbing never ends. `connect` tests this first"
+   },
+   {
+    "if": "flips are not pushed before rotating",
+    "then": "left and right are mixed up, and the path comes out in a wrong order"
+   }
+  ],
+  "traps": [
+   "`t[g]` may change its child only if p is not already the top of its splay tree",
+   "Push from the top down before splaying, which is why the path is collected first",
+   "`cut` must check that nothing lies between u and v. Being connected does not mean being adjacent"
+  ],
+  "recall": [
+   {
+    "q": "After `makeRoot(u); access(v);`, why does `t[u].p >= 0` mean connected?",
+    "a": "u was the top of its splay tree without a parent. Only an access that passes through its tree can put it below another vertex, and that access starts at v."
+   },
+   {
+    "q": "Why can this structure not add x to a whole subtree directly?",
+    "a": "A splay tree covers a path. The other children hang by one-way links that the vertex does not list, so extra sums over them must be kept."
+   },
+   {
+    "q": "How would you maintain a minimum spanning forest while edges are added?",
+    "a": "Treat each edge as a vertex and store the path maximum. If the ends are connected and the maximum is heavier, cut that edge and link the new one."
+   }
+  ],
+  "related": [
+   "splay-tree",
+   "heavy-light",
+   "online-bridges",
+   "union-find"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "3 1 4 1 5 9",
+    "ops": "link 0 1, link 1 2, link 3 1, path 0 2, cut 1 2, path 0 2"
+   },
+   "steps": [
+    "Values 3, 1, 4, 1, 5, 9. link 0 1, link 1 2 and link 3 1 each join two trees: 1, 1, 1",
+    "path 0 2 runs over 0, 1, 2: 3 + 1 + 4 = 8",
+    "cut 1 2: the path holds only these two vertices, so the edge goes: 1",
+    "path 0 2: reroot at 0, access 2. No link leads up from 0: −1"
+   ],
+   "result": "1, 1, 1, 8, 1, −1"
+  },
+  "start": {
+   "ask": "Computers are joined by cables that are plugged in and pulled out all day. In between somebody asks: what do the values on the way from u to v add up to? With values 5, 2, 4 and cables 0–1 and 1–2 the way from 0 to 2 gives 11. After pulling out 0–1 there is no way, so the answer is −1. A link-cut tree answers this quickly, and also adds and removes the cables.",
+   "words": [
+    {
+     "term": "Forest",
+     "means": "one or more trees, that is, networks without cycles"
+    },
+    {
+     "term": "Splay tree",
+     "means": "a binary search tree that turns the vertex you ask for up to its top by rotations"
+    },
+    {
+     "term": "Depth",
+     "means": "the number of edges from the root down to a vertex"
+    }
+   ],
+   "slow": "Walking along the way from u to v and adding the values costs up to n steps for every question. A simpler tool, heavy-light decomposition, cuts a tree into long paths and stores sums for them. But it plans these paths once, so it is of no use when cables change.",
+   "trick": "Let the paths follow the questions. Cut each tree into paths, and store each path in its own splay tree, sorted by depth, with the sum of its part in every node. When somebody asks about a vertex x, rebuild the paths so that the whole way from the root to x is one path. This is called access. Its sum is then stored at one place, the top. The splay trees make this cheap on average: a slow access leaves the tree in better shape for the next ones.",
+   "walk": {
+    "inputs": {
+     "nums": "5 2 4",
+     "ops": "link 0 1, link 1 2, path 0 2, cut 0 1, path 0 2"
+    },
+    "steps": [
+     "link 0 1 and link 1 2: the two cables join separate trees, so both succeed. Answers 1 and 1.",
+     "path 0 2: make 0 the root, then make the way from 0 to 2 one path. It holds 0, 1, 2.",
+     "The sum at the top is 5 + 2 + 4 = 11.",
+     "cut 0 1: the path from 0 to 1 holds only these two, so they are neighbours. Remove the link. Answer 1.",
+     "path 0 2: from 0 no link leads up to the tree of 2. Answer −1."
+    ]
+   },
+   "use": "Use it when edges of a forest appear and disappear and you need sums, maxima or connections along paths in between."
+  }
+ },
+ "steiner-tree": {
+  "idea": "The two ways of building, glue and extend, must cover every best network. We also need an order in which all the parts are finished before they are used.",
+  "when": [
+   "Connect at most about 10 to 12 special vertices at minimum cost",
+   "Other vertices or grid cells may be used, but need not be",
+   "Edge or cell costs are nonnegative"
+  ],
+  "derive": [
+   {
+    "text": "Let d[S][v] be the lowest cost of a network that connects all terminals in S and contains the vertex v. For a single terminal t nothing is needed at t itself.",
+    "math": "d[{t}][t] = 0"
+   },
+   {
+    "text": "Look at the best network for S and v. It has no cycle, since you could drop an edge of it. Suppose two or more of its edges meet at v. Cut it at v into two parts. Each part connects some of the terminals, A and the rest.",
+    "math": "d[S][v] = min over A of d[A][v] + d[S∖A][v]"
+   },
+   {
+    "text": "Suppose only one edge u–v arrives at v. Take it away. What remains connects S and contains u.",
+    "math": "d[S][v] = min over neighbours u of d[S][u] + w(u, v)"
+   },
+   {
+    "text": "Number the subsets by bitmask. A smaller part has a smaller number, so counting upwards finishes it first. The loop `s=(s-1)&m` runs through all parts of m."
+   },
+   {
+    "text": "The second rule leads from vertex to vertex inside one row, possibly in circles. This is a shortest-path problem. Start Dijkstra with all glued values as starting costs, and it settles the row."
+   },
+   {
+    "text": "The answer is the smallest entry in the row for all terminals."
+   }
+  ],
+  "proof": "Not too high: go through the best networks by size. Each one falls under one of the two rules, and its parts must be best for their own subset and vertex, or a cheaper part could be put in. If v is itself a terminal with only one edge, glue the free network {v} to the rest. Not too low: every value belongs to a real connected set of edges, and where two parts overlap the cost is only counted twice.",
+  "cost": "Pairs (A, S) with A ⊆ S number 3ᵏ, because each terminal is in A, in S∖A or outside. Times V roots: O(3ᵏ V). Dijkstra per subset: O(2ᵏ (V + E) log V). The table holds 2ᵏ V values.",
+  "breaks": [
+   {
+    "if": "an edge weight is negative",
+    "then": "Dijkstra finalises roots too early, and the best connected subgraph need not be a tree"
+   },
+   {
+    "if": "you use a spanning tree over terminal distances instead",
+    "then": "in the example the distances are 4, 5 and 5, so it costs 4 + 5 = 9, while the Steiner tree costs 7 through vertices 3 and 4"
+   }
+  ],
+  "traps": [
+   "`inf` is added to `inf` when merging. 1LL<<60 leaves room, LLONG_MAX would overflow",
+   "With costs on vertices, a merge counts v twice. Subtract cost(v) once",
+   "`s=(s-1)&m` lists each split twice. Harmless, and half the work can be skipped by requiring s to keep the lowest bit"
+  ],
+  "recall": [
+   {
+    "q": "Why is increasing m a valid order for the subsets?",
+    "a": "A proper subset of the bits of m is a smaller number, so both parts of each split are final."
+   },
+   {
+    "q": "Why not treat the edge rule like the merge rule, with one pass over the edges?",
+    "a": "Values for the same S depend on each other along paths. One pass moves information over one edge only."
+   },
+   {
+    "q": "What does the method become for k = 2?",
+    "a": "d[{a}] is Dijkstra from a and d[{b}] from b. The merge finds a meeting vertex, so the result is the shortest path."
+   }
+  ],
+  "related": [
+   "bitmask-dp",
+   "sum-over-subsets",
+   "sparse-dijkstra",
+   "kruskal"
+  ],
+  "worked": {
+   "inputs": {
+    "n": "6",
+    "edges": "[[0,3],[1,3],[2,4],[3,4],[0,1],[1,2],[4,5]]",
+    "weights": "2 2 2 1 5 6 3",
+    "marks": "0 1 2"
+   },
+   "steps": [
+    "d[{0}][0] = 0, d[{1}][1] = 0, d[{2}][2] = 0",
+    "{0} spreads to 3 (2) and 4 (3). {1} spreads to 3 (2) and 4 (3). {2} spreads to 4 (2) and 3 (3)",
+    "{0, 1} at root 3: 2 + 2 = 4. Moving to 4 gives 4 + 1 = 5",
+    "{0, 1, 2} at root 4: 5 + 2 = 7. At root 3: 4 + 3 = 7",
+    "Edges used: 0-3 (2), 1-3 (2), 3-4 (1), 4-2 (2)"
+   ],
+   "result": "7"
+  },
+  "start": {
+   "ask": "Three towns 0, 1 and 2 must get connected to one power network, and there is a junction 3 that you may use but do not have to. The lines 0–3, 1–3 and 2–3 cost 1 each, the direct lines 0–1 and 1–2 cost 3 each. The cheapest network costs 3 and goes through the junction. This is a minimum Steiner tree.",
+   "words": [
+    {
+     "term": "Terminal",
+     "means": "a vertex that must be connected. Here 0, 1 and 2"
+    },
+    {
+     "term": "Root of a tree",
+     "means": "here: one chosen vertex of a partial network, the place where it can be extended"
+    },
+    {
+     "term": "Subset",
+     "means": "some of the terminals. For three terminals there are 7 subsets that are not empty"
+    },
+    {
+     "term": "Dijkstra",
+     "means": "a method that spreads lowest costs from vertex to vertex along the edges, cheapest first"
+    }
+   ],
+   "slow": "You could try every set of edges and keep the cheapest one that connects the towns. With 40 edges that is about a trillion sets. A spanning tree is quick to find, but it must reach every vertex, also those nobody needs. Connecting the towns only by their shortest routes can miss a shared junction.",
+   "trick": "Build big networks from small ones. For every subset of the terminals and every vertex v, remember the cheapest network that connects this subset and contains v. There are only two ways to get such a network: glue two smaller ones together at v, or take one that ends at a neighbour and add one edge. So small subsets come first, and each larger one is made of finished parts.",
+   "walk": {
+    "inputs": {
+     "n": "4",
+     "edges": "[[0,3],[1,3],[2,3],[0,1],[1,2]]",
+     "weights": "1 1 1 3 3",
+     "marks": "0 1 2"
+    },
+    "steps": [
+     "One terminal: the network for {0} costs 0 at vertex 0. One more edge makes it cost 1 at junction 3.",
+     "In the same way {1} and {2} also cost 1 at junction 3.",
+     "Glue {0} and {1} at junction 3: 1 + 1 = 2.",
+     "Glue {0, 1} and {2} at junction 3: 2 + 1 = 3.",
+     "All three terminals are in, and nothing cheaper turns up elsewhere. The answer is 3."
+    ]
+   },
+   "use": "Use it when a few places, up to about ten, must be connected as cheaply as possible inside a larger network."
+  }
+ },
+ "functional-graph": {
+  "idea": "Both parts are short. For the cycles we must make sure that none is missed or reported twice, and for the jumps that the parts of k may be taken in any order.",
+  "when": [
+   "An array f with values in 0..n−1 is applied again and again",
+   "k is far larger than n, up to 10¹⁸",
+   "Everyone points at one other person, one next planet, one next state"
+  ],
+  "derive": [
+   {
+    "text": "From each vertex there is only one way to go. There are n vertices, so after at most n steps a walk comes to a vertex it has already seen. From there it repeats for ever."
+   },
+   {
+    "text": "Give every vertex a state: 0 for new, 1 for on this walk, 2 for finished. Start a walk at each new vertex and stop at the first vertex that is not new."
+   },
+   {
+    "text": "If the walk stops at a vertex with state 1, it met itself, so there is a new cycle. Go round once to list it. With state 2 it ran into an older walk, whose cycle is already listed."
+   },
+   {
+    "text": "Then set the whole walk to 2. No later walk can take these vertices for its own."
+   },
+   {
+    "text": "Now k steps. The table `jump` says where 1 step leads. Using a table twice gives the one for twice as many steps.",
+    "math": "after 2m steps: jump[jump[v]]"
+   },
+   {
+    "text": "Write k as a sum of powers of two, that is, in binary. Whenever a bit is 1, move s with the present table. The order does not matter, because all jumps follow the same arrows and only the total number of steps counts."
+   }
+  ],
+  "proof": "Each cycle is found exactly once: the first walk that enters it goes all the way round before it meets a mark of its own, and afterwards the state is finished. For the jump, the invariant is that s has moved by the low bits of k already read, and `jump` holds f applied 2ⁱ times. The order of the jumps does not matter, because powers of the same f commute.",
+  "cost": "Every vertex changes state twice, so finding cycles is O(n). The jump builds ⌊log₂ k⌋ + 1 tables of n entries: O(n log k) time and O(n) memory, since only the current table is kept.",
+  "breaks": [
+   {
+    "if": "a vertex may have several arrows out",
+    "then": "a walk is no longer determined and the cycle test misses cycles. Use strongly connected components"
+   },
+   {
+    "if": "states are only \"seen\" or \"unseen\"",
+    "then": "in f = [1, 1] with starts 1 then 0, the walk from 0 meets the seen vertex 1 and would report its cycle again"
+   }
+  ],
+  "traps": [
+   "CSES numbers planets from 1. Convert before indexing",
+   "k can exceed int, so it is `long long`",
+   "The displayed code overwrites `jump`. For q queries keep all tables, or every query costs O(n log k) again"
+  ],
+  "recall": [
+   {
+    "q": "How do you answer k-step queries without the factor log k?",
+    "a": "Find the distance t to the cycle and the cycle length c. If k ≥ t, the position on the cycle is (k − t) mod c. After O(n) preparation each query is O(1)."
+   },
+   {
+    "q": "When is every vertex on a cycle?",
+    "a": "Exactly when f is a permutation. No two arrows then share a target, so no tree can lead into a cycle."
+   },
+   {
+    "q": "Why does Floyd's two-pointer method fit here?",
+    "a": "It needs only f and O(1) memory, which helps when n is too large for a mark array. It handles one start at a time."
+   }
+  ],
+  "related": [
+   "floyd-cycle",
+   "binary-lifting",
+   "binary-power",
+   "directed-cycle"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "1 2 3 1 3 6 5 5",
+    "s": "4",
+    "k": "13"
+   },
+   "steps": [
+    "Arrows: 0→1, 1→2, 2→3, 3→1, 4→3, 5→6, 6→5, 7→5",
+    "Walk from 0: 0, 1, 2, 3, back to 1. Cycle 1, 2, 3",
+    "Walk from 4 meets 3, finished. Walk from 5: 5, 6, back to 5. Cycle 5, 6",
+    "k = 13 = 1101₂ = 1 + 4 + 8, start 4",
+    "1 step: 4 → 3. 4 steps: 3 → 1. 8 steps: 1 → 3, since 8 mod 3 = 2"
+   ],
+   "result": "Cycles 1→2→3 and 5→6. After 13 steps: vertex 3"
+  },
+  "start": {
+   "ask": "Every room has one door that leads to one other room. You start in room 3 and walk through 5 doors. Where are you, and which rooms form a loop? With the doors 0→1, 1→2, 2→0 and 3→2 you end in room 0, and the loop is 0, 1, 2. A network with exactly one arrow out of each vertex is a functional graph.",
+   "words": [
+    {
+     "term": "Arrow / edge",
+     "means": "a one-way connection. Here f[v] is the room behind the door of room v"
+    },
+    {
+     "term": "Cycle",
+     "means": "vertices that lead round in a circle"
+    },
+    {
+     "term": "Binary number",
+     "means": "a number as a sum of powers of two: 5 = 4 + 1"
+    },
+    {
+     "term": "Doubling",
+     "means": "making the table for 2, 4, 8, … steps from the table for half as many"
+    }
+   ],
+   "slow": "Walk step by step. For 5 steps that is fine, but for a billion steps it takes a billion moves, most of them round the same loop. And if you look for loops by walking from every room separately, long corridors are walked again for each start.",
+   "trick": "For the loops: leave a mark in each room. If you come to a mark of your own walk, you have closed a loop. If the mark is from an older walk, everything ahead is known, so stop. For the many steps: make big jumps. A table that says where 1 step leads gives the table for 2 steps, by using it twice. That one gives 4 steps, then 8. Any number of steps is a sum of such jumps.",
+   "walk": {
+    "inputs": {
+     "nums": "1 2 0 2",
+     "s": "3",
+     "k": "5"
+    },
+    "steps": [
+     "Walk from 0: 0, 1, 2 and back to 0. That is a mark of this walk, so 0, 1, 2 form a loop.",
+     "Walk from 3: it leads to 2, which is known. No new loop.",
+     "Now 5 steps from 3, and 5 = 1 + 4. Jump 1 step: from 3 to 2.",
+     "Tables: 2 steps from 2 lead to 1, and 4 steps from 2 lead to 0.",
+     "Jump 4 steps: from 2 to 0. After 5 steps you are in room 0."
+    ]
+   },
+   "use": "Use it when every state has exactly one next state: teleporters, repeated shuffles, or a game that runs by itself."
+  }
+ },
+ "block-cut-tree": {
+  "idea": "The lesson on biconnected components finds blocks with a pile of edges. Here we need the vertices of each block, so vertices go on the stack, and one detail changes: the cut vertex must stay there.",
+  "when": [
+   "Which vertices must every route from a to b pass through",
+   "What happens to connectivity if vertex v fails, for many v",
+   "An undirected graph where a tree would make the task easy"
+  ],
+  "derive": [
+   {
+    "text": "Walk through the graph depth first and number the vertices. For each vertex note how high its branch can climb.",
+    "math": "low(u) = smallest tin reachable from the branch of u with one edge back up"
+   },
+   {
+    "text": "Come back from child v to u. If low(v) ≥ tin(u), the branch at v cannot get past u. So u is its only way out, and a block ends here.",
+    "math": "low(v) ≥ tin(u) ⇒ a block consists of u and what is left of the branch at v"
+   },
+   {
+    "text": "Every vertex goes on a stack when it is entered. Smaller blocks further down were removed earlier. So the rest of this block lies on the stack from v to the top. Take these vertices off."
+   },
+   {
+    "text": "Add u to the block, but leave it on the stack. It may be the gate of other branches, and it also belongs to a block above."
+   },
+   {
+    "text": "Now count in how many blocks each vertex lies. More than one means: cut vertex. Join it to each of its blocks."
+   }
+  ],
+  "proof": "When low(v) ≥ tin(u), everything still on the stack above and including v is attached to the rest only through u, since smaller closed blocks were already popped. So these vertices plus u are maximal without a cut vertex. The block graph has no cycle: a cycle of blocks would allow a detour around each of its cut vertices, and the blocks would be one.",
+  "cost": "The DFS looks at each edge twice. Every vertex is popped once, and each pop puts one vertex into one block, plus one u per block. So Σ block sizes ≤ 2V, and the total is O(V + E).",
+  "breaks": [
+   {
+    "if": "the test is low(v) > tin(u)",
+    "then": "that is the bridge test. In two triangles sharing vertex u, low(v) = tin(u), so the shared vertex would be missed"
+   },
+   {
+    "if": "u is popped together with its block",
+    "then": "it is missing from its next block. In the example 3 would be gone when {2, 3} closes, and the pop loop would run off the stack looking for it"
+   }
+  ],
+  "traps": [
+   "Pop until v, not until u. An earlier branch of u that climbs above u is still open and lies on the stack between u and v",
+   "An isolated vertex has no child, so its block is added by hand",
+   "The parent edge is not skipped: it gives low ≥ tin(parent), which does not change the test low(v) ≥ tin(u)"
+  ],
+  "recall": [
+   {
+    "q": "Which vertices must every route from 0 to 6 cross?",
+    "a": "The tree path is block {0,1,2}, 2, block {2,3}, 3, block {3,6}. So 2 and 3."
+   },
+   {
+    "q": "Why does the DFS root need no special case here, unlike in the plain articulation test?",
+    "a": "Each child of the root satisfies low ≥ tin(root), so each closes a block. With one child the root lies in one block and `in[v] > 1` fails, as it should."
+   },
+   {
+    "q": "How do you count how many components appear when v is removed?",
+    "a": "The number of blocks that contain v. A vertex in one block gives 1, except an isolated vertex, which gives 0."
+   }
+  ],
+  "related": [
+   "biconnected",
+   "articulation",
+   "bridges",
+   "lca"
+  ],
+  "worked": {
+   "inputs": {
+    "n": "7",
+    "edges": "[[0,1],[1,2],[2,0],[2,3],[3,4],[4,5],[5,3],[3,6]]"
+   },
+   "steps": [
+    "Depth-first order 0, 1, 2, 3, 4, 5, 6 with times 0 to 6",
+    "5 reaches back to 3, so low(5) = low(4) = 3 ≥ tin(3): block {3, 5, 4}",
+    "low(6) = 3 ≥ tin(3): block {3, 6}",
+    "low(3) = 2 ≥ tin(2): block {2, 3}",
+    "2 reaches back to 0, low(2) = low(1) = 0 ≥ tin(0): block {0, 2, 1}",
+    "2 lies in two blocks, 3 in three. That gives 2 + 3 = 5 tree edges"
+   ],
+   "result": "4 blocks, cut vertices 2 and 3"
+  },
+  "start": {
+   "ask": "Which places must you pass on every way from 0 to 4? With roads 0–1, 1–2, 2–3, 3–1 and 2–4 the answer is 1 and 2, whatever way you take. For many such questions, turn the map into a small tree that shows all unavoidable places at once. It is called the block-cut tree.",
+   "words": [
+    {
+     "term": "Cut vertex",
+     "means": "a vertex whose loss splits the graph. Here 1 and 2"
+    },
+    {
+     "term": "Block",
+     "means": "a largest part that stays in one piece when any one of its vertices is lost. Here {0, 1}, {1, 2, 3} and {2, 4}"
+    },
+    {
+     "term": "Depth-first search",
+     "means": "a walk that always goes on to a new vertex and steps back only when there is none"
+    },
+    {
+     "term": "tin / low",
+     "means": "tin[u] is the entry number of u. low[u] is the smallest entry number that u or its branch can climb back to"
+    }
+   ],
+   "slow": "For each question remove every vertex in turn and test whether you still get from start to target. That is one search through the whole map per vertex and per question, although the map never changes.",
+   "trick": "Inside a block there is always a way around any single vertex, so nothing in it is unavoidable. Only the places where you change from one block to the next are, and these are the cut vertices. So draw one node for each block and one for each cut vertex, and join a cut vertex to all blocks it lies in. The picture has no cycle, so between two places there is one way, and the cut vertices on it are the answer.",
+   "walk": {
+    "inputs": {
+     "n": "5",
+     "edges": "[[0,1],[1,2],[2,3],[3,1],[2,4]]"
+    },
+    "steps": [
+     "Walk 0, 1, 2, 3. From 3 a road leads back to 1, so the branch at 3 does not depend on 2.",
+     "Go to 4. It can only come back through 2: block {2, 4}.",
+     "Back at 1: the branch with 2 and 3 climbs back to 1 but not above it: block {1, 3, 2}.",
+     "Back at 0: the branch cannot climb above 0: block {0, 1}.",
+     "1 and 2 each lie in two blocks, so they are the cut vertices.",
+     "The tree is {0, 1}, then 1, then {1, 3, 2}, then 2, then {2, 4}. From 0 to 4 you must pass 1 and 2."
+    ]
+   },
+   "use": "Use it when many questions ask which vertices every route between two places must cross."
+  }
+ },
+ "critical-path": {
+  "idea": "Both passes use one rule each, and each rule needs values that are already final. The order of the tasks takes care of that.",
+  "when": [
+   "Tasks with durations and \"must finish before\" rules, unlimited workers",
+   "Minimum completion time of a DAG",
+   "Which tasks can be delayed without moving the end"
+  ],
+  "derive": [
+   {
+    "text": "A task can start when the last of the tasks it waits for has ended. A task that waits for nothing starts at 0.",
+    "math": "start(v) = max over u → v of start(u) + time(u)"
+   },
+   {
+    "text": "All values on the right must be final. So count for each task how many open requirements it has, and put it into `order` when this number reaches 0. Then everything it waits for stands before it."
+   },
+   {
+    "text": "The project ends when the last task ends.",
+    "math": "total = max over u of start(u) + time(u)"
+   },
+   {
+    "text": "Now go backwards. A task must end before any follower has to start, and before the project ends.",
+    "math": "late(u) = min(total, min over u → v of late(v)) − time(u)"
+   },
+   {
+    "text": "In the reversed order all followers of u come before u, so their values are final."
+   },
+   {
+    "text": "The slack is the room between the two starts. If it is 0, the task has no choice.",
+    "math": "slack(u) = late(u) − start(u)"
+   }
+  ],
+  "proof": "start(v) is the length of the longest chain that ends right before v. No plan can start v earlier, because this chain has to be done first. Starting exactly then breaks no rule, so the times are reachable. Read backwards, total − late(u) is the longest chain that begins with u. So slack(u) = total − (longest chain through u), and it is 0 exactly for the tasks on a longest chain.",
+  "cost": "Each task enters `order` once, and each edge is read once forward and once backward: O(V + E) time and memory.",
+  "breaks": [
+   {
+    "if": "the rules contain a cycle",
+    "then": "no task of the cycle ever reaches 0 open rules, `order` stays short and the answer is −1"
+   },
+   {
+    "if": "the number of workers is limited",
+    "then": "tasks may have to wait although their rules are met. The problem becomes NP-hard in general"
+   }
+  ],
+  "traps": [
+   "`start[v]` is final only when its last requirement is processed, so never report it while `wait[v]` is above 0",
+   "A task without followers is limited by `total`, not by its own finishing time",
+   "Slack is shared along a chain. In the example tasks 3 and 5 both show 7, but only 7 in total is available"
+  ],
+  "recall": [
+   {
+    "q": "Task 1 has slack 1. You speed task 0 up from 3 to 1. What is the new length?",
+    "a": "13, not 12. Task 2 now waits for task 1, which ends at 2. A second chain has become critical."
+   },
+   {
+    "q": "Why is this the longest path problem, which is NP-hard, and still linear here?",
+    "a": "Hardness comes from cycles, where a path must avoid repeats. In a DAG no walk repeats a vertex, so the simple recurrence is valid."
+   },
+   {
+    "q": "How do parallel duplicate edges affect the result?",
+    "a": "Not at all. The counter rises and falls once per copy, and max and min ignore repeats."
+   }
+  ],
+  "related": [
+   "dag-longest-path",
+   "topo-sort",
+   "project-selection",
+   "directed-cycle"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "3 2 4 2 5 1 2",
+    "edges": "[[0,2],[1,2],[1,3],[2,4],[3,5],[4,6],[5,6]]"
+   },
+   "steps": [
+    "Durations 3, 2, 4, 2, 5, 1, 2",
+    "Forward: task 0 runs 0–3, 1 runs 0–2, 2 runs 3–7, 3 runs 2–4, 4 runs 7–12, 5 runs 4–5, 6 runs 12–14",
+    "total = 14",
+    "Backward: late(6) = 12, late(5) = 12 − 1 = 11, late(4) = 12 − 5 = 7",
+    "late(3) = 11 − 2 = 9, late(2) = 7 − 4 = 3, late(1) = min(3, 9) − 2 = 1, late(0) = 3 − 3 = 0",
+    "Slack: 0, 1, 0, 7, 0, 7, 0"
+   ],
+   "result": "14, critical chain 0 → 2 → 4 → 6"
+  },
+  "start": {
+   "ask": "You cook a meal with seven tasks. Some must wait for others: the sauce can only start when the onions are cut. How soon can the meal be ready, and which tasks must not be late? With the durations 3, 2, 4, 2, 5, 1, 2 below, the answer is 14 minutes. The tasks 0, 2, 4 and 6 must not be late.",
+   "words": [
+    {
+     "term": "Task graph",
+     "means": "one circle per task, and an arrow u → v when v has to wait for u"
+    },
+    {
+     "term": "Topological order",
+     "means": "an order of the tasks in which everything a task waits for comes before it"
+    },
+    {
+     "term": "Slack",
+     "means": "how much later a task may start without delaying the end"
+    },
+    {
+     "term": "Critical path",
+     "means": "a chain of tasks with slack 0 that is as long as the whole project"
+    }
+   ],
+   "slow": "Add up the durations of every chain of tasks. The longest chain gives the answer. But chains multiply: 20 stages with two choices each give about a million.",
+   "trick": "The simpler lesson on topological sorting only finds an allowed order. Now we also carry times along that order. A task can start as soon as the last task before it has ended, so one pass from front to back gives all earliest starts and the end. A second pass from back to front asks the opposite: how late may each task start, if the end must not move? The difference between the two is the slack.",
+   "walk": {
+    "inputs": {
+     "nums": "3 2 4 2 5 1 2",
+     "edges": "[[0,2],[1,2],[1,3],[2,4],[3,5],[4,6],[5,6]]"
+    },
+    "steps": [
+     "Tasks 0 and 1 start at 0. They end at 3 and 2.",
+     "Task 2 waits for both, so it runs from 3 to 7. Task 3 waits only for task 1 and runs from 2 to 4.",
+     "Task 4 runs from 7 to 12, task 5 from 4 to 5. Task 6 waits for both and runs from 12 to 14. The project takes 14.",
+     "Backwards: Task 6 must start at 12. Task 5 lasts 1, so it may start as late as 11. Its slack is 11 − 4 = 7.",
+     "Task 4 must start at 12 − 5 = 7, and it cannot start earlier. Its slack is 0.",
+     "In the end 0, 2, 4 and 6 have slack 0, task 1 has 1, and 3 and 5 have 7."
+    ]
+   },
+   "use": "Use it when tasks with durations wait for each other and you ask for the shortest total time or for the tasks that matter most."
+  }
+ },
+ "project-selection": {
+  "idea": "The lesson on maximum flow finds the cheapest cut. What is left is to build a network in which every cut says exactly what a choice loses.",
+  "when": [
+   "Choose a subset where \"a needs b\"",
+   "Profits and costs, with costs shared between several items",
+   "Two-sided labelling with penalties for certain mixed pairs"
+  ],
+  "derive": [
+   {
+    "text": "Read a cut like this: the items on the side of S are chosen, those on the side of T are not."
+   },
+   {
+    "text": "If we do not choose an item with gain p, we lose p. So draw S → i with capacity p. This link is cut exactly when i lies on the side of T."
+   },
+   {
+    "text": "If we choose an item with cost c, we lose c. So draw i → T with capacity c. This link is cut exactly when i lies on the side of S."
+   },
+   {
+    "text": "If a needs b, we may not choose a without b. Then a would be on the side of S and b on the side of T. Draw a → b with capacity ∞, so that this can never be cheapest."
+   },
+   {
+    "text": "Now each allowed choice is a cut with finite cost, and the cost is what we lose.",
+    "math": "profit = all gains − cost of the cut"
+   },
+   {
+    "text": "So the best profit belongs to the cheapest cut. Send flow until no way from S to T has room left. What S can still reach is its side of such a cut."
+   }
+  ],
+  "proof": "A cut with finite cost contains no ∞ link, so with every chosen item it also contains all that the item needs. Its cost is (gains not taken) + (costs paid), so all gains minus this cost is the profit of the choice. In the other direction, each allowed choice gives such a cut. Choosing nothing is allowed, so a finite cut exists. The cheapest cut therefore gives the largest profit, and it costs exactly as much as the largest flow.",
+  "cost": "The network has n + 2 vertices and at most n + m edges. Edmonds–Karp makes O(n (n + m)) augmentations, and each search over the matrix costs O(n²): O(n³ (n + m)). The matrix takes O(n²).",
+  "breaks": [
+   {
+    "if": "rule edges get a finite capacity",
+    "then": "it can be cheaper to break the rule than to follow it, and the cut describes a forbidden choice"
+   },
+   {
+    "if": "an item forbids another item instead of requiring it",
+    "then": "the forbidden pair is \"both on the S side\", which a cut cannot charge. In general that is maximum independent set"
+   }
+  ],
+  "traps": [
+   "The arrow goes from the item to what it requires. Reversed, costs would drag gains in",
+   "`inf` must exceed all gains together, and residual sums `inf + flow` must fit in `long long`",
+   "Items with profit 0 get an edge of capacity 0 and may or may not be listed"
+  ],
+  "recall": [
+   {
+    "q": "Item 0 has no gain left on S → 0. Why is it still taken?",
+    "a": "The flow 0 → 4 can be undone, so S reaches 0 through 1 → 4 → 0. Item 1 helps to pay for item 4, which leaves 0 with enough."
+   },
+   {
+    "q": "Is the chosen set unique?",
+    "a": "Not always. The vertices reachable from S give the smallest optimal set. The complement of what can reach T gives the largest."
+   },
+   {
+    "q": "Mutually requiring items a ⇄ b: does the construction still work?",
+    "a": "Yes. Infinite edges both ways force them onto the same side, as if they were one item."
+   }
+  ],
+  "related": [
+   "max-flow",
+   "dinic",
+   "critical-path",
+   "konig-cover"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "9 6 4 -5 -4 -7",
+    "edges": "[[0,3],[0,4],[1,4],[2,5]]"
+   },
+   "steps": [
+    "Gains 9 + 6 + 4 = 19. Costs: item 3 costs 5, item 4 costs 4, item 5 costs 7",
+    "S → 0 → 3 → T carries min(9, 5) = 5, leaving 14",
+    "S → 0 → 4 → T carries min(9 − 5, 4) = 4, leaving 10",
+    "S → 2 → 5 → T carries min(4, 7) = 4, leaving 6",
+    "T is out of reach. S still reaches 1 (6 left), then 4, then 0 backwards over 0 → 4, then 3",
+    "Check: 9 + 6 − 5 − 4 = 6"
+   ],
+   "result": "6, taking items 0, 1, 3 and 4"
+  },
+  "start": {
+   "ask": "A company can start three projects that earn 9, 6 and 4. But they need machines that cost 5, 4 and 7. Project 0 needs machines 3 and 4, project 1 needs machine 4, and project 2 needs machine 5. The best choice earns 9 + 6 − 5 − 4 = 6: projects 0 and 1 with their machines.",
+   "words": [
+    {
+     "term": "Capacity",
+     "means": "how much may flow through a link at most"
+    },
+    {
+     "term": "Source S and sink T",
+     "means": "two extra points: flow starts at S and ends at T"
+    },
+    {
+     "term": "Cut",
+     "means": "a split of all points into a side with S and a side with T. Its cost is the capacity of all links from the S side to the T side"
+    },
+    {
+     "term": "Minimum cut",
+     "means": "the cheapest cut. It costs exactly as much as the largest flow from S to T"
+    }
+   ],
+   "slow": "Try every set of projects and machines, drop those that break a rule and keep the best. 30 items give more than a billion sets. Deciding project by project fails too, because two projects can share a machine, and only together they pay for it.",
+   "trick": "Turn the question around. Suppose at first that you get all the gains, 19 in total. Then you have to lose something: for each project either give up its gain or pay for its machines. Lose as little as possible. Draw this as a network: a link S → project with its gain, a link machine → T with its price, and a link of capacity ∞ from a project to each machine it needs. Every way to lose is now a cut, and the cheapest one is found by sending as much flow as possible.",
+   "walk": {
+    "inputs": {
+     "nums": "9 6 4 -5 -4 -7",
+     "edges": "[[0,3],[0,4],[1,4],[2,5]]"
+    },
+    "steps": [
+     "All gains together: 9 + 6 + 4 = 19.",
+     "S → 0 → 3 → T: the gain 9 meets the price 5. Send 5, and 14 is left.",
+     "S → 0 → 4 → T: project 0 has 4 left and the machine costs 4. Send 4, and 10 is left.",
+     "S → 2 → 5 → T: the gain 4 is too small for the price 7. Send 4, and 6 is left.",
+     "Nothing more fits through. S still reaches 0, 1, 3 and 4. They are the choice, and the profit is 6."
+    ]
+   },
+   "use": "Use it when some choices earn, others cost, and choosing one forces you to choose others too."
+  }
+ },
+ "graph-girth": {
+  "idea": "A loop found from a start may contain a detour, so its length can be too large. We must show that it is never too small, and that it is exact for a good start.",
+  "when": [
+   "Length of the shortest cycle in an unweighted, undirected graph",
+   "n small enough for one BFS per vertex",
+   "Checking that a graph has no triangle or no short cycle"
+  ],
+  "derive": [
+   {
+    "text": "BFS from s gives every vertex its shortest distance d and remembers the edge it was reached by. Now look at an edge u–v that was not used to reach either end. Go from s to u, over the edge to v and back to s.",
+    "math": "loop = d(u) + 1 + d(v)"
+   },
+   {
+    "text": "The ways to u and v may begin with the same edges. Then the real cycle is shorter than the loop. But there always is one, so the loop is never shorter than the girth."
+   },
+   {
+    "text": "If s lies on a shortest cycle, both ways round it are as short as possible, and one of the loops has exactly its length."
+   },
+   {
+    "text": "We do not know which vertex that is. So use every vertex as the start and keep the smallest loop."
+   },
+   {
+    "text": "A search can stop early. When u is handled, vertices closer than u are finished with all their edges. So every new loop has both ends at least d(u) away.",
+    "math": "loop ≥ 2·d(u) + 1"
+   }
+  ],
+  "proof": "Take s on a shortest cycle C with g edges. The distances along C are true distances, since a shortcut would make a shorter cycle. Not all edges of C can be search edges, because these form a tree. Take one that is not, with the ends u and v. Without it, C consists of a way from s to u and one from s to v with g − 1 edges together, so d(u) + d(v) + 1 ≤ g. No loop is below g, so the result is g.",
+  "cost": "One BFS costs O(V + E). Over all starts it is O(V (V + E)), and memory is O(V + E). The stop at 2d + 1 ≥ best often ends searches early but does not improve the worst case.",
+  "breaks": [
+   {
+    "if": "edges have weights",
+    "then": "BFS layers no longer measure length. Use Dijkstra from each start, or Floyd–Warshall with the cycle check before each relaxation"
+   },
+   {
+    "if": "the graph is directed",
+    "then": "d(v) is the distance from s, not back to s. Search from s and look for edges returning to s"
+   }
+  ],
+  "traps": [
+   "Skipping by parent vertex instead of edge index loses cycles of length 2 made by parallel edges",
+   "A self-loop at u has d(u) + d(u) + 1, which is 1 only when s = u",
+   "`best` starts at INT_MAX and is compared with 2*d+1, and a forest never lowers it, so test for INT_MAX before returning"
+  ],
+  "recall": [
+   {
+    "q": "From a start that is not on any shortest cycle, can a candidate be too small?",
+    "a": "No. A candidate is a closed walk with one non-tree edge, so it contains a cycle no longer than itself."
+   },
+   {
+    "q": "The graph is bipartite. What changes?",
+    "a": "Only even cycles exist, so the bound improves to 2d + 2: loops of odd length 2d + 1 cannot occur."
+   },
+   {
+    "q": "How would you find the shortest cycle through one given edge?",
+    "a": "Remove the edge, run one BFS between its ends and add 1."
+   }
+  ],
+  "related": [
+   "bfs",
+   "graph-bfs",
+   "bipartite",
+   "floyd-warshall"
+  ],
+  "worked": {
+   "inputs": {
+    "n": "6",
+    "edges": "[[0,1],[1,2],[2,3],[3,4],[4,0],[2,5],[5,3]]"
+   },
+   "steps": [
+    "Edges: ring 0-1-2-3-4-0 plus 2-5 and 5-3",
+    "From 0: d(1) = d(4) = 1, d(2) = d(3) = 2. Edge 2-3 gives 2 + 2 + 1 = 5",
+    "From 2: d(3) = d(5) = 1. Edge 3-5 gives 1 + 1 + 1 = 3",
+    "Every later search stops at distance 1, because 2·1 + 1 = 3 is not below 3"
+   ],
+   "result": "3, the triangle 2-3-5"
+  },
+  "start": {
+   "ask": "In a town map you want the shortest round trip: start somewhere, use no road twice, and come back. In the map below there is a ring of five roads through 0, 1, 2, 3, 4 and a small triangle 2, 3, 5. The shortest round trip has 3 roads. This length is called the girth of the graph.",
+   "words": [
+    {
+     "term": "Cycle",
+     "means": "a round trip that repeats no edge and no vertex except the start"
+    },
+    {
+     "term": "Girth",
+     "means": "the number of edges of the shortest cycle"
+    },
+    {
+     "term": "Breadth-first search (BFS)",
+     "means": "a search in circles: first all vertices one step away, then those two steps away, and so on"
+    },
+    {
+     "term": "Queue",
+     "means": "a waiting line: who comes first is served first"
+    }
+   ],
+   "slow": "Take each edge in turn, remove it, and look for the shortest way between its two ends. That way plus the edge is the shortest cycle through it. This is correct, but it needs one search for every edge. In a graph with 1000 vertices and 500 000 edges that is 500 000 searches.",
+   "trick": "The simpler lesson on cycles only says whether there is one. For the shortest one, search in circles from a vertex. The search spreads in all directions at the same speed. When an edge leads to a vertex that was already reached another way, two arms of the search have met, and together they form a loop. Its length is the two distances plus 1. Do this from every vertex, because one of them lies on the shortest cycle.",
+   "walk": {
+    "inputs": {
+     "n": "6",
+     "edges": "[[0,1],[1,2],[2,3],[3,4],[4,0],[2,5],[5,3]]"
+    },
+    "steps": [
+     "Search from 0: vertices 1 and 4 are 1 step away, 2 and 3 are 2 steps away.",
+     "Edge 2–3 joins two vertices already reached. The loop has 2 + 1 + 2 = 5 edges.",
+     "The search from 1 finds nothing shorter.",
+     "Search from 2: vertices 3 and 5 are both 1 step away. Edge 3–5 joins them, and the loop has 1 + 1 + 1 = 3 edges.",
+     "The other starts stop early, since they cannot find fewer than 3. The girth is 3."
+    ]
+   },
+   "use": "Use it when you need the shortest cycle in a graph without weights and without directions."
+  }
+ },
+ "segment-tree-beats": {
+  "idea": "There are three cases for a node: nothing changes, only the largest value changes, or more than that. What is left is what to store and why the third case does not happen too often.",
+  "when": [
+   "Range \"a[i] = min(a[i], x)\" mixed with range sums",
+   "Lazy propagation fails because the change depends on the element",
+   "Both range min and range max updates with sums"
+  ],
+  "derive": [
+   {
+    "text": "Store for each node the sum, the largest value `big`, the next smaller value `second`, and in `many` how often `big` occurs."
+   },
+   {
+    "text": "If x ≥ big, no value is above x. Nothing changes, so stop."
+   },
+   {
+    "text": "If second < x < big, only the copies of big are above x. Each falls by big − x.",
+    "math": "sum −= (big − x) · many, then big = x"
+   },
+   {
+    "text": "If x ≤ second, or the node is only partly inside the range, go into both halves. Afterwards put the node together again from its halves."
+   },
+   {
+    "text": "In the second case the nodes below are not told. The smaller `big` at the node is itself the note: a child whose `big` is larger than that of its parent still has to be lowered. This is done before anybody goes down."
+   },
+   {
+    "text": "The third case costs extra work, but it pays for itself. There at least two different values become equal to x, and this range has one different value fewer from then on. So it cannot happen often."
+   }
+  ],
+  "proof": "The four numbers of a node describe its range after all caps, once the notes waiting above it are applied. The second case is exact, because no other value lies between x and big. When a note is handed to a child, the new value is above the child's `second`: the `second` of the parent is at least as large as every child value below the old maximum. So the second case also fits the child.",
+  "cost": "Let Φ be the sum over nodes of the number of different values in their range, at most n (⌈log₂ n⌉ + 1) at the start. Every extra visit in case three merges two values, so Φ drops by 1. A cap adds at most one new value to each of the O(log n) partly covered nodes. Total O((n + q) log n).",
+  "breaks": [
+   {
+    "if": "the strictly second value is replaced by the second largest with repeats",
+    "then": "for 8, 8 it would be 8, case two never applies and the search goes to the leaves every time"
+   },
+   {
+    "if": "range addition is mixed in",
+    "then": "the method stays correct, but Φ no longer bounds the work that way. The proven bound is O(log² n) amortised"
+   }
+  ],
+  "traps": [
+   "`none` must be smaller than every legal value, or a range with one distinct value looks as if it had two",
+   "`pull` must compare big of both children before adding `many`",
+   "Push before both descending and partial sums, or a child reports an old sum"
+  ],
+  "recall": [
+   {
+    "q": "Why is no separate lazy field needed?",
+    "a": "The only waiting change is a cap, and the parent's `big` is that cap. Applying it twice changes nothing."
+   },
+   {
+    "q": "A single cap can visit O(n) nodes. Why is the total still small?",
+    "a": "Each such visit merges at least two different values in that node, and only O(log n) new ones can be created per operation."
+   },
+   {
+    "q": "How would you add range max updates?",
+    "a": "Keep smallest, second smallest and their count too. When a node holds only one or two different values, both sides must be updated together."
+   }
+  ],
+  "related": [
+   "lazy-segment-tree",
+   "segment-tree",
+   "sqrt-decomposition",
+   "slope-trick"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "5 2 8 8 3 6 1 7",
+    "ops": "min 0 7 6, sum 1 4, min 2 5 4, sum 0 7"
+   },
+   "steps": [
+    "Values 5 2 8 8 3 6 1 7",
+    "min 0 7 6 at the root: big 8, second 7 ≥ 6, open it",
+    "Left half: big 8 twice, second 5 < 6: sum 23 − 2·(8 − 6) = 19",
+    "Right half: big 7, second 6 ≥ 6, open. Only 7 falls by 1: 17 − 1 = 16",
+    "sum 1 4: 2 + 6 + 6 + 3 = 17",
+    "min 2 5 4: the two 6s in 2–3 lose 4, the 6 at index 5 loses 2. Sum: 35 − 4 − 2 = 29"
+   ],
+   "result": "17 and 29"
+  },
+  "start": {
+   "ask": "A teacher lowers scores: in a part of the list, every score above 6 becomes 6. In between somebody asks for the sum of a part. For 5 2 8 8 3 6 1 7, capping the whole list at 6 gives 5 2 6 6 3 6 1 6, and the sum from index 1 to 4 is 17.",
+   "words": [
+    {
+     "term": "Cap at x",
+     "means": "replace every value by min(value, x): larger values become x, the others stay"
+    },
+    {
+     "term": "Segment tree",
+     "means": "a tree in which each node covers a range of the list and stores facts about it, for example the sum"
+    },
+    {
+     "term": "Lazy mark",
+     "means": "a change noted at a node and handed to the nodes below only when somebody looks there"
+    }
+   ],
+   "slow": "Change the values of the range one by one. With 100 000 values and 100 000 operations that is 10 billion steps.",
+   "trick": "The simpler segment tree with lazy marks can add 5 to a whole range at once, because every value changes by the same amount. A cap changes 8 by 2, 7 by 1 and 5 not at all. But if only the largest value of a range is above x, all its copies change by the same amount, and the others stay. So store in each node the largest value, how often it occurs, and the next smaller value. If the next smaller one is below x, one subtraction is enough. If not, look at the halves.",
+   "walk": {
+    "inputs": {
+     "nums": "5 2 8 8 3 6 1 7",
+     "ops": "min 0 7 6, sum 1 4, min 2 5 4, sum 0 7"
+    },
+    "steps": [
+     "min 0 7 6, whole list: the next value after 8 is 7, not below 6. Look at the halves.",
+     "Left half 5 2 8 8: the largest is 8, twice, and the next is 5. The sum becomes 23 − 2 · (8 − 6) = 19.",
+     "Right half 3 6 1 7: the next value 6 is not below 6, so go deeper. There only 7 changes, and the sum becomes 17 − 1 = 16.",
+     "sum 1 4: 2 + 6 + 6 + 3 = 17.",
+     "min 2 5 4 lowers both 6s at 2 and 3 and the 6 at 5: 35 − 4 − 2 = 29.",
+     "sum 0 7: read it at the top, 29."
+    ]
+   },
+   "use": "Use it when values in ranges are capped often and you also need sums of ranges."
+  }
+ },
+ "sqrt-queries": {
+  "idea": "We need two tools: the distance to one mark, and a rebuild for all vertices at once. Then we choose the length of the list so that neither side gets too expensive.",
+  "when": [
+   "Updates only add information, and a full rebuild costs about O(n)",
+   "The effect of one update on one query is cheap to compute",
+   "q up to about 10⁵ and no obvious tree structure"
+  ],
+  "derive": [
+   {
+    "text": "Split the marks into two groups: the built-in ones, whose distances are stored in `near`, and the fresh ones in the list. The nearest mark is in one of them.",
+    "math": "answer(v) = min(near[v], min over fresh f of dist(v, f))"
+   },
+   {
+    "text": "The way between a and b goes up from a to their LCA and down to b. So the depths give its length.",
+    "math": "dist(a, b) = depth(a) + depth(b) − 2·depth(LCA)"
+   },
+   {
+    "text": "Now the rebuild. Set `near` to 0 at the fresh marks. Then go from the bottom to the top: each parent takes the smallest value of its children plus 1, if that is better. Now marks below a vertex are known to it."
+   },
+   {
+    "text": "Then go from the top to the bottom: each child takes the value of its parent plus 1, if that is better. This adds the marks that are not below it. Parents have smaller numbers than their children, so two loops are enough."
+   },
+   {
+    "text": "With a list of length B there are at most q / B rebuilds of n steps, and each of the q questions looks at fewer than B marks, with about log n steps each. A larger B makes the first part cheaper and the second dearer.",
+    "math": "(q / B)·n + q·B·log n, and B = √q gives (n + q log n)·√q"
+   }
+  ],
+  "proof": "After the upward pass near[v] is the distance to the nearest mark inside the subtree of v. The nearest mark outside it is reached through the parent, so the downward pass, which starts from the exact root value, makes each value exact. If the best route from the parent leads back into the subtree of v, its value + 1 is too large by 2 and loses against near[v]. Fresh marks are checked directly, so no mark is overlooked.",
+  "cost": "With B ≈ √q there are at most √q rebuilds of O(n), and each question checks fewer than √q marks at O(log n): O((n + q log n) √q). An O(1) LCA by sparse table removes the log. The ancestor table takes O(n log n) memory.",
+  "breaks": [
+   {
+    "if": "marks can be removed",
+    "then": "near keeps the old small distances. Deletions need centroid decomposition with multisets, or offline processing"
+   },
+   {
+    "if": "the rebuild costs far more than O(n)",
+    "then": "B must grow, and questions get slower. With B = √q the balance no longer holds"
+   }
+  ],
+  "traps": [
+   "The loops rely on parent < child in numbering. Otherwise use a BFS order",
+   "`inf + 1` must not overflow: 1e9 is safe, INT_MAX is not",
+   "Rebuilding does not clear old marks. `near` keeps them, and only the list is emptied"
+  ],
+  "recall": [
+   {
+    "q": "Including the LCA cost, which B is the best?",
+    "a": "Minimise (q/B)·n + q·B·log n. The derivative is zero at B = √(n / log n). It does not depend on q."
+   },
+   {
+    "q": "Why are two passes enough on a tree?",
+    "a": "Between two vertices there is only one route, which goes up and then down. The first pass covers the upward half, the second the downward half."
+   },
+   {
+    "q": "Centroid decomposition does this in O(log n) per operation. When would you still choose this one?",
+    "a": "When there is no such structure, for example on other graphs or arrays, or when the simpler code is safer and √q is fast enough."
+   }
+  ],
+  "related": [
+   "sqrt-decomposition",
+   "centroid-decomposition",
+   "lca",
+   "multi-source-bfs"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "0 0 0 1 1 2 2 3 3 6 9",
+    "ops": "mark 7, ask 10, mark 4, ask 8, mark 5, ask 10, ask 1, mark 9, ask 10"
+   },
+   "steps": [
+    "9 operations, so B = 3",
+    "mark 7. ask 10: dist = 7",
+    "mark 4. ask 8: to 7 it is 2, to 4 it is 3, answer 2",
+    "mark 5 fills the list: rebuild with 7, 4 and 5 at distance 0",
+    "ask 10: near = 4. ask 1: near = 1",
+    "mark 9. ask 10: near = 4, dist(10, 9) = 1, answer 1"
+   ],
+   "result": "7, 2, 4, 1, 1"
+  },
+  "start": {
+   "ask": "In a road network without loops, shops open one after the other. In between people ask: how far is it from here to the nearest open shop? With a shop at 7, vertex 10 is 7 steps away. After shops at 4 and 5 have opened it is 4 steps, and after one at 9 it is 1 step.",
+   "words": [
+    {
+     "term": "Tree",
+     "means": "a network without cycles. Here each vertex has one parent above it, and 0 is at the top"
+    },
+    {
+     "term": "Mark",
+     "means": "a vertex that has been chosen, here an open shop"
+    },
+    {
+     "term": "Lowest common ancestor (LCA)",
+     "means": "the deepest vertex that lies above both of two vertices, or is one of them. The way between them turns there"
+    },
+    {
+     "term": "Rebuild",
+     "means": "compute the distances of all vertices again from scratch"
+    }
+   ],
+   "slow": "There are two simple ways. Rebuild all distances after each new mark: then questions are instant, but each mark costs a walk through the whole tree. Or keep only a list of marks and compare with each of them: then marks are free, but questions get slower and slower. With 100 000 vertices and 100 000 operations both can take billions of steps.",
+   "trick": "Do a bit of both. New marks go into a short list. A question looks at the stored distance and at the few marks in the list. When the list gets too long, rebuild once and empty it. If there are q operations, a good length is √q: then there are at most about √q rebuilds, and no question ever looks at more than √q marks.",
+   "walk": {
+    "inputs": {
+     "nums": "0 0 0 1 1 2 2 3 3 6 9",
+     "ops": "mark 7, ask 10, mark 4, ask 8, mark 5, ask 10, ask 1, mark 9, ask 10"
+    },
+    "steps": [
+     "There are 9 operations, so the list may hold up to 3 marks.",
+     "mark 7, then ask 10: only 7 is in the list, and it is 7 steps away.",
+     "mark 4, then ask 8: 7 is 2 steps away and 4 is 3 steps away. Answer 2.",
+     "mark 5: the list is full. Rebuild all distances and empty the list.",
+     "ask 10 and ask 1: read the stored distances 4 and 1.",
+     "mark 9, then ask 10: 4 is stored, but 9 in the list is only 1 step away. Answer 1."
+    ]
+   },
+   "use": "Use it when changes and questions alternate, a full rebuild is fairly cheap, and a single new change is easy to check."
+  }
+ },
+ "sliding-median": {
+  "idea": "Two rules describe the halves: one about order, one about sizes. After every change we only have to make both true again.",
+  "when": [
+   "Median or k-th smallest value of every window",
+   "Values leave in the order they came",
+   "Minimising the sum of |x − m| over each window"
+  ],
+  "derive": [
+   {
+    "text": "The order rule: no value in low is larger than a value in high."
+   },
+   {
+    "text": "The size rule: both halves are equally long, or low has one value more.",
+    "math": "|low| = |high| or |low| = |high| + 1"
+   },
+   {
+    "text": "If both hold, low contains exactly the first half of the sorted window, rounded up. So its largest value is the median.",
+    "math": "median = max(low)"
+   },
+   {
+    "text": "A new value is compared with max(low). If it is not larger, it goes to low, otherwise to high. So the order rule still holds."
+   },
+   {
+    "text": "The value that leaves is searched in low first and then in high. Remove one copy only. Taking something away cannot break the order rule."
+   },
+   {
+    "text": "Now only the sizes can be wrong. Move the largest value of low to high, or the smallest value of high to low, until they fit. These values stand at the border, so the order rule survives."
+   }
+  ],
+  "proof": "The order rule holds at the start and after every step, as shown above. For equal values either half would be fine. The two loops run until the size rule holds too, so at each answer both rules are true. Then ⌈k/2⌉ values of the window are in low, none of them larger than a value in high. So max(low) is the ⌈k/2⌉-th smallest value, the lower median. While the first window fills up, k stands for the number of values seen so far.",
+  "cost": "Per index there is one insertion, one removal and a constant number of moves, since sizes change by at most two. Each costs O(log k): O(n log k) in total. The sets hold at most k + 1 values.",
+  "breaks": [
+   {
+    "if": "`high.erase(value)` is used instead of erasing an iterator",
+    "then": "it deletes all equal copies. With high = {7, 7} one departure removes both and the sizes are wrong from then on"
+   },
+   {
+    "if": "a priority_queue replaces the multiset",
+    "then": "it cannot delete the leaving value. You need lazy deletion with a count of values waiting to go"
+   }
+  ],
+  "traps": [
+   "`low.rbegin()` is undefined on an empty set. That is why `low.empty()` is tested first",
+   "For even k LeetCode 480 wants the mean of both middles. Compute it as double or in 64 bits: 2147483647 + 2147483647 overflows int",
+   "Insert before removing. For k = 2 the reverse order can leave low empty while high is not, and a new value above high then joins low"
+  ],
+  "recall": [
+   {
+    "q": "A value equal to max(low) leaves, and copies are also in high. Does it matter which copy is removed?",
+    "a": "No. Equal values are interchangeable, and removing the border copy from low keeps the order. The size repair does the rest."
+   },
+   {
+    "q": "How do you also get Σ|x − median| for each window?",
+    "a": "Keep the sums of both halves. The cost is m·|low| − sum(low) + sum(high) − m·|high|."
+   },
+   {
+    "q": "Which structure answers any k-th smallest without a fixed split?",
+    "a": "A Fenwick tree over compressed values with descent, in O(log n) per step. The two-set method is tied to one rank."
+   }
+  ],
+  "related": [
+   "running-median",
+   "min-queue",
+   "sliding-window",
+   "fenwick"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "4 1 7 3 3 8 2 5",
+    "k": "3"
+   },
+   "steps": [
+    "k = 3. Window 4 1 7: low {1, 4}, high {7}, median 4",
+    "3 enters low, 4 leaves: low {1, 3}, high {7}, median 3",
+    "3 enters low, 1 leaves: low {3, 3}, high {7}, median 3",
+    "8 enters high, 7 leaves: low {3, 3}, high {8}, median 3",
+    "2 enters low, one 3 leaves: low {2, 3}, high {8}, median 3",
+    "5 enters high, the other 3 leaves: low {2}, high {5, 8}. 5 moves over: median 5"
+   ],
+   "result": "4, 3, 3, 3, 3, 5"
+  },
+  "start": {
+   "ask": "A sensor sends numbers, and you want a calm value: always the middle one of the last three. For 4, 1, 7 that is 4, because sorted they are 1, 4, 7. Then 3 arrives, 4 is dropped, and the middle of 1, 7, 3 is 3. This middle value is called the median, and the last three numbers are the window.",
+   "words": [
+    {
+     "term": "Median",
+     "means": "the middle value after sorting. For an even count we take the lower one of the two middle values here"
+    },
+    {
+     "term": "Sliding window",
+     "means": "a block of k neighbouring values that moves one place to the right each time"
+    },
+    {
+     "term": "Multiset",
+     "means": "a collection that stays sorted, may hold equal values, and lets you add or remove one value quickly"
+    }
+   ],
+   "slow": "Sort each window and take the middle value. For 100 000 numbers and windows of 50 000 you sort 50 000 values about 50 000 times. Yet two neighbouring windows differ in only two values.",
+   "trick": "You do not need the whole order, only the middle. So split the window into a smaller half and a larger half, both kept sorted. The largest value of the smaller half is the median. When a value enters or leaves, only one half changes. If a half has become too long, move one value across the border. The simpler lesson with two heaps does this for values that only arrive. A heap cannot remove a value from its middle, but a multiset can.",
+   "walk": {
+    "inputs": {
+     "nums": "4 1 7 3 3 8 2 5",
+     "k": "3"
+    },
+    "steps": [
+     "The first window is 4, 1, 7. The smaller half is 1, 4 and the larger half is 7. Median 4.",
+     "3 enters the smaller half and 4 leaves it: 1, 3 and 7. Median 3.",
+     "3 enters, 1 leaves: 3, 3 and 7. Median 3.",
+     "8 enters the larger half, 7 leaves it: 3, 3 and 8. Median 3.",
+     "2 enters, one 3 leaves: 2, 3 and 8. Median 3.",
+     "5 enters the larger half and the other 3 leaves: 2 and 5, 8. The smaller half is too short, so 5 moves over. Median 5."
+    ]
+   },
+   "use": "Use it when you need the middle value, or another fixed rank, of a window that moves over a list."
+  }
+ },
+ "sliding-mode": {
+  "idea": "The ranking has to stay correct while counts go up and down. So look at how an entry is stored, and what one change does to it.",
+  "when": [
+   "Most frequent value in each window of size k",
+   "Counts both rise and fall",
+   "You always need the best entry, with a fixed rule for ties"
+  ],
+  "derive": [
+   {
+    "text": "When the window moves by one, the value that enters gains 1 and the value that leaves loses 1. All other counts stay."
+   },
+   {
+    "text": "A hash map gives the count of a value at once. But finding the largest count would mean looking at up to k entries."
+   },
+   {
+    "text": "So keep a sorted set of pairs as well. A set sorts from small to large, and we want the largest count first. The minus sign turns the order round. For equal counts the smaller value comes first.",
+    "math": "pair = (−count, value)"
+   },
+   {
+    "text": "An entry in a sorted set cannot be changed, since it might then stand in the wrong place. So remove the old pair and insert the new one."
+   },
+   {
+    "text": "If the count falls to 0, insert nothing and delete the value from the map too. Then both hold only values of the window."
+   },
+   {
+    "text": "Now the first pair of the set belongs to the mode. Read it whenever the window is full."
+   }
+  ],
+  "proof": "After every step the set `rank` contains exactly one pair (−count[x], x) for each value x in the window. One call of `change` removes the only outdated pair and inserts the right one, so this stays true. The first pair has the smallest −count, which is the largest count, and among equal counts the smallest value.",
+  "cost": "Each index causes at most two changes with a constant number of set operations of O(log k), plus expected O(1) hash operations: O(n log k) expected. Both structures hold at most k + 1 values.",
+  "breaks": [
+   {
+    "if": "the new pair is inserted without removing the old one",
+    "then": "the set still contains the higher old count after a value leaves. In the example 2 would keep its pair with count 2 and win the window 2 3 1 3 on the tie rule, although 3 is the mode"
+   },
+   {
+    "if": "only the best value is remembered and compared",
+    "then": "when its count falls, the new best is unknown without a scan over all values"
+   }
+  ],
+  "traps": [
+   "`count.erase(x)` at 0 matters. Otherwise the map grows to all n values",
+   "−count is a signed int. An unsigned count would wrap round and reverse the order",
+   "For the first k − 1 indices nothing is reported, since the window is not full yet"
+  ],
+  "recall": [
+   {
+    "q": "Counts change by only 1. How do you use this to get O(1) per step?",
+    "a": "Keep buckets of values by count. If the best bucket becomes empty, the best count is exactly one lower, because the leaving value just moved there. This gives some mode. The smallest one still needs an order inside the bucket."
+   },
+   {
+    "q": "Why does a monotonic queue not work?",
+    "a": "It needs dominance: an element that is worse and older can be dropped for good. A value with a low count can still overtake, so nothing may be dropped."
+   },
+   {
+    "q": "Arbitrary ranges instead of windows: which method fits?",
+    "a": "Mo's algorithm with these count buckets if all queries are known, in about O(n√q) add steps. Removal is the hard part, so rollback variants avoid it."
+   }
+  ],
+  "related": [
+   "sliding-window",
+   "frequency",
+   "lfu-cache",
+   "mos-algorithm"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "1 2 2 3 1 3 3 2",
+    "k": "4"
+   },
+   "steps": [
+    "k = 4. Window 1 2 2 3: counts 1:1, 2:2, 3:1, mode 2",
+    "1 enters, 1 leaves: counts unchanged, mode 2",
+    "3 enters, 2 leaves: 1:1, 2:1, 3:2, mode 3",
+    "3 enters, 2 leaves: 1:1, 3:3, mode 3",
+    "2 enters, 3 leaves: 1:1, 2:1, 3:2, mode 3"
+   ],
+   "result": "2, 2, 3, 3, 3"
+  },
+  "start": {
+   "ask": "A shop shows its best seller among the last 4 sales. The products sold are 1, 2, 2, 3, 1, 3, 3, 2. After the first four sales the best seller is 2, because it was sold twice. Later 3 takes over. The value that occurs most often is called the mode. If two values are equally frequent, we take the smaller one.",
+   "words": [
+    {
+     "term": "Mode",
+     "means": "the value that occurs most often"
+    },
+    {
+     "term": "Sliding window",
+     "means": "a block of k neighbouring values that moves one place to the right each time"
+    },
+    {
+     "term": "Hash map",
+     "means": "a table that finds the entry of a value at once, here its count"
+    },
+    {
+     "term": "Sorted set",
+     "means": "a collection that is always in order, so its first entry is easy to read"
+    }
+   ],
+   "slow": "Count each window from scratch and look for the largest count. For n numbers that is about n · k steps: with 100 000 numbers and windows of 50 000 about 2.5 billion. Yet from one window to the next only two counts change.",
+   "trick": "Keep the counts and change only two of them per move. The counts alone do not show who is first, so also keep a ranking: all values of the window, sorted by count. When a count changes, take the value out of the ranking and put it in again at its new place. The first one in the ranking is the answer. For the largest value of a window, a simpler method can throw values away early. Here that is not allowed: a value that is behind now can lead again later, when copies of the leader leave.",
+   "walk": {
+    "inputs": {
+     "nums": "1 2 2 3 1 3 3 2",
+     "k": "4"
+    },
+    "steps": [
+     "First window 1, 2, 2, 3: value 2 occurs twice, the others once. Mode 2.",
+     "1 enters and the old 1 leaves. The counts are as before. Mode 2.",
+     "3 enters and 2 leaves: 3 now occurs twice, 1 and 2 once. Mode 3.",
+     "3 enters and 2 leaves: 3 occurs three times, and 2 is gone. Mode 3.",
+     "2 enters and 3 leaves: 3 occurs twice, 1 and 2 once. Mode 3."
+    ]
+   },
+   "use": "Use it when you need the most frequent value, and values are removed as well as added."
+  }
+ }
+}

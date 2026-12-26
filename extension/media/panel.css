@@ -1,0 +1,26 @@
+/* Shared look of the practice pages (stress, review, contest, journal). Colours come from palette.css. */
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse 60% 40% at 100% 0%, var(--scab), transparent 70%), var(--void); color: var(--bone); font: 14px/1.55 var(--vscode-font-family, 'Segoe UI', sans-serif); }
+body::before { content: ""; display: block; height: 9px; background: repeating-linear-gradient(-45deg, var(--gash) 0 12px, var(--void) 12px 24px); border-bottom: 2px solid var(--gash); }
+.page { max-width: 1120px; margin: 0 auto; padding: 24px 28px 48px; }
+h1, h2, h3, .label, .btn, .chip, .big { font-family: 'Bahnschrift', 'Arial Narrow', sans-serif; font-stretch: condensed; }
+h1 { color: var(--white); font-size: clamp(30px, 5vw, 52px); line-height: .95; margin: 4px 0 8px; letter-spacing: -.01em; }
+h2 { color: var(--white); font-size: 21px; margin: 0 0 10px; } h3 { color: var(--white); font-size: 16px; margin: 0 0 6px; }
+.label { color: var(--ash); letter-spacing: .2em; font-size: 11px; text-transform: uppercase; margin: 0; }
+.muted { color: var(--ash); } .big { font-size: 44px; line-height: 1; font-weight: 700; color: var(--white); font-variant-numeric: tabular-nums; }
+.card { background: var(--cage); border: 1px solid var(--seam); border-left: 3px solid var(--gash); padding: 16px 18px; margin: 0 0 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .spread { justify-content: space-between; }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.btn { --c: 7px; border: 0; padding: 8px 16px; font-size: 14px; letter-spacing: .03em; color: var(--white); background: var(--seam); cursor: pointer; clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); transition: background .15s; }
+.btn:hover:not(:disabled) { background: var(--gash); } .btn.primary { background: var(--blood); font-weight: 700; } .btn.primary:hover:not(:disabled) { background: var(--gash); }
+.btn:disabled { opacity: .45; cursor: default; } .btn.quiet { background: transparent; color: var(--ash); } .btn.quiet:hover { color: var(--white); }
+:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; } .btn:focus-visible { outline-offset: -3px; }
+.chip { display: inline-block; font-size: 12px; padding: 2px 9px; background: var(--armor); color: var(--bone); border: 1px solid var(--seam); } button.chip { cursor: pointer; } .chip[aria-pressed="true"] { background: var(--blood); color: var(--white); border-color: var(--nerv); }
+.Easy { color: var(--berserk); } .Medium { color: var(--lcl); } .Hard { color: var(--nerv); } .good { color: var(--berserk); } .bad { color: var(--nerv); } .warn { color: var(--lcl); }
+input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { width: 100%; background: var(--plug); color: var(--white); border: 1px solid var(--seam); padding: 8px 10px; font: inherit; } textarea { resize: vertical; min-height: 76px; }
+label { display: block; color: var(--bone); } label > input, label > select, label > textarea { margin-top: 4px; }
+pre, code { font-family: var(--vscode-editor-font-family, Consolas, monospace); font-size: 13px; } pre { background: var(--plug); border: 1px solid var(--seam); padding: 10px 12px; margin: 6px 0; overflow: auto; max-height: 320px; white-space: pre-wrap; overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; } th { text-align: left; color: var(--ash); font-weight: 400; font-size: 12px; } th, td { padding: 8px 10px; border-bottom: 1px solid var(--seam); }
+.bar { height: 6px; background: var(--armor); overflow: hidden; } .bar > i { display: block; height: 100%; background: var(--nerv); transition: width .3s; }
+.empty { text-align: center; padding: 36px 16px; color: var(--ash); } [hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

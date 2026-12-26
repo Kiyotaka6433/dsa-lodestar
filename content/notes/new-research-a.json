@@ -1,0 +1,1369 @@
+{
+ "distinct-subsequences": {
+  "idea": "Two cases for the last letter are all it takes. Now they become a formula, and the edges of the table need starting values.",
+  "when": [
+   "The number of ways to select positions that spell something",
+   "Equal letters at different positions count separately",
+   "A yes/no matching DP turned into a counting one"
+  ],
+  "derive": [
+   {
+    "text": "Let ways(i, j) be the number of ways to form the first j target letters from the first i text letters."
+   },
+   {
+    "text": "If text letter i is deleted, the i − 1 letters before it must do the whole job. This is always possible to try.",
+    "math": "ways(i − 1, j)"
+   },
+   {
+    "text": "If it is used, it must pair with target letter j, because no later text letter is left. Both letters must be equal, and the rest pairs with the rest.",
+    "math": "ways(i − 1, j − 1), only if s[i − 1] = t[j − 1]"
+   },
+   {
+    "text": "Every choice of positions belongs to exactly one of the two cases. So the counts are added.",
+    "math": "ways(i, j) = ways(i − 1, j) + ways(i − 1, j − 1) if the letters are equal"
+   },
+   {
+    "text": "The empty target can be formed in one way, by deleting everything. A target with letters cannot be formed from an empty text.",
+    "math": "ways(i, 0) = 1, ways(0, j) = 0 for j > 0"
+   }
+  ],
+  "proof": "The two groups are disjoint, since a set either contains position i or not, and together they cover all sets. If position i is removed from each set of the second group, every set counted by ways(i − 1, j − 1) appears exactly once. Induction on i gives the exact count.",
+  "cost": "Each of n · m cells does at most one addition: O(nm) time and space. One row suffices, as only the row above is read.",
+  "breaks": [
+   {
+    "if": "different resulting strings are to be counted",
+    "then": "this DP counts positions; the number of distinct subsequences of s itself needs a recurrence that subtracts repeats"
+   },
+   {
+    "if": "one row is updated from left to right",
+    "then": "the new value at j − 1 is used and one letter can match twice: for text b and target bb the answer becomes 1 instead of 0"
+   }
+  ],
+  "traps": [
+   "Counts grow very fast: 70 letters a with 35 in the target give C(70, 35) ≈ 1.1 · 10²⁰, above the `long long` range",
+   "Column 0 must be 1 in all rows, including row 0",
+   "m > n gives 0 without a special case"
+  ],
+  "worked": {
+   "inputs": {
+    "s": "babb",
+    "t": "bb"
+   },
+   "steps": [
+    "Start: ways(0, ·) = 1, 0, 0",
+    "b: ways = 1, 0 + 1 = 1, 0 + 0 = 0",
+    "a: no match, still 1, 1, 0",
+    "b: ways = 1, 1 + 1 = 2, 0 + 1 = 1",
+    "b: ways = 1, 2 + 1 = 3, 1 + 2 = 3"
+   ],
+   "result": "3: positions {0, 2}, {0, 3} and {2, 3}"
+  },
+  "recall": [
+   {
+    "q": "Why is the skip term present even when the letters are equal?",
+    "a": "Using the letter is a choice. Earlier copies may match target letter j instead; without the term, babb would only count sets ending at the last b."
+   },
+   {
+    "q": "Text a repeated n times, target a repeated m times: identify the recurrence.",
+    "a": "ways(i, j) = ways(i − 1, j) + ways(i − 1, j − 1), Pascal's rule, so the result is C(n, m)."
+   },
+   {
+    "q": "Count the distinct strings among all subsequences of s.",
+    "a": "d(i) = 2 · d(i − 1) − d(p − 1), where p is the previous position of the same letter, with no subtraction if there is none. The subtraction removes strings already formed with that copy."
+   }
+  ],
+  "related": [
+   "lcs",
+   "binomial",
+   "edit-distance",
+   "regex-matching"
+  ],
+  "start": {
+   "ask": "You may delete letters from a word, but not change their order. In how many ways can abab be turned into ab? Three: keep the first a and the first b, the first a and the last b, or the last a and the last b. This is called counting distinct subsequences.",
+   "words": [
+    {
+     "term": "Subsequence",
+     "means": "what is left of a word after deleting some letters"
+    },
+    {
+     "term": "Prefix",
+     "means": "the first few letters of a word; it may also be empty"
+    },
+    {
+     "term": "Way",
+     "means": "a choice of the positions that are kept; equal letters at different positions count separately"
+    }
+   ],
+   "slow": "Go through all choices of letters to keep and compare each result with the target. A text of 40 letters has 2⁴⁰ choices, about a thousand billion. Even stepping only through the successful choices can take that long, because there may be very many of them.",
+   "trick": "Look only at the last letter of the text. Either you delete it, or you use it as the last letter of the target, which is possible only if the two are equal. No choice does both, so the two counts can be added. Each count belongs to a shorter text, and perhaps a shorter target. So fill a table: one row for each prefix of the text, one column for each prefix of the target.",
+   "walk": {
+    "inputs": {
+     "s": "abab",
+     "t": "ab"
+    },
+    "steps": [
+     "The columns stand for the targets empty, a and ab. Before any letter they hold 1, 0, 0.",
+     "Letter a: the column a gets 0 + 1 = 1. The row is 1, 1, 0.",
+     "Letter b: the column ab gets 0 + 1 = 1. The row is 1, 1, 1.",
+     "Letter a: the column a gets 1 + 1 = 2. The row is 1, 2, 1.",
+     "Letter b: the column ab gets 1 + 2 = 3. There are 3 ways."
+    ]
+   },
+   "use": "When you count in how many ways one row can be found inside another while the order stays the same."
+  }
+ },
+ "regex-matching": {
+  "idea": "One letter at a time is enough, even for stars. What remains is one rule for each kind of sign at the end of the pattern.",
+  "when": [
+   "A pattern with repetition must match the whole text",
+   "Backtracking on two strings repeats the same pair of positions",
+   "A choice of zero or more items"
+  ],
+  "derive": [
+   {
+    "text": "Let ok(i, j) be true if the first i text letters match the first j pattern signs. Both are empty at the start.",
+    "math": "ok(0, 0) = true"
+   },
+   {
+    "text": "If the last sign is a letter or a dot, it must take the last text letter. If it fits, the shorter pieces decide.",
+    "math": "ok(i, j) = ok(i − 1, j − 1)"
+   },
+   {
+    "text": "If the last sign is a star after x, the unit x* may take nothing. Then both signs are removed.",
+    "math": "ok(i, j − 2)"
+   },
+   {
+    "text": "Or x* takes the last text letter, if x fits it. The unit stays in the pattern, because it may take more.",
+    "math": "ok(i − 1, j)"
+   },
+   {
+    "text": "For a star, one of the two ways is enough. All cells that are read lie in the row above or further left, so filling row by row works."
+   }
+  ],
+  "proof": "The cases are complete: in any match the last pattern unit takes 0 or more letters, and each case removes exactly what it took. Conversely, each case extends a valid shorter match. All references are to an earlier row or an earlier column, so the row order works.",
+  "cost": "Each cell looks at no more than two others: O(nm) time. The table has (n + 1)(m + 1) entries.",
+  "breaks": [
+   {
+    "if": "the pattern begins with a star",
+    "then": "j − 2 = −1 is read; the pattern is invalid and must be rejected first"
+   },
+   {
+    "if": "the pattern may match a part of the text only",
+    "then": "ok(n, m) demands the whole text; for a search, put .* on both sides"
+   }
+  ],
+  "traps": [
+   "Row 0 must be computed as well: a*b* matches the empty text",
+   "In shell patterns the star stands alone for any text; the recurrence is different there",
+   "p[j − 1] is the star and p[j − 2] the repeated character",
+   "`i &&` guards s[i − 1] in row 0"
+  ],
+  "worked": {
+   "inputs": {
+    "s": "aab",
+    "p": "a*b"
+   },
+   "steps": [
+    "ok(0, 0) = 1; ok(0, a) = 0; ok(0, a*) = ok(0, 0) = 1; ok(0, a*b) = 0",
+    "Text a: a* gives ok(1, 0) or ok(0, a*) = 0 or 1 = 1",
+    "Text aa: a* gives ok(2, 0) or ok(1, a*) = 0 or 1 = 1",
+    "Text aab: a* gives ok(3, 0) = 0, as b does not fit a",
+    "Text aab with b: letters match, so ok(2, a*) = 1"
+   ],
+   "result": "The pattern matches"
+  },
+  "recall": [
+   {
+    "q": "Why does the case of one more copy look at column j and not j − 2?",
+    "a": "The star stays available after taking one letter. Column j − 2 would allow exactly one copy."
+   },
+   {
+    "q": "Express x+ (one or more copies) with these rules.",
+    "a": "ok(i, j) = x fits s[i − 1] and (ok(i − 1, j) or ok(i − 1, j − 1)), where column j − 1 is the pattern without the unit x+. It is x followed by x*."
+   },
+   {
+    "q": "When is a finite automaton better than this table?",
+    "a": "With one pattern and many or very long texts. Simulating the set of active states keeps one bit row of size m, and O(m) memory is enough."
+   }
+  ],
+  "related": [
+   "edit-distance",
+   "kmp",
+   "distinct-subsequences",
+   "word-break"
+  ],
+  "start": {
+   "ask": "A pattern may contain letters, a dot that stands for any letter, and a star that means \"the sign before me, any number of times, also zero times\". Does xy* describe the whole text xyy? Yes: one x and two y. Deciding this is called regular expression matching.",
+   "words": [
+    {
+     "term": "Pattern",
+     "means": "a short description of texts, such as xy*"
+    },
+    {
+     "term": "Star unit",
+     "means": "a letter or dot together with the star after it; it takes any number of fitting letters"
+    },
+    {
+     "term": "Prefix",
+     "means": "the beginning of a text or pattern up to some point; it may be empty"
+    }
+   ],
+   "slow": "For each star, try 0 copies, 1 copy, 2 copies and so on, and continue with the rest. With several stars the numbers of tries multiply. For a pattern such as a*a*a*b and a long text of only a, the same remaining pieces are tested again and again.",
+   "trick": "Compare from the end. A letter or dot at the end of the pattern must take the last text letter. A star unit has two ways out: it takes nothing and is crossed out, or it takes one letter and stays for more. \"One letter and stay\" replaces the whole counting of copies. After each move a shorter text or a shorter pattern is left, so all answers fit into one table of yes and no.",
+   "walk": {
+    "inputs": {
+     "s": "xyy",
+     "p": "xy*"
+    },
+    "steps": [
+     "Empty text, empty pattern: yes. The empty text does not fit x, nor xy*.",
+     "Text x and pattern x: the letters fit, and the empty rest fits. Yes.",
+     "Text x and pattern xy*: y does not fit x, so y* takes nothing. Pattern x is left: yes.",
+     "Text xy and pattern xy*: y* takes the y and stays. Text x is left: yes.",
+     "Text xyy and pattern xy*: y* takes the last y and stays. Text xy is left: yes. The pattern matches."
+    ]
+   },
+   "use": "When two texts are compared and some sign may stand for any number of others."
+  }
+ },
+ "burst-balloons": {
+  "idea": "The last balloon separates the sides cleanly. Now the ranges need precise borders, so that the parts fit together without counting a balloon twice.",
+  "when": [
+   "Removing an element changes who is adjacent to whom",
+   "The gain depends on the current neighbours",
+   "Fixing the first action does not split the problem"
+  ],
+  "derive": [
+   {
+    "text": "Let best(l, r) be the most coins from bursting everything strictly between l and r. The two ends l and r stay."
+   },
+   {
+    "text": "Some balloon k in between is the last one. At that moment only l, k and r are left there.",
+    "math": "gain = a[l] · a[k] · a[r]"
+   },
+   {
+    "text": "Before that, k is a wall for both sides. The balloons between l and k never touch those between k and r.",
+    "math": "best(l, k) and best(k, r)"
+   },
+   {
+    "text": "So each side can be solved for itself. Mixing the two orders changes no gain.",
+    "math": "best(l, r) = max over k of best(l, k) + best(k, r) + a[l] · a[k] · a[r]"
+   },
+   {
+    "text": "Neighbouring walls have nothing between them, so their value is 0. The code raises the distance between l and r step by step, so both parts are known in time."
+   }
+  ],
+  "proof": "Each burst order of the open range has exactly one last balloon k, and the coins before it split into the two sides with walls l, k and k, r. Each side can be optimised alone, and both optima can be combined with k last. Induction on r − l completes the argument.",
+  "cost": "There are O(n²) pairs l, r with up to n choices of k: O(n³) time. The table takes O(n²).",
+  "breaks": [
+   {
+    "if": "k is taken as the first burst",
+    "then": "afterwards the balloons at k − 1 and k + 1 are neighbours, and the two ranges are not independent"
+   },
+   {
+    "if": "the outer walls are given the value 0",
+    "then": "each last burst next to a wall gives 0, so a single balloon 7 would score 0 instead of 1 · 7 · 1 = 7"
+   }
+  ],
+  "traps": [
+   "The range is open: a[l] and a[r] are never burst within best(l, r)",
+   "len is the distance r − l and starts at 2, which means one balloon inside",
+   "best(l, l + 1) = 0 comes from the initial zeros"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "3 1 5"
+   },
+   "steps": [
+    "With walls: 1 3 1 5 1 at indices 0 to 4",
+    "One balloon: best(0,2) = 1·3·1 = 3, best(1,3) = 3·1·5 = 15, best(2,4) = 1·5·1 = 5",
+    "best(0,3): last 3 gives 15 + 1·3·5 = 30; last 1 gives 3 + 1·1·5 = 8",
+    "best(1,4): last 1 gives 5 + 3·1·1 = 8; last 5 gives 15 + 3·5·1 = 30",
+    "best(0,4): last 3 gives 30 + 3 = 33; last 1 gives 3 + 5 + 1 = 9; last 5 gives 30 + 5 = 35"
+   ],
+   "result": "35, bursting 1, then 3, then 5"
+  },
+  "recall": [
+   {
+    "q": "Read the burst order out of the recursion for this example.",
+    "a": "best(0,4) picks 5 as last. The rest, (0,3), picks 3 as last, and (1,3) holds only 1. From inside out: 15 + 15 + 5 = 35."
+   },
+   {
+    "q": "How does this relate to matrix chain multiplication?",
+    "a": "It is the same recurrence with maximum in place of minimum. A wall value is a matrix dimension, and the last balloon is the inner dimension of the last product."
+   },
+   {
+    "q": "Would memoised recursion from the top save work?",
+    "a": "No, all ranges are still reached. It has the same O(n³) cost and adds call overhead."
+   }
+  ],
+  "related": [
+   "matrix-chain",
+   "range-dp",
+   "knuth-dp",
+   "catalan"
+  ],
+  "start": {
+   "ask": "Balloons with numbers hang in a row. Bursting one earns its number times the numbers of its two current neighbours; a missing neighbour counts as 1. For 2 4 3, burst 4 first for 2 · 4 · 3 = 24, then 2 for 1 · 2 · 3 = 6, then 3. Together 33, and no order gives more. The puzzle is called burst balloons.",
+   "words": [
+    {
+     "term": "Neighbours",
+     "means": "the nearest balloons on both sides that are not burst yet"
+    },
+    {
+     "term": "Wall",
+     "means": "an end of a stretch that stays while everything inside is burst; at the outside a wall has the value 1"
+    },
+    {
+     "term": "Range",
+     "means": "all balloons strictly between two walls"
+    }
+   ],
+   "slow": "Try every order. Ten balloons have 3 628 800 orders, twenty have more than 10¹⁸. Splitting by the first balloon does not help: once it is gone, its left and right neighbours touch each other, and the two sides are mixed.",
+   "trick": "Think backwards and ask which balloon is burst last. Until then it hangs there like a wall, so the balloons on its left never meet those on its right. Both sides are separate smaller puzzles. When its turn comes, everything around it is gone, and it earns its number times the two outer walls. Try each balloon as the last one, and solve short ranges before long ones.",
+   "walk": {
+    "inputs": {
+     "nums": "2 4 3"
+    },
+    "steps": [
+     "With walls the row is 1 2 4 3 1, at indices 0 to 4.",
+     "One balloon inside: 2 earns 1·2·4 = 8, 4 earns 2·4·3 = 24, 3 earns 4·3·1 = 12.",
+     "Balloons 2 and 4: with 2 last 24 + 1·2·3 = 30, with 4 last 8 + 1·4·3 = 20. Keep 30.",
+     "Balloons 4 and 3: with 4 last 12 + 2·4·1 = 20, with 3 last 24 + 2·3·1 = 30. Keep 30.",
+     "All three: 2 last gives 30 + 2 = 32, 4 last gives 8 + 12 + 4 = 24, 3 last gives 30 + 3 = 33.",
+     "The best is 33."
+    ]
+   },
+   "use": "When removing something changes who is next to whom, and the gain depends on the neighbours."
+  }
+ },
+ "lis-reconstruct": {
+  "idea": "Endings give the length, parents give the numbers. What must be clear is why halving is allowed and why a parent never has to be corrected later.",
+  "when": [
+   "The subsequence itself is needed, not only its length",
+   "Longest chains after sorting by one key, such as nested envelopes",
+   "n is too large for the O(n²) table"
+  ],
+  "derive": [
+   {
+    "text": "Let `tail[p]` be the index of the smallest ending among all chains of length p + 1."
+   },
+   {
+    "text": "The endings rise strictly. A chain of length p + 2 contains a chain of length p + 1 that ends with a smaller number. So binary search works."
+   },
+   {
+    "text": "For a new number x, find the first ending that is not smaller, at place p. All endings before it are smaller, so x can follow the one at place p − 1.",
+    "math": "parent[i] = tail[p − 1]"
+   },
+   {
+    "text": "Now x ends a chain of length p + 1, and it is the smallest such ending. It replaces the old one or is added at the end.",
+    "math": "tail[p] = i"
+   },
+   {
+    "text": "`tail[p − 1]` may be replaced later, but the stored parent keeps the old index. That chain still exists in the row, so the parent stays right."
+   },
+   {
+    "text": "The last entry of `tail` ends a longest chain. Following the parents gives it backwards, and the code turns it round."
+   }
+  ],
+  "proof": "When i is placed at position p, tail[p − 1] has a smaller index and a smaller value, so each parent link is a valid step. By induction the chain through parent[i] has exactly p + 1 elements. The last tail lies at position length − 1, so its chain is a longest one.",
+  "cost": "One binary search over at most n tails per element: O(n log n). `tail` and `parent` take O(n).",
+  "breaks": [
+   {
+    "if": "the tail row is printed as the answer",
+    "then": "for 3 5 1 the tails are 1 5, but 5 stands before 1 in the input"
+   },
+   {
+    "if": "equal values may follow each other",
+    "then": "`lower_bound` replaces an equal tail; use `upper_bound` for a non-decreasing chain, or 2 2 gives length 1"
+   }
+  ],
+  "traps": [
+   "`tail` holds indices, so the comparison function must look up a[j]",
+   "The comparator of `lower_bound` takes (element, value) in this order",
+   "Save parent[i] while processing i: later elements may replace tail[p − 1]"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "3 5 1 4 2"
+   },
+   "steps": [
+    "3: tails 3, no parent",
+    "5: tails 3 5, parent index 0",
+    "1: replaces 3, tails 1 5, no parent",
+    "4: replaces 5, tails 1 4, parent index 2",
+    "2: replaces 4, tails 1 2, parent index 2",
+    "Follow: index 4 (2), then index 2 (1)"
+   ],
+   "result": "1 2"
+  },
+  "recall": [
+   {
+    "q": "Several longest chains exist here: 3 5, 3 4, 1 4, 1 2. Which one does the method return?",
+    "a": "The one with the smallest last value, as the last tail is the smallest ending of that length. The rest follows from the stored parents."
+   },
+   {
+    "q": "How do you count all longest increasing subsequences?",
+    "a": "The tails are not enough. Use a Fenwick tree over values that stores pairs (best length, number of ways), in O(n log n)."
+   },
+   {
+    "q": "Nested envelopes: sort by width. Why must equal widths be sorted by decreasing height?",
+    "a": "Then two envelopes of equal width cannot both enter a strictly increasing sequence of heights."
+   }
+  ],
+  "related": [
+   "lis",
+   "binary-search",
+   "fenwick",
+   "dag-longest-path"
+  ],
+  "start": {
+   "ask": "From the row 2 5 3 1 4, cross out numbers so that the rest rises, and keep as many as possible. Three can stay: 2 3 4. Here the numbers themselves are wanted, not only how many. This is called reconstructing a longest increasing subsequence.",
+   "words": [
+    {
+     "term": "Chain",
+     "means": "numbers from the row, in their order, each larger than the one before"
+    },
+    {
+     "term": "Ending",
+     "means": "the last and largest number of a chain"
+    },
+    {
+     "term": "Parent",
+     "means": "the number that stands directly before this one in its chain, remembered by its index"
+    }
+   ],
+   "slow": "Testing every selection means 2ⁿ of them. Better: for each number look at all earlier ones and continue the longest fitting chain. That takes about n²/2 comparisons, which is 5 000 000 000 for 100 000 numbers.",
+   "trick": "For each length, remember only the smallest number that a chain of this length can end with. A small ending is the easiest to continue. These endings rise from left to right, so the place of a new number is found by halving. But the row of endings mixes numbers from different chains, so it is not the answer. So give every number a note when it is placed: who stood before me? At the end follow these notes backwards from the last ending.",
+   "walk": {
+    "inputs": {
+     "nums": "2 5 3 1 4"
+    },
+    "steps": [
+     "2 starts a chain. The endings are 2.",
+     "5 follows 2. The endings are 2 5, and the parent of 5 is 2.",
+     "3 replaces 5 at length 2. The endings are 2 3, and the parent of 3 is 2.",
+     "1 replaces 2 at length 1. The endings are 1 3, and 1 has no parent.",
+     "4 follows 3. The endings are 1 3 4, and the parent of 4 is 3.",
+     "Go back from 4: its parent is 3, whose parent is 2. The answer is 2 3 4."
+    ]
+   },
+   "use": "When the longest rising selection itself must be shown, also after sorting things such as boxes by one measure."
+  }
+ },
+ "rerooting": {
+  "idea": "One step along an edge costs a single calculation. What remains is to get the first sum and all sizes in one pass, and to go through the points in the right order.",
+  "when": [
+   "An answer is needed for every vertex of a tree as root",
+   "Moving the root to a neighbour changes little",
+   "Contributions of single children can be added and removed"
+  ],
+  "derive": [
+   {
+    "text": "Hang the tree up at point 0. For now, sum[v] counts only the points below v. Seen from the parent p, each of the size[v] points below v is one edge farther away.",
+    "math": "sum[p] = total of sum[v] + size[v] over all children v"
+   },
+   {
+    "text": "This needs finished children. So the code lists parents before children and goes through the list backwards."
+   },
+   {
+    "text": "Below point 0 lies the whole tree. So sum[0] is already the full answer for point 0. The other sums are still incomplete."
+   },
+   {
+    "text": "Now step from p to its child v. The size[v] points below v become nearer by 1, the other n − size[v] become farther by 1.",
+    "math": "sum[v] = sum[p] − size[v] + (n − size[v])"
+   },
+   {
+    "text": "The formula needs the full sum of p. So the second pass goes through the list forwards, from parents to children."
+   }
+  ],
+  "proof": "Up: each path from p into the subtree of v uses the edge p–v once, so it is 1 longer than the path from v. Down: removing the edge p–v splits the tree in two; paths to v's side lose this edge and paths to p's side gain it. The root's value is right after the first pass, and induction along the order gives the rest.",
+  "cost": "The order, the upward pass and the downward pass each touch every edge a constant number of times: O(n). Four arrays of length n are used.",
+  "breaks": [
+   {
+    "if": "the combination cannot be undone, such as a maximum",
+    "then": "removing a child from max is impossible; store the best two children, or prefix and suffix results"
+   },
+   {
+    "if": "edges have lengths",
+    "then": "the change is w · (n − 2 · size[v]) and the upward step adds w · size[v]; with the unit formula the sums are wrong"
+   }
+  ],
+  "traps": [
+   "`sum` is int: on a path with n = 10⁵ an end has sum about 5 · 10⁹, so use `long long`",
+   "In the downward pass sum[v] is overwritten; its subtree value is no longer available",
+   "Order must be a BFS or preorder, so that reversing it puts children first"
+  ],
+  "worked": {
+   "inputs": {
+    "edges": "0-1, 1-2, 1-3"
+   },
+   "steps": [
+    "Order 0, 1, 2, 3, n = 4",
+    "Up: node 3 adds 0 + 1 and node 2 adds 0 + 1, so sum[1] = 2, size[1] = 3",
+    "Up: sum[0] = 2 + 3 = 5",
+    "Down: sum[1] = 5 − 3 + 1 = 3",
+    "Down: sum[2] = 3 − 1 + 3 = 5 and sum[3] = 3 − 1 + 3 = 5"
+   ],
+   "result": "5 3 5 5"
+  },
+  "recall": [
+   {
+    "q": "Which vertex has the smallest sum, judged from the update formula alone?",
+    "a": "Moving to v helps exactly when size[v] > n/2. The walk stops at a vertex where no child subtree exceeds n/2, which is a centroid."
+   },
+   {
+    "q": "Find the largest distance from each vertex by rerooting.",
+    "a": "Keep the two greatest child depths. For the way through the parent, use the parent's best that does not go through v, plus 1."
+   },
+   {
+    "q": "How can the total over all pairs be found without rerooting?",
+    "a": "Each edge lies on size[v] · (n − size[v]) paths. Sum this over all edges; it equals half the sum of all entries, here (3 + 3 + 3) = 9 = 18 / 2."
+   }
+  ],
+  "related": [
+   "tree-dp",
+   "centroid-decomposition",
+   "tree-postorder",
+   "lca"
+  ],
+  "start": {
+   "ask": "Villages are connected by roads without any circle. For every village, how long are the ways to all others together? With roads 0–1, 0–2 and 2–3, village 0 has 1 + 1 + 2 = 4 and village 1 has 1 + 2 + 3 = 6. Moving from one starting point to the next like this is called rerooting.",
+   "words": [
+    {
+     "term": "Tree",
+     "means": "points joined by edges, with exactly one way between any two points"
+    },
+    {
+     "term": "Root",
+     "means": "the point from which the tree is seen as hanging down"
+    },
+    {
+     "term": "Parent, child",
+     "means": "the next point upwards, and a next point downwards"
+    },
+    {
+     "term": "Subtree size",
+     "means": "how many points hang below a point, itself included"
+    }
+   ],
+   "slow": "Start at each village, walk through the whole tree and add the distances. One walk visits all n villages, and there are n walks. For 100 000 villages this makes 10 000 000 000 visits.",
+   "trick": "Suppose the sum for one village is known, and you walk along one road to its neighbour. All villages on the side you walk to become nearer by one. All others become farther by one. No other change happens. So you need only one full sum and, for each road, the number of villages on each side. A first pass from the bottom up counts them. A second pass from the top down hands the sums on.",
+   "walk": {
+    "inputs": {
+     "edges": "[[0,1],[0,2],[2,3]]"
+    },
+    "steps": [
+     "Hang the tree up at 0. Below it are 1 and 2, and 3 is below 2.",
+     "Upwards: 3 reports to 2, so 2 has size 2 and sum 0 + 1 = 1.",
+     "2 reports to 0: 1 + 2 = 3. Then 1 reports to 0: 3 + 0 + 1 = 4. Village 0 is complete.",
+     "Step from 0 to 1: one village nearer, three farther. 4 − 1 + 3 = 6.",
+     "Step from 0 to 2: two nearer, two farther. 4 − 2 + 2 = 4.",
+     "Step from 2 to 3: one nearer, three farther. 4 − 1 + 3 = 6. The sums are 4, 6, 4, 6."
+    ]
+   },
+   "use": "When every point of a tree needs its own answer, and neighbouring points have nearly the same one."
+  }
+ },
+ "slope-trick": {
+  "idea": "The heap replaces a whole table row. Now it must be shown how adding one number changes the bends, and why exactly one entry is removed.",
+  "when": [
+   "The cost is a sum of terms |x − a|",
+   "The cost curve falls first and rises later, and never bends the other way",
+   "Neighbours are linked by an order constraint such as non-decreasing"
+  ],
+  "derive": [
+   {
+    "text": "Let f(y) be the least cost of the numbers so far if the last one ends at y or below. A higher limit never costs more, so f falls and then stays flat."
+   },
+   {
+    "text": "The next number x may end at y for the price |y − x|.",
+    "math": "g(y) = f(y) + |y − x|"
+   },
+   {
+    "text": "|y − x| falls with slope −1 before x and rises with slope +1 after it. The slope changes by 2 at x, so the bend x enters the heap twice."
+   },
+   {
+    "text": "Now the last piece rises with slope 1. But ending lower is always allowed, so this piece becomes flat. That removes the largest bend."
+   },
+   {
+    "text": "Together: insert x twice, remove the largest. If x is the largest, one x stays. Otherwise the old top leaves, and the price is its distance to x.",
+    "math": "cost += max(0, top − x)"
+   },
+   {
+    "text": "Each saved top is best for its own beginning of the row. From right to left, a value above the next one is lowered to it."
+   }
+  ],
+  "proof": "The heap holds each slope change of f, as often as the slope changes there by 1, and its top is the leftmost minimum of f. If x ≥ top, the minimum can be kept at cost 0. Otherwise g rises to the right of the old top. Just left of it f has slope at most −1 and |y − x| has slope +1, so g does not rise towards the old top: its minimum is g(top) = f(top) + top − x. Going back, min(b[i], b[i + 1]) is optimal, as each prefix cost falls up to b[i] and never bends back.",
+  "cost": "Each element makes at most two pushes and one pop: O(n log n). The heap and the saved tops take O(n).",
+  "breaks": [
+   {
+    "if": "raising and lowering have different prices u and d",
+    "then": "one x per side is not enough; x must enter with multiplicities given by the prices"
+   },
+   {
+    "if": "only raising is allowed",
+    "then": "the greedy prefix maximum solves it, and this heap would lower values that must stay"
+   }
+  ],
+  "traps": [
+   "The reported top is the best last value for that prefix only; without the backward pass 3 6 3 5 would be printed, which falls",
+   "`cost` is a sum of gaps and needs `long long`",
+   "The heap holds exactly one bend per element after each round, which is a quick check when debugging"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "3 6 2 5"
+   },
+   "steps": [
+    "3: heap {3}, cost 0, saved 3",
+    "6: heap {6, 3}, cost 0, saved 6",
+    "2: the top 6 is above 2, cost 6 − 2 = 4, heap {3, 2, 2}, saved 3",
+    "5: heap {5, 3, 2, 2}, cost 4, saved 5",
+    "Back: min(3, 5) = 3, min(6, 3) = 3, min(3, 3) = 3",
+    "Check: |3−3| + |6−3| + |2−3| + |5−5| = 0 + 3 + 1 + 0 = 4"
+   ],
+   "result": "Cost 4 with 3 3 3 5"
+  },
+  "recall": [
+   {
+    "q": "Why is a popped value replaced by x and not just deleted?",
+    "a": "Both copies of x are bends of the new function. The heap must grow by one bend per element, as its size is the steepest slope at the far left."
+   },
+   {
+    "q": "How do you make the result strictly increasing for whole numbers?",
+    "a": "Require b[i] − i to be non-decreasing. Replace a[i] by a[i] − i, solve, and add i back."
+   },
+   {
+    "q": "Why must an optimal value always exist among the inputs?",
+    "a": "A curve of straight pieces that first falls and then rises takes its minimum at a bend, and all bends are input values."
+   }
+  ],
+  "related": [
+   "heap",
+   "convex-hull-trick",
+   "aliens-trick",
+   "lis"
+  ],
+  "start": {
+   "ask": "Change the numbers 2 5 3 4 as little as possible so that they never fall. Raising or lowering a number by 1 costs 1. The best result is 2 3 3 4 for a cost of 2. The method is called the slope trick.",
+   "words": [
+    {
+     "term": "Cost curve",
+     "means": "a line that shows, for each height y, the least cost if the last number ends at y or below"
+    },
+    {
+     "term": "Slope",
+     "means": "how much the curve rises or falls when y grows by 1"
+    },
+    {
+     "term": "Bend",
+     "means": "a height at which the slope changes"
+    },
+    {
+     "term": "Max-heap",
+     "means": "a container that always hands out its largest entry first"
+    }
+   ],
+   "slow": "Make a table: for each position and each possible height, the least cost so far. With 1000 numbers and heights up to a million this has 1 000 000 000 cells. Lowering numbers one by one whenever the row falls does not work well either, because an earlier decision may need to change again.",
+   "trick": "Do not store the whole curve. It is made of straight pieces, so the heights where it bends are enough. It falls up to its largest bend and is flat after it, so this bend is the cheapest ending. A heap keeps it on top. A new number x brings its own bends at x. If the old top is above x, the row would fall, the gap has to be paid, and the bend moves down to x. If not, nothing is paid. Save each top and read them backwards at the end.",
+   "walk": {
+    "inputs": {
+     "nums": "2 5 3 4"
+    },
+    "steps": [
+     "2 goes into the heap. The best last value is 2, cost 0.",
+     "5 goes into the heap. The top is 5, still cost 0.",
+     "3 arrives, but the top is 5. Pay 5 − 3 = 2 and replace the 5 by a 3. The heap holds 3, 3, 2 and the top is 3.",
+     "4 goes into the heap. The top is 4, the cost stays 2. The saved tops are 2, 5, 3, 4.",
+     "Backwards, no value may be above the next: 4, then 3, then 5 becomes 3, then 2.",
+     "The result is 2 3 3 4 with cost 2."
+    ]
+   },
+   "use": "When costs are distances such as |x − y| and neighbouring values must keep an order."
+  }
+ },
+ "aliens-trick": {
+  "idea": "The fee replaces one dimension of the table. What must be shown is that a larger fee never leads to more blocks, and that the returned fees give exactly the best value for k.",
+  "when": [
+   "At most or exactly k groups, with a DP that is easy without the limit",
+   "Each extra group helps no more than the one before",
+   "n · k is too large"
+  ],
+  "derive": [
+   {
+    "text": "Let F(c) be the best sum with exactly c blocks. With a fee, the pass finds the largest value over all c.",
+    "math": "V(fee) = max over c of F(c) − fee · c"
+   },
+   {
+    "text": "The gain of block c is F(c) − F(c − 1). Here these gains never grow from one block to the next. F is then called concave."
+   },
+   {
+    "text": "So blocks are worth taking as long as their gain is above the fee. A higher fee stops earlier and never leads to more blocks. That is why binary search works."
+   },
+   {
+    "text": "Search for the smallest fee with at most k blocks. In a tie, always count the fewest blocks. The gains are whole numbers, so whole fees are enough."
+   },
+   {
+    "text": "If this fee is above 0, taking k blocks is one of the best choices at this fee, perhaps through a tie. Their value contains k fees, so give back k of them.",
+    "math": "answer = V(fee) + fee · k"
+   }
+  ],
+  "proof": "For any fee ≥ 0 and c ≤ k: F(c) ≤ V(fee) + fee · c ≤ V(fee) + fee · k, so the result is an upper bound. At the chosen fee > 0, the fewest groups are ≤ k, while fee − 1 needs more than k. So the gain of group k is at least the fee, and concavity makes k one of the optimal counts: the bound is reached. With fee 0 the limit is not active.",
+  "cost": "Each check is one pass with two states: O(n). The fee ranges from 0 to S, the sum of positive numbers, so there are about log₂ S checks. Memory is constant.",
+  "breaks": [
+   {
+    "if": "F is not concave",
+    "then": "for F = 0, 1, 5 with gains 1 and 4, no fee makes exactly one group optimal; the method then returns a value that no single group reaches"
+   },
+   {
+    "if": "ties are broken without a rule",
+    "then": "the count jumps between valid values and the search may settle on a wrong fee"
+   }
+  ],
+  "traps": [
+   "Multiply back by k, not by the count that solve returned",
+   "The count is stored negative, so that `max` on pairs prefers fewer groups",
+   "`in` starts at −10¹⁵, far below any real value, but without overflow when values are added"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "4 -1 5 -6 3",
+    "k": "1"
+   },
+   "steps": [
+    "F(1) = 4 − 1 + 5 = 8, F(2) = 8 + 3 = 11, F(3) = 4 + 5 + 3 = 12; gains 8, 3, 1",
+    "lo = 0, hi = 12; fee 6: 8 − 6 = 2 with 1 group, hi = 6",
+    "fee 3: 8 − 3 = 5 and 11 − 6 = 5 tie, fewest is 1, hi = 3",
+    "fee 1: 11 − 2 = 9 with 2 groups, lo = 2",
+    "fee 2: 11 − 4 = 7 with 2 groups, lo = 3",
+    "Answer 5 + 3 · 1 = 8"
+   ],
+   "result": "8, from the block 4 −1 5"
+  },
+  "recall": [
+   {
+    "q": "In the example, why would k = 2 give a right answer although fee 3 is also optimal there?",
+    "a": "For k = 2 the smallest fee with at most 2 groups is 1: 12 − 3 = 9 and 11 − 2 = 9 tie. Then 9 + 1 · 2 = 11 = F(2)."
+   },
+   {
+    "q": "Why is F concave for this problem?",
+    "a": "It can be written as a maximum-profit flow in which each subarray is one unit of flow, and flow values are concave in the amount."
+   },
+   {
+    "q": "What does the smallest fee mean economically?",
+    "a": "It is a price for the limit: how much the answer would gain at the margin from allowing one more group."
+   }
+  ],
+  "related": [
+   "answer-search",
+   "kadane",
+   "convex-hull-trick",
+   "divide-conquer-dp"
+  ],
+  "start": {
+   "ask": "From the numbers 3 −1 4 −5 2, pick at most one block of neighbours with the largest sum. The block 3 −1 4 gives 6. With two blocks allowed, 2 could be added and the sum would be 8. The method finds the best sum for any limit k and is called the aliens trick.",
+   "words": [
+    {
+     "term": "Subarray",
+     "means": "a block of neighbouring numbers"
+    },
+    {
+     "term": "Fee",
+     "means": "an invented price that must be paid for each block; it is given back at the end"
+    },
+    {
+     "term": "Limit k",
+     "means": "how many blocks may be used at most"
+    },
+    {
+     "term": "Binary search",
+     "means": "testing the middle of a range and throwing away one half"
+    }
+   ],
+   "slow": "Remember, for each position, the best sum with 0, 1, 2, … up to k blocks. That is a table with n · k cells. With 100 000 numbers and a limit of 50 000 it has 5 000 000 000 cells. Without the limit, a single pass would do.",
+   "trick": "Remove the limit and charge a fee for each block instead. Now one pass finds the best choice, and it uses only blocks that are worth their fee. With a low fee there are many blocks, with a high fee few. So turn the fee like a knob, by binary search, until at most k blocks are used. At the end give the fees back. This works here because each further block brings no more than the one before.",
+   "walk": {
+    "inputs": {
+     "nums": "3 -1 4 -5 2",
+     "k": "1"
+    },
+    "steps": [
+     "The positive numbers sum to 9, so the fee lies between 0 and 9.",
+     "Fee 4: one block, 6 − 4 = 2. Within the limit, so try a smaller fee.",
+     "Fee 2: one block gives 6 − 2 = 4, two give 8 − 4 = 4. In a tie the fewer blocks count: one. Try smaller.",
+     "Fee 1: two blocks give 8 − 2 = 6. That is more than one block, so the fee must be higher.",
+     "The smallest suitable fee is 2. Give it back: 4 + 2 · 1 = 6."
+    ]
+   },
+   "use": "When exactly or at most k groups are wanted, the problem is easy without this limit, and further groups help less and less."
+  }
+ },
+ "prefix-2d": {
+  "idea": "Cutting and adding back works for questions, and the same thought also builds the table. The remaining care goes into the borders, so that no index is off by one.",
+  "when": [
+   "Many rectangle sums on a grid that does not change",
+   "Counting marked cells in a window",
+   "A search over all submatrices that needs O(1) sums"
+  ],
+  "derive": [
+   {
+    "text": "Let P(r, c) be the sum of the first r rows and the first c columns. With 0 rows or 0 columns there is nothing to add.",
+    "math": "P(r, 0) = P(0, c) = 0"
+   },
+   {
+    "text": "Extend the rectangle to grid cell (r, c). It consists of this cell, the part above and the part to the left. The last two share P(r, c), so subtract it once.",
+    "math": "P(r + 1, c + 1) = a[r][c] + P(r, c + 1) + P(r + 1, c) − P(r, c)"
+   },
+   {
+    "text": "A query contains its last row r₂ and its last column c₂. P counts how many rows and columns are included, so the large piece is P(r₂ + 1, c₂ + 1)."
+   },
+   {
+    "text": "The rows above the query are the first r₁ rows, the columns to the left are the first c₁ columns. Subtract both and add their common corner.",
+    "math": "sum = P(r₂+1, c₂+1) − P(r₁, c₂+1) − P(r₂+1, c₁) + P(r₁, c₁)"
+   }
+  ],
+  "proof": "Count how often each cell is included. Inside the query: 1. Above only: 1 − 1 = 0. Left only: 1 − 1 = 0. Above and left: 1 − 1 − 1 + 1 = 0. All other cells: 0. The same counting proves the build step, so induction over the cells makes P exact.",
+  "cost": "Each of R · C cells takes three additions or subtractions once: O(RC) time and space. A query reads four entries: O(1).",
+  "breaks": [
+   {
+    "if": "cells change between queries",
+    "then": "one update alters all entries below and right of it, up to R · C; use a 2D Fenwick tree"
+   },
+   {
+    "if": "the operation has no inverse, such as maximum",
+    "then": "removed regions cannot be subtracted, so a 2D sparse table is needed"
+   }
+  ],
+  "traps": [
+   "Query corners are inclusive and P is exclusive: add 1 to r₂ and c₂ but not to r₁ and c₁",
+   "Sums reach R · C · max |a|, hence `long long`",
+   "This function rebuilds P for its single query; for many queries keep P outside"
+  ],
+  "worked": {
+   "inputs": {
+    "grid": "1 2 3 / 4 5 6 / 7 8 9",
+    "q": "1 1 2 2"
+   },
+   "steps": [
+    "P row 1: 0 1 3 6",
+    "P row 2: 0 5 12 21, for example 5 + 3 + 5 − 1 = 12",
+    "P row 3: 0 12 27 45, for example 9 + 21 + 27 − 12 = 45",
+    "Query: 45 − P(1,3) − P(3,1) + P(1,1) = 45 − 6 − 12 + 1",
+    "Check: 5 + 6 + 8 + 9 = 28"
+   ],
+   "result": "28"
+  },
+  "recall": [
+   {
+    "q": "How many lookups does a box sum in d dimensions need, and with which signs?",
+    "a": "2ᵈ: each dimension chooses the upper or the lower bound, and the sign is − for an odd number of lower bounds. This is inclusion and exclusion."
+   },
+   {
+    "q": "Find the submatrix with the greatest sum in O(R² · C).",
+    "a": "Fix the top and bottom row. Column sums between them are differences of P, and Kadane's method solves the remaining line in O(C)."
+   },
+   {
+    "q": "Why build with P(r + 1, c) instead of a running row sum?",
+    "a": "Both work. The four-term rule is symmetric and shows the inverse directly: it is the 2D difference of P that returns a."
+   }
+  ],
+  "related": [
+   "prefix-sums",
+   "difference-2d",
+   "fenwick-2d",
+   "inclusion-exclusion"
+  ],
+  "start": {
+   "ask": "A table holds numbers, and you want the sum of a rectangle inside it. In the rows 2 1, 0 3 and 4 1, the last two cells of the right column give 3 + 1 = 4. For many such questions one prepared table is enough. It is called two-dimensional prefix sums.",
+   "words": [
+    {
+     "term": "Grid",
+     "means": "a table with rows and columns, both counted from 0"
+    },
+    {
+     "term": "Prefix sum",
+     "means": "the sum of everything from the beginning up to some point; here from the top left corner"
+    },
+    {
+     "term": "Query",
+     "means": "one question: the sum of the rectangle from a top left to a bottom right cell"
+    }
+   ],
+   "slow": "Add up all cells of the rectangle, for every question again. A rectangle of 1000 by 1000 cells has 1 000 000 numbers. For 100 000 questions this makes 100 000 000 000 additions, although the rectangles share most of their cells.",
+   "trick": "Prepare one table that holds, for each cell, the sum of the rectangle from the top left corner to there. Cut the wanted rectangle out like paper with scissors: take the large piece up to its bottom right corner, cut off the strip above and the strip to the left. Both strips contain the same corner piece, so it was taken away twice. Add it back once. Four numbers are enough, however large the rectangle is.",
+   "walk": {
+    "inputs": {
+     "grid": "2 1 / 0 3 / 4 1",
+     "q": "1 1 2 1"
+    },
+    "steps": [
+     "Build the sums, with a row and a column of zeros in front. First row: 2, then 2 + 1 = 3.",
+     "Second row: 2, then 3 + 3 + 2 − 2 = 6. Third row: 6, then 1 + 6 + 6 − 2 = 11.",
+     "Wanted are rows 1 to 2 in column 1. Everything up to the last corner is 11.",
+     "Cut off row 0: 11 − 3 = 8. Cut off column 0: 8 − 6 = 2.",
+     "The cell at the top left was cut off twice: 2 + 2 = 4."
+    ]
+   },
+   "use": "For many sums over rectangles in a table that does not change."
+  }
+ },
+ "difference-2d": {
+  "idea": "Four marks per update are written in no time. Now their exact places must be found, and the final pass has to collect all marks above and to the left of each cell.",
+  "when": [
+   "Many rectangle additions, then one read of the whole grid",
+   "How many rectangles cover each cell",
+   "No reads happen between the updates"
+  ],
+  "derive": [
+   {
+    "text": "The final value of a cell is the sum of all marks in the rectangle from the top left corner to this cell. So a mark v at (r, c) reaches every cell below and to the right, itself included."
+   },
+   {
+    "text": "Put v at the first corner (r₁, c₁) of the rectangle. The effect starts in the right place but does not end."
+   },
+   {
+    "text": "Stop it one column after the right edge and one row after the bottom edge.",
+    "math": "−v at (r₁, c₂ + 1) and at (r₂ + 1, c₁)"
+   },
+   {
+    "text": "Cells beyond both edges now receive v − v − v. One more v makes this 0.",
+    "math": "+v at (r₂ + 1, c₂ + 1)"
+   },
+   {
+    "text": "Marks of different updates only add up, so all of them share one table."
+   },
+   {
+    "text": "In the pass, the cells above and to the left are already finished. Their sums overlap in the cell above and left, so it is subtracted once.",
+    "math": "value = mark + above + left − both"
+   }
+  ],
+  "proof": "Take one update. A cell inside sees only the first mark: v. Cells beyond one edge see v − v = 0, and cells beyond both see v − v − v + v = 0. Cells above or left of the rectangle see no mark. By linearity the final value is the sum of the updates that cover the cell.",
+  "cost": "Four additions for each of Q updates and three operations per cell at the end: O(Q + RC). The array has one extra row and column.",
+  "breaks": [
+   {
+    "if": "a read comes between updates",
+    "then": "each read would need a full prefix pass; use a 2D Fenwick tree on the marks, with O(log R · log C) for both"
+   },
+   {
+    "if": "the update is an assignment and not an addition",
+    "then": "later values must replace earlier ones, but marks can only add up"
+   }
+  ],
+  "traps": [
+   "Marks at c₂ + 1 = C or r₂ + 1 = R need the extra column and row",
+   "The prefix pass runs in place: above and left are finished values, the cell itself is still a mark",
+   "The overlap d[r−1][c−1] is subtracted only if both indices exist"
+  ],
+  "worked": {
+   "inputs": {
+    "rows": "2",
+    "cols": "3",
+    "ops": "0 0 1 1 5 / 0 1 0 2 2"
+   },
+   "steps": [
+    "Update 1: +5 at (0,0), −5 at (0,2), −5 at (2,0), +5 at (2,2)",
+    "Update 2: +2 at (0,1), −2 at (0,3), −2 at (1,1), +2 at (1,3)",
+    "Row 0: 5; 2 + 5 = 7; −5 + 7 = 2",
+    "Row 1: 0 + 5 = 5; −2 + 7 + 5 − 5 = 5; 0 + 2 + 5 − 7 = 0"
+   ],
+   "result": "5 7 2 / 5 5 0"
+  },
+  "recall": [
+   {
+    "q": "Apply the prefix sum twice instead of once. What does a single mark become?",
+    "a": "Each cell gets the number of cells between it and the mark: (Δr + 1)(Δc + 1) · v. This is how sums of growing pyramids are painted."
+   },
+   {
+    "q": "Coordinates go up to 10⁹ with only 1000 rectangles. What now?",
+    "a": "Compress the coordinates: at most 2000 different rows and columns matter. Cells then stand for blocks, whose area must be used when measuring."
+   },
+   {
+    "q": "Why is this the inverse of 2D prefix sums?",
+    "a": "Reading the marks from a final grid gives a(r, c) − a(r−1, c) − a(r, c−1) + a(r−1, c−1), and the prefix sum of these returns a."
+   }
+  ],
+  "related": [
+   "difference-array",
+   "prefix-2d",
+   "fenwick-2d",
+   "rectangle-union"
+  ],
+  "start": {
+   "ask": "A wall of 3 by 3 tiles is painted several times: each time every tile of some rectangle gets a number added. What does each tile hold at the end? Add 4 to the top left 2 by 2 tiles and 1 to the bottom right 2 by 2 tiles; the middle tile holds 5. The method is called a two-dimensional difference array.",
+   "words": [
+    {
+     "term": "Update",
+     "means": "one order: add a value to all cells of a rectangle"
+    },
+    {
+     "term": "Mark",
+     "means": "a number written at one cell that later acts on all cells below it and to its right"
+    },
+    {
+     "term": "Pass",
+     "means": "going once through the whole table"
+    }
+   ],
+   "slow": "For each update, visit every cell of its rectangle. If the rectangles cover 1000 by 1000 cells, 10 000 updates need 10 000 000 000 additions, although nobody looks at the table before the end.",
+   "trick": "Write marks instead of painting. Think of a mark as a tap: from this cell on, the value flows to everything below and to the right. That is too far, so stop it with −v behind the right edge and −v under the bottom edge. The area beyond both edges is now stopped twice, so open it once more with +v. Four marks describe any rectangle. When all updates are written, one pass over the table lets everything flow.",
+   "walk": {
+    "inputs": {
+     "rows": "3",
+     "cols": "3",
+     "ops": "0 0 1 1 4 / 1 1 2 2 1"
+    },
+    "steps": [
+     "First update: +4 at (0, 0), −4 at (0, 2), −4 at (2, 0), +4 at (2, 2).",
+     "Second update: +1 at (1, 1). Its three other marks fall outside the table.",
+     "Now the pass. Row 0: 4, then 0 + 4 = 4, then −4 + 4 = 0.",
+     "Row 1: 4, then 1 + 4 + 4 − 4 = 5, then 0 + 0 + 5 − 4 = 1.",
+     "Row 2: −4 + 4 = 0, then 0 + 5 + 0 − 4 = 1, then 4 + 1 + 1 − 5 = 1.",
+     "The final table is 4 4 0, 4 5 1, 0 1 1."
+    ]
+   },
+   "use": "When many rectangles are changed first and the table is read only once afterwards."
+  }
+ },
+ "rectangle-union": {
+  "idea": "The picture falls apart into slabs of constant height. What remains is to keep the covered height right when sheets overlap, and to do things in the right order at an event.",
+  "when": [
+   "Total area covered by overlapping boxes",
+   "Large coordinates but few objects",
+   "Something is constant between events along one axis"
+  ],
+  "derive": [
+   {
+    "text": "Sort all left and right sides by x. Between two neighbouring events the same rectangles cross the line, so the height stays constant.",
+    "math": "area = Σ height · (next x − x)"
+   },
+   {
+    "text": "Sort all lower and upper sides by y. They cut the height into strips. No side lies inside a strip, so a rectangle covers a strip completely or not at all."
+   },
+   {
+    "text": "Keep a number for each strip: +1 when a rectangle over it begins, −1 when it ends. A yes/no flag would forget that a second rectangle is still there."
+   },
+   {
+    "text": "The covered height is the total length of the strips whose number is above 0."
+   },
+   {
+    "text": "At an event, first add the slab that ends here, using the old numbers. Only then change the numbers for what follows."
+   }
+  ],
+  "proof": "At any x that is not an event, a strip's count is the number of open rectangles covering it. So a point belongs to the union exactly when its strip has a positive count. The height is thus correct over the whole slab, and the slabs cover the union without overlap.",
+  "cost": "Sorting 2n events takes O(n log n). Each event scans at most 2n − 1 strips twice, so the total is O(n²) time and O(n) memory. A segment tree with covered lengths makes each event O(log n).",
+  "breaks": [
+   {
+    "if": "the count is replaced by a flag",
+    "then": "when the first of two overlapping rectangles closes, its strips are cleared although the second still covers them"
+   },
+   {
+    "if": "the perimeter is wanted",
+    "then": "the height alone is not enough; the changes of the height and the number of separate covered pieces are needed"
+   }
+  ],
+  "traps": [
+   "`e[2]<=ys[j] && ys[j]<e[3]` uses the lower end of strip j; with ≤ on the right side one strip too many is covered",
+   "Events with equal x add slabs of width 0, so their order does not affect the area",
+   "height · width needs `long long`"
+  ],
+  "worked": {
+   "inputs": {
+    "rects": "0 0 3 2 / 1 1 4 4"
+   },
+   "steps": [
+    "y values 0, 1, 2, 4: strips of height 1, 1, 2",
+    "x from 0 to 1: strips 0–1 and 1–2, height 2, area 2 · 1 = 2",
+    "x from 1 to 3: all strips, height 4, area 4 · 2 = 8",
+    "x from 3 to 4: strips 1–2 and 2–4, height 3, area 3 · 1 = 3",
+    "Sum 2 + 8 + 3 = 13; check: 6 + 9 − overlap 2 = 13"
+   ],
+   "result": "13"
+  },
+  "recall": [
+   {
+    "q": "In the segment tree, why is no lazy propagation needed?",
+    "a": "Each interval that is added is later removed on exactly the same nodes. A node stores its own count and its covered length: the full length if the count is positive, otherwise the sum of its children."
+   },
+   {
+    "q": "Find the area covered by at least two rectangles.",
+    "a": "Count strips with cover ≥ 2 in the height. Nothing else changes in this O(n²) version."
+   },
+   {
+    "q": "Why not compress x and y and mark a grid?",
+    "a": "It is correct, but the grid has up to 4n² blocks and marking n rectangles costs O(n³), or O(n²) time and memory with a 2D difference array. The sweep needs O(n) memory."
+   }
+  ],
+  "related": [
+   "segment-union",
+   "difference-2d",
+   "lazy-segment-tree",
+   "segment-sweep"
+  ],
+  "start": {
+   "ask": "Several sheets of paper lie on a table and overlap. How much of the table is covered? One sheet goes from (0, 0) to (2, 3), another from (1, 1) to (4, 2). Their areas are 6 and 3, they share 1, so 8 is covered. Finding this for many sheets is the area of a union of rectangles.",
+   "words": [
+    {
+     "term": "Union",
+     "means": "everything that lies in at least one of the rectangles"
+    },
+    {
+     "term": "Sweep line",
+     "means": "an imagined vertical line that moves from left to right over the picture"
+    },
+    {
+     "term": "Event",
+     "means": "a place where the line meets a left or right side of a rectangle"
+    },
+    {
+     "term": "Strip",
+     "means": "the space between two neighbouring heights at which some rectangle begins or ends"
+    }
+   ],
+   "slow": "Count the covered unit squares one by one. With coordinates up to 1 000 000 there may be 10¹² squares. Adding all areas and subtracting the overlaps is no way out: three or more sheets can share a place, and the corrections multiply.",
+   "trick": "Move a vertical line slowly over the sheets. On the line some length is covered. This length changes only when a sheet begins or ends, and stays the same in between. So jump from one event to the next and add covered length times distance. For the covered length, cut the height into strips and count for each strip how many sheets lie there now. A strip counts if its number is above 0.",
+   "walk": {
+    "inputs": {
+     "rects": "0 0 2 3 / 1 1 4 2"
+    },
+    "steps": [
+     "Events at x = 0, 1, 2 and 4. The heights 0, 1, 2, 3 give three strips.",
+     "At x = 0 the first sheet begins and covers all three strips. Up to x = 1: 3 · 1 = 3.",
+     "At x = 1 the second sheet begins. The middle strip has count 2, but the covered length stays 3. Up to x = 2: 3 · 1 = 3.",
+     "At x = 2 the first sheet ends. Only the middle strip is still covered. Up to x = 4: 1 · 2 = 2.",
+     "Together 3 + 3 + 2 = 8."
+    ]
+   },
+   "use": "For areas or lengths covered by many overlapping things, when coordinates are large but the things are few."
+  }
+ },
+ "cdq": {
+  "idea": "Cutting by time removes one of three conditions. Now the pairs across a cut must be counted quickly, without looking at every pair.",
+  "when": [
+   "Count pairs that are ordered in three attributes",
+   "All queries are known in advance",
+   "A tree inside a tree would be too heavy"
+  ],
+  "derive": [
+   {
+    "text": "Cut the time range in the middle. A pair lies in the left half, in the right half, or across the cut. The first two kinds are solved by the same function."
+   },
+   {
+    "text": "For a pair across the cut, the time order is certain. Only x and y have to be compared."
+   },
+   {
+    "text": "With both halves sorted by x, go through the right points in this order. A pointer i adds every left point whose x is not larger. Added points stay valid, because the next x is at least as large."
+   },
+   {
+    "text": "The Fenwick tree stores the added points by their y. One question gives the number of fitting ones.",
+    "math": "ans[q] += number of added points with y ≤ y of q"
+   },
+   {
+    "text": "Before returning, the additions are undone and the part is sorted by x. The level above needs this order, and all pairs inside the part are already counted."
+   }
+  ],
+  "proof": "Two points are separated by exactly one split: the first level at which they fall into different halves. There the earlier point is in the left half and is counted once if x and y fit. No other level sees the pair as a crossing pair. So each valid pair counts exactly once.",
+  "cost": "There are log₂ n levels. On each level every point causes at most two Fenwick updates or one query, each O(log Y). With Y about n this is O(n log² n). The tree has Y cells and the arrays n.",
+  "breaks": [
+   {
+    "if": "answers must be given online",
+    "then": "the right half cannot wait for the left; use a persistent or nested structure"
+   },
+   {
+    "if": "results of earlier points influence later ones, as in LIS with two keys",
+    "then": "the order must be left half, crossing step, right half; solving both halves first would use unfinished values"
+   }
+  ],
+  "traps": [
+   "Undo the updates one by one; clearing the whole tree costs O(Y) in each call and O(nY) in total",
+   "`p[i][0]<=p[j][0]` counts equal x; with < they would be lost",
+   "After sorting, the position no longer tells the time, so the input index p[j][2] is stored",
+   "y must be at least 1, as a Fenwick update at 0 never ends"
+  ],
+  "worked": {
+   "inputs": {
+    "pts": "2 3 / 1 1 / 3 2 / 2 2"
+   },
+   "steps": [
+    "Halves: times 0, 1 and times 2, 3",
+    "Left pair: (2,3) against the later (1,1): x = 2 > 1, gives 0",
+    "Right pair: (3,2) against the later (2,2): x = 3 > 2, gives 0",
+    "Left by x: (1,1), (2,3); right by x: (2,2), (3,2)",
+    "Query (2,2): both left points have x ≤ 2, only y = 1 is ≤ 2, so 1",
+    "Query (3,2): nothing new to add, again 1"
+   ],
+   "result": "0 0 1 1 in time order"
+  },
+  "recall": [
+   {
+    "q": "Reduce counting inversions to this pattern. Which part disappears?",
+    "a": "Only two orders remain: position and value. The merge alone counts crossing pairs, so no Fenwick tree is needed and the cost is O(n log n)."
+   },
+   {
+    "q": "Add updates and rectangle sum queries on a grid. How do they fit?",
+    "a": "Treat each as an event in time. A rectangle query becomes four prefix queries with signs, and an update adds its value in place of 1."
+   },
+   {
+    "q": "Why is it allowed to destroy the time order by merging?",
+    "a": "Above this level all these points lie on the same side of the split, so their order among themselves no longer matters."
+   }
+  ],
+  "related": [
+   "merge",
+   "fenwick",
+   "offline-deletion",
+   "divide-conquer-dp"
+  ],
+  "start": {
+   "ask": "People arrive one after another, each with a height and an age. For each person, how many who came earlier are at most as tall and at most as old? For (1, 2), (3, 1), (2, 3), (3, 3) the answers are 0, 0, 1 and 3. One method for this is called CDQ divide and conquer.",
+   "words": [
+    {
+     "term": "Time",
+     "means": "the place in the order of arrival; an earlier point has a smaller time"
+    },
+    {
+     "term": "Divide and conquer",
+     "means": "cut a task into two halves, solve each, then handle what lies between them"
+    },
+    {
+     "term": "Fenwick tree",
+     "means": "a helper that adds numbers at positions and quickly gives the sum up to any position"
+    }
+   ],
+   "slow": "Compare each person with everyone who came before. That is n²/2 pairs, about 5 000 000 000 for 100 000 people. Sorting alone does not help, because three things must fit at once: time, first value and second value.",
+   "trick": "Cut the list by time into an earlier and a later half. Everyone in the earlier half came before everyone in the later half, so for pairs across the cut the time needs no check. Two conditions are left. Sort both halves by the first value and walk through them side by side: whoever fits is added to a counter at the place of the second value. Then ask the counter how many are small enough. Pairs inside a half are handled in the same way by cutting again.",
+   "walk": {
+    "inputs": {
+     "pts": "1 2 / 3 1 / 2 3 / 3 3"
+    },
+    "steps": [
+     "Call the points 0 to 3. The earlier half is 0 and 1, the later half is 2 and 3.",
+     "Inside the earlier half: point 0 has y = 2, more than the 1 of point 1. It does not count.",
+     "Inside the later half: point 2 is (2, 3), point 3 is (3, 3). It counts, so point 3 has 1.",
+     "Across: for point 2 with x = 2, only point 0 is added. Its y = 2 fits, so point 2 gets 1.",
+     "For point 3 with x = 3, point 1 is added as well. Both fit: 1 + 2 = 3.",
+     "The answers are 0, 0, 1, 3."
+    ]
+   },
+   "use": "When pairs must fit in three ways at once and all data is known before the first answer is needed."
+  }
+ },
+ "parallel-binary-search": {
+  "idea": "The replay is shared, but each query keeps its own search. Now the range of each search, its update and the order of the looks have to be fixed.",
+  "when": [
+   "For each query, the first time a condition becomes true",
+   "The state can be built step by step but not jumped to",
+   "All queries are known in advance"
+  ],
+  "derive": [
+   {
+    "text": "The amounts are never negative, so the sum of a range never falls. \"Enough\" changes from no to yes at most once. That is what binary search needs."
+   },
+   {
+    "text": "Each query keeps a range of possible times. The value m + 1 stands for never.",
+    "math": "1 ≤ lo ≤ answer ≤ hi ≤ m + 1"
+   },
+   {
+    "text": "At the start of a round, every open query is put into the list of its middle time."
+   },
+   {
+    "text": "Replay all m additions once. After addition t, the queries in list t compute their sum.",
+    "math": "sum ≥ target: hi = t, otherwise lo = t + 1"
+   },
+   {
+    "text": "Each round halves every open range. After about log₂(m + 1) rounds all are closed. A Fenwick tree makes both an addition and a range sum fast."
+   }
+  ],
+  "proof": "For a single query this is ordinary binary search on a condition that switches only once, and the replay shows it exactly the state after t additions. Queries only read, so they do not disturb each other. When lo = hi, that value is the first time, or m + 1 if the target is never reached.",
+  "cost": "There are O(log m) rounds. Each clears n cells, makes m updates and answers at most q queries with a Fenwick tree: O((n + (m + q) log n) log m). Memory holds the tree, the intervals and the lists.",
+  "breaks": [
+   {
+    "if": "amounts may be negative",
+    "then": "the sum can rise above the target and fall again, and halving may discard the first time"
+   },
+   {
+    "if": "queries arrive online",
+    "then": "there is nothing to share; a persistent segment tree answers each by itself"
+   }
+  ],
+  "traps": [
+   "Create the Fenwick tree anew in each round, or old additions remain",
+   "mid is at least 1 and at most m, because lo < hi ≤ m + 1; so the list index is always valid",
+   "Positions are 0-based in the input and 1-based in the tree"
+  ],
+  "worked": {
+   "inputs": {
+    "n": "3",
+    "ops": "0 2 / 2 3 / 1 4",
+    "qs": "0 1 5 / 2 2 3 / 0 2 10"
+   },
+   "steps": [
+    "All intervals are [1, 4], so mid = 2",
+    "Time 2, array 2 0 3: sums 2 < 5, 3 ≥ 3, 5 < 10",
+    "Intervals become [3, 4], [1, 2], [3, 4]",
+    "Round 2, time 1, array 2 0 0: query 2 has 0 < 3, lo = 2",
+    "Time 3, array 2 4 3: query 1 has 6 ≥ 5, hi = 3; query 3 has 9 < 10, lo = 4",
+    "4 is above m = 3, so query 3 is never"
+   ],
+   "result": "3, 2, never (−1)"
+  },
+  "recall": [
+   {
+    "q": "Why may a range sum be searched like this, but not the maximum of an array whose values are overwritten?",
+    "a": "Adding nonnegative amounts only increases a sum. An assignment can lower a value, so the condition may switch back."
+   },
+   {
+    "q": "What does the method gain over q separate searches?",
+    "a": "Separate: q · log m replays of up to m updates. Together: log m replays. The updates are no longer multiplied by q."
+   },
+   {
+    "q": "When do two edges' endpoints first become connected? Fit it to the pattern.",
+    "a": "Time is the number of edges added, the state is a union-find, and the condition connected(u, v) never becomes false again. Each round starts with a fresh union-find."
+   }
+  ],
+  "related": [
+   "answer-search",
+   "binary-search",
+   "fenwick",
+   "persistent-tree"
+  ],
+  "start": {
+   "ask": "Coins are thrown into numbered jars, one throw after another. Each of several children asks: after which throw do my jars together hold enough? With throws of 3 into jar 0, 2 into jar 1 and 4 into jar 0, a child who wants 5 in jar 0 gets it after throw 3. Answering all children together is called parallel binary search.",
+   "words": [
+    {
+     "term": "Time t",
+     "means": "the state after the first t throws"
+    },
+    {
+     "term": "Binary search",
+     "means": "testing the middle of a range and throwing away the half that cannot hold the answer"
+    },
+    {
+     "term": "Replay",
+     "means": "starting with empty jars and doing all throws again"
+    },
+    {
+     "term": "Query",
+     "means": "one question: a range of jars and a target amount"
+    }
+   ],
+   "slow": "For each child, do all throws again and check after each one. With 100 000 children and as many throws this is 10¹⁰ steps. A binary search for each child alone does not repair it: every test needs the jars at some time, and to get there the throws must be replayed.",
+   "trick": "Let all children share the replay. Each child names the middle of its own range of possible times. Then the throws are done once, and every child looks into the jars when its time comes. After that, each child knows which half of its range is left and names a new middle. The next replay serves all of them again. For 100 000 throws about 17 replays are enough, no matter how many children there are.",
+   "walk": {
+    "inputs": {
+     "n": "2",
+     "ops": "0 3 / 1 2 / 0 4",
+     "qs": "0 0 5 / 0 1 4"
+    },
+    "steps": [
+     "Child 1 wants 5 in jar 0, child 2 wants 4 in both jars. The answer lies in 1 to 4, where 4 means never. Both name time 2.",
+     "First replay, time 2: the jars hold 3 and 2. Child 1 sees 3 < 5, so 3 to 4 is left. Child 2 sees 5 ≥ 4, so 1 to 2 is left.",
+     "Child 1 names time 3, child 2 names time 1.",
+     "Second replay, time 1: child 2 sees 3 < 4. Its answer is 2.",
+     "Time 3: jar 0 holds 7. Child 1 sees 7 ≥ 5. Its answer is 3."
+    ]
+   },
+   "use": "When many questions ask \"from which moment on is this true?\" and the moments can only be reached step by step."
+  }
+ }
+}

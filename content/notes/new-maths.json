@@ -1,0 +1,2308 @@
+{
+ "garner": {
+  "idea": "The answer grows by whole steps that keep earlier remainders. What is left is a formula for the number of steps, using only small numbers.",
+  "when": [
+   "Several pairwise coprime moduli describe one large number",
+   "Merge NTT results from different primes",
+   "The final answer is needed modulo yet another number"
+  ],
+  "derive": [
+   {
+    "text": "Every number from 0 up to the product of the moduli (not included) has one form like hours, minutes and seconds: a first digit, plus a second digit times m₀, plus a third times m₀m₁, and so on.",
+    "math": "x = d₀ + d₁·m₀ + d₂·m₀m₁ + …,   0 ≤ dᵢ < mᵢ"
+   },
+   {
+    "text": "Look at x modulo mᵢ. Every place after dᵢ contains the factor mᵢ, so it leaves the remainder 0. So digit i depends only on the digits before it."
+   },
+   {
+    "text": "Undo the form from the inside. Start with the wanted remainder rᵢ, subtract d₀, divide by m₀, subtract d₁, divide by m₁. What remains is dᵢ.",
+    "math": "dᵢ ≡ (…((rᵢ − d₀)/m₀ − d₁)/m₁ …) (mod mᵢ)"
+   },
+   {
+    "text": "Dividing by m₀ modulo mᵢ means multiplying by its inverse, the number that gives 1 together with m₀. It exists because m₀ and mᵢ share no factor."
+   },
+   {
+    "text": "Only the line with `place` uses large numbers. If you want x modulo some other number, compute that line with remainders, and nothing gets large."
+   }
+  ],
+  "proof": "What stays true in every round: after digit i, `value` matches r₀..rᵢ. Adding dᵢ₊₁·place keeps the old remainders, since `place` is a multiple of all earlier moduli, and dᵢ₊₁ was chosen to fix the new one. Two solutions differ by a multiple of every modulus, hence of the product, so the one in range is unique.",
+  "cost": "Digit i needs i inverses at O(log m) each. Summed over i this is O(k² log m). The digits take O(k) space. Storing the inverses beforehand removes the log factor from later calls.",
+  "breaks": [
+   {
+    "if": "two moduli share a factor",
+    "then": "The inverse does not exist. For moduli 4 and 6, `inverse(4,6)` still returns some number, so the output is silently wrong."
+   },
+   {
+    "if": "the product exceeds `long long`",
+    "then": "`place` overflows. Keep the digits and evaluate value and place modulo the target instead."
+   }
+  ],
+  "traps": [
+   "`x-d[j]` can be negative, so the code adds m[i] before the second `%`.",
+   "dⱼ may be larger than mᵢ. The `%m[i]` after the subtraction handles this too.",
+   "Use `m[j]%m[i]` for the inverse, and never the inverse of m[i] modulo m[j]."
+  ],
+  "worked": {
+   "inputs": {
+    "moduli": "3 5 7",
+    "nums": "2 3 2"
+   },
+   "steps": [
+    "d₀ = 2, value = 2, place = 3",
+    "i = 1: 3 − 2 = 1. 3⁻¹ mod 5 = 2, since 3·2 = 6. d₁ = 2",
+    "value = 2 + 2·3 = 8, place = 15",
+    "i = 2: 2 − 2 = 0, and 0·3⁻¹ = 0",
+    "0 − d₁ = −2 ≡ 5 (mod 7). 5⁻¹ mod 7 = 3, and 5·3 = 15 ≡ 1, so d₂ = 1",
+    "value = 8 + 1·15 = 23. Check: 23 mod 3, 5, 7 = 2, 3, 2"
+   ],
+   "result": "x = 23, unique from 0 to 104"
+  },
+  "recall": [
+   {
+    "q": "How do you compare two numbers given only by their remainders?",
+    "a": "Compute both digit lists and compare from the last digit down. Remainders themselves carry no order."
+   },
+   {
+    "q": "Does a new modulus force you to start again?",
+    "a": "No. Earlier digits stay valid, because digit i uses only m₀..mᵢ. Compute one more digit."
+   },
+   {
+    "q": "How can the digits encode a negative number?",
+    "a": "Treat results above half the product M as x − M. This works if the true value lies strictly between −M/2 and M/2."
+   }
+  ],
+  "related": [
+   "crt",
+   "inverse",
+   "extended-gcd",
+   "ntt"
+  ],
+  "start": {
+   "ask": "You know only the remainders of a number: divided by 3 it leaves 2, divided by 5 it leaves 1. Which number is it? The smallest is 11. The Chinese remainder theorem says there is exactly one such number from 0 to 14, and Garner’s method builds it step by step.",
+   "words": [
+    {
+     "term": "Modulus",
+     "means": "the number we divide by, here 3 and 5; the plural is moduli"
+    },
+    {
+     "term": "Congruent (≡)",
+     "means": "leaving the same remainder: 11 ≡ 1 (mod 5), because 11 = 2 · 5 + 1"
+    },
+    {
+     "term": "Pairwise coprime",
+     "means": "no two of the moduli share a factor above 1: 3 and 5"
+    },
+    {
+     "term": "Inverse",
+     "means": "the number that undoes a multiplication: 3 · 2 = 6 ≡ 1 (mod 5), so 2 is the inverse of 3 modulo 5"
+    }
+   ],
+   "slow": "Try 0, 1, 2 and so on until all remainders fit. With six moduli near 90 there are about 600 billion candidates. The usual formula is quick, but it multiplies numbers as large as the product of all moduli, which may not fit in any type.",
+   "trick": "Satisfy one remainder at a time and never break an earlier one. Start with 2, which is right for 3. Adding 3 does not change the remainder modulo 3, so you may walk 2, 5, 8, 11, 14. Exactly one of these leaves 1 modulo 5. You need not walk: a division modulo 5 tells you directly how many steps of 3 to take. That count is one digit of the answer.",
+   "walk": {
+    "inputs": {
+     "moduli": "3 5",
+     "nums": "2 1"
+    },
+    "steps": [
+     "Modulo 3 we want 2. So the first digit is 2, and the value is 2.",
+     "Modulo 5 we want 1, but we have 2. Missing: 1 − 2 = −1 ≡ 4 (mod 5).",
+     "How many steps of 3 give 4? Divide 4 by 3 modulo 5: multiply by the inverse 2. 4 · 2 = 8 ≡ 3 (mod 5).",
+     "Take 3 steps: 2 + 3 · 3 = 11.",
+     "Check: 11 = 3 · 3 + 2 and 11 = 2 · 5 + 1."
+    ]
+   },
+   "use": "Use it to put a large result together after you computed it modulo several small primes, even if you only need it modulo yet another number."
+  }
+ },
+ "primitive-root": {
+  "idea": "Only a few places of the walk must be checked. What is left is to prove that a short walk always shows itself at one of them.",
+  "when": [
+   "Turn multiplication modulo p into addition of exponents",
+   "Find roots of unity for a number theoretic transform",
+   "Solve x^k ≡ a modulo a prime"
+  ],
+  "derive": [
+   {
+    "text": "Let t be the order of g: the smallest t ≥ 1 with g^t ≡ 1 (mod p). From there on the powers repeat with period t. So g^e ≡ 1 holds exactly when e is a multiple of t."
+   },
+   {
+    "text": "Fermat’s little theorem says that g^(p−1) ≡ 1 for every g from 1 to p − 1. So p − 1 is a multiple of t."
+   },
+   {
+    "text": "Suppose the walk is too short, t < p − 1. Then (p − 1)/t is above 1 and has a prime factor q. So t also divides (p − 1)/q, and the power is 1 there.",
+    "math": "t < p − 1  ⇒  g^((p−1)/q) ≡ 1 for some prime q of p − 1"
+   },
+   {
+    "text": "So it is enough to test one exponent for each different prime q of p − 1. The first g that never gives 1 is a primitive root."
+   },
+   {
+    "text": "Primitive roots are not rare, so the loop over g usually ends after a few candidates."
+   }
+  ],
+  "proof": "If g passes, its order divides p − 1 but no (p − 1)/q, so it equals p − 1. A root exists: a polynomial of degree d has at most d roots modulo p, so at most φ(d) elements have order d. The orders d | p − 1 satisfy Σ φ(d) = p − 1, the number of elements, so every bound is tight and φ(p − 1) ≥ 1 roots exist.",
+  "cost": "Factoring p − 1 costs O(√p). Each candidate up to g needs one power of O(log p) steps for each of at most log₂ p primes, so O(g·log² p). The factor list has O(log p) entries.",
+  "breaks": [
+   {
+    "if": "p is not prime",
+    "then": "The order need not divide p − 1. For p = 15 the function tests exponents 7 and 2, and returns 2, because 2⁷ ≡ 8 and 2² = 4. But 15 has no primitive root."
+   },
+   {
+    "if": "only g^(p−1) ≡ 1 is tested",
+    "then": "Every nonzero residue passes, by Fermat."
+   }
+  ],
+  "traps": [
+   "Use distinct primes q of p − 1, not of p.",
+   "Do not drop the last prime: `if(rest>1)` adds it. For p = 23 that is 11, and without it only q = 2 is checked.",
+   "Residues are multiplied in `long long`; with `int` the product overflows once p passes 46341."
+  ],
+  "worked": {
+   "inputs": {
+    "p": "23"
+   },
+   "steps": [
+    "p − 1 = 22 = 2·11, so test exponents 11 and 2",
+    "1¹¹ = 1, reject",
+    "2¹¹ = 2048 = 89·23 + 1, reject",
+    "3¹¹ ≡ 1 and 4¹¹ = (2¹¹)² ≡ 1, reject both",
+    "5² = 25 ≡ 2 and 5¹¹ ≡ 22, neither is 1, accept"
+   ],
+   "result": "5 is the smallest primitive root modulo 23"
+  },
+  "recall": [
+   {
+    "q": "Why were 1, 2, 3 and 4 all rejected by the exponent 11?",
+    "a": "They are squares modulo 23: 2 ≡ 5² and 3 ≡ 7². For a square s², s²·¹¹ = s²² ≡ 1. A square is never a primitive root for odd p."
+   },
+   {
+    "q": "How many primitive roots does 23 have?",
+    "a": "φ(22) = 10. The powers 5^k with k coprime to 22 are exactly these."
+   },
+   {
+    "q": "Given g, how do you get an element of order n when n divides p − 1?",
+    "a": "Take g^((p−1)/n). Its n-th power is 1 and no smaller power is, since g has full order. This is the root used by the NTT."
+   }
+  ],
+  "related": [
+   "discrete-root",
+   "discrete-log",
+   "ntt",
+   "binary-power"
+  ],
+  "start": {
+   "ask": "Work with remainders modulo 7. Start at 1 and multiply by 3 again and again: 1, 3, 2, 6, 4, 5, and then 1 again. The powers of 3 reach all numbers from 1 to 6. The powers of 2 do not: 1, 2, 4, and back to 1. A number that reaches all of them is called a primitive root, so 3 is one for 7.",
+   "words": [
+    {
+     "term": "Modulo 7",
+     "means": "keep only the remainder after division by 7: 3 · 3 = 9 becomes 2"
+    },
+    {
+     "term": "Residue",
+     "means": "a possible remainder: modulo 7 these are 0 to 6"
+    },
+    {
+     "term": "Congruent (≡)",
+     "means": "leaving the same remainder: 9 ≡ 2 (mod 7)"
+    },
+    {
+     "term": "Order",
+     "means": "the number of steps until the powers are back at 1: 6 for the base 3, but 3 for the base 2"
+    }
+   ],
+   "slow": "For each candidate walk through all its powers and check that nothing is missing. For a prime p near one billion a single walk has up to a billion steps, and several candidates may fail.",
+   "trick": "The length of such a walk always divides p − 1. So a walk that is too short has a length like (p − 1)/2, (p − 1)/3 or a divisor of one of these. Jump straight to those places. If the power there is 1, the walk closed too early. If none of them is 1, the walk must have the full length. For p = 7 only the steps 3 and 2 need a look.",
+   "walk": {
+    "inputs": {
+     "p": "7"
+    },
+    "steps": [
+     "p − 1 = 6 has the prime factors 2 and 3. So test the steps 6/2 = 3 and 6/3 = 2.",
+     "Base 1: 1³ = 1. It never leaves 1, so reject it.",
+     "Base 2: 2³ = 8 ≡ 1 (mod 7). The walk is back too early, reject it.",
+     "Base 3: 3³ = 27 ≡ 6 and 3² = 9 ≡ 2 (mod 7). Neither is 1.",
+     "So 3 is a primitive root of 7."
+    ]
+   },
+   "use": "It turns multiplication modulo a prime into addition of exponents. You need it for discrete logarithms, for roots, and for the number theoretic transform."
+  }
+ },
+ "discrete-log": {
+  "idea": "Two short walks replace one long walk. What is left is to choose their lengths so that they surely meet, and to make sure that a meeting gives a true solution.",
+  "when": [
+   "Find x with a^x ≡ b",
+   "Count steps until a repeated linear map reaches a target",
+   "A search space that splits into two independent halves"
+  ],
+  "derive": [
+   {
+    "text": "Put n = ⌊√m⌋ + 1, so n² is larger than m. Then every exponent below m can be written with two small numbers p and q.",
+    "math": "x = p·n − q,   1 ≤ p ≤ n,  0 ≤ q ≤ n"
+   },
+   {
+    "text": "We look for a^x ≡ b (mod m). Multiply both sides by a^q. Now each side depends on only one of the two unknowns.",
+    "math": "a^(p·n) ≡ b·a^q (mod m)"
+   },
+   {
+    "text": "The right side has n + 1 values, the baby steps. Save each value with its q in a hash table."
+   },
+   {
+    "text": "The left side starts at 1 and is multiplied by aⁿ each time, the giant steps. The first value that is also in the table gives x = p·n − q."
+   },
+   {
+    "text": "Going back from a^(p·n) ≡ b·a^q to a^x ≡ b means cancelling a^q. That is allowed only if a has an inverse modulo m, so a and m must not share a factor."
+   },
+   {
+    "text": "If a value appears twice in the baby steps, the larger q is kept. A larger q means a smaller x."
+   }
+  ],
+  "proof": "Any solution can be reduced below the order of a, which is less than n², so the ranges of p and q contain the smallest x. A match gives a^(p·n−q)·a^q ≡ b·a^q, and a^q is invertible, so x is a solution. Blocks for smaller p hold smaller exponents, and the largest stored q gives the smallest x in a block.",
+  "cost": "n + 1 table insertions, n products for the jump and at most n lookups: O(√m) expected time with hashing. The table holds O(√m) entries.",
+  "breaks": [
+   {
+    "if": "gcd(a, m) > 1",
+    "then": "Cancelling fails. For a = 2, b = 4, m = 8: n = 3, the table maps 0 to q = 3, and 2³ ≡ 0, so the code returns 3 − 3 = 0. But 2⁰ = 1, while the answer is 2."
+   },
+   {
+    "if": "the table keeps the first q",
+    "then": "The result is still a solution, but maybe not the smallest."
+   }
+  ],
+  "traps": [
+   "Overwriting `baby[cur]=q` is intended. Using `emplace` would keep the smallest q.",
+   "m is an `int`, but `cur*a` needs `long long`.",
+   "−1 means that b is not a power of a. For b ≡ 0 with a invertible this always happens."
+  ],
+  "worked": {
+   "inputs": {
+    "a": "2",
+    "b": "9",
+    "m": "11"
+   },
+   "steps": [
+    "n = ⌊√11⌋ + 1 = 4",
+    "Baby steps 9·2^q: 9, 18 ≡ 7, 14 ≡ 3, 6, 12 ≡ 1 for q = 0..4",
+    "Jump 2⁴ = 16 ≡ 5",
+    "p = 1: 5 is not in the table",
+    "p = 2: 5·5 = 25 ≡ 3, found with q = 2",
+    "x = 2·4 − 2 = 6. Check: 2⁶ = 64 = 5·11 + 9"
+   ],
+   "result": "x = 6"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Baby and giant steps",
+    "Try every x"
+   ],
+   "rows": [
+    [
+     "Time",
+     "O(√m)",
+     "O(m)"
+    ],
+    [
+     "Memory",
+     "O(√m)",
+     "O(1)"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "Memory allows only s < √m baby steps. What is the cost then?",
+    "a": "Use blocks of size s: s table entries and about m/s giant steps. The product of the two stays about m."
+   },
+   {
+    "q": "Why use p·n − q and not p·n + q?",
+    "a": "With + q, moving a^q to the right side needs a^(−q), hence an inverse. The minus sign avoids it."
+   },
+   {
+    "q": "Why does this not break Diffie–Hellman?",
+    "a": "For a 256-bit group √m is about 2¹²⁸ steps and entries, which is out of reach."
+   }
+  ],
+  "related": [
+   "discrete-root",
+   "primitive-root",
+   "hash-probing",
+   "binary-power"
+  ],
+  "start": {
+   "ask": "Which power of 2 leaves the remainder 10 when divided by 11? Try: 2, 4, 8, 5, 10. It is the fifth one, 2⁵ = 32 = 2 · 11 + 10. Finding the exponent from the result is called the discrete logarithm.",
+   "words": [
+    {
+     "term": "Modulo m",
+     "means": "keep only the remainder after division by m"
+    },
+    {
+     "term": "Congruent (≡)",
+     "means": "leaving the same remainder: 32 ≡ 10 (mod 11)"
+    },
+    {
+     "term": "Hash table",
+     "means": "a store that finds a saved value in about one step"
+    },
+    {
+     "term": "Inverse",
+     "means": "a number that undoes a multiplication modulo m; it exists when the number shares no factor with m"
+    }
+   ],
+   "slow": "Compute a, a², a³ and so on until the target appears. The remainders jump around without any order, so you cannot search cleverly. For m near one billion this can take a billion steps.",
+   "trick": "Search from both ends and meet in the middle. Let n be a bit more than √m. From the target take n small steps, each a multiplication by a, and save every value in a table. From 1 take giant steps, each worth n small ones. Every exponent is a few giant steps forward and a few small steps back, so the two walks must meet. For m near one billion that is about 32,000 steps on each side.",
+   "walk": {
+    "inputs": {
+     "a": "2",
+     "b": "10",
+     "m": "11"
+    },
+    "steps": [
+     "n = 4, because 4 · 4 = 16 is more than 11.",
+     "Small steps from the target, doubling each time: 10, 9, 7, 3, 6 for q = 0 to 4.",
+     "One giant step multiplies by 2⁴ = 16 ≡ 5 (mod 11).",
+     "Giant step 1 lands on 5. It is not in the table.",
+     "Giant step 2 lands on 5 · 5 = 25 ≡ 3 (mod 11). It is in the table with q = 3.",
+     "So 2⁸ ≡ 10 · 2³, and x = 8 − 3 = 5."
+    ]
+   },
+   "use": "Use it when the unknown stands in the exponent and the modulus is below about 10¹². The same meeting trick helps in many other searches."
+  }
+ },
+ "discrete-root": {
+  "idea": "Exponents turn powers into products. What is left is a rule for when two exponents mean the same residue, and a way to find a suitable base.",
+  "when": [
+   "Solve x² ≡ a or x³ ≡ a modulo a prime",
+   "Count the k-th roots of a residue",
+   "The unknown is the base and the exponent is known"
+  ],
+  "derive": [
+   {
+    "text": "First the special case a = 0. A prime divides a product only if it divides one of the factors. So xᵏ ≡ 0 forces x = 0."
+   },
+   {
+    "text": "Otherwise x is not 0 either. Let g be a primitive root and write both as powers of it.",
+    "math": "x = g^y,   a = g^t"
+   },
+   {
+    "text": "The powers of g repeat after exactly p − 1 steps. So two powers are equal exactly when their exponents leave the same remainder modulo p − 1.",
+    "math": "g^(k·y) ≡ g^t (mod p)  ⇔  k·y ≡ t (mod p − 1)"
+   },
+   {
+    "text": "To find g, walk through the powers of 1, 2, 3 and so on. The first base that reaches p − 1 different residues is used. The walk fills two tables: `power` leads from exponent to residue, `logarithm` leads back."
+   },
+   {
+    "text": "Then test every y from 0 to p − 2. Different y give different x, so every root is found exactly once."
+   }
+  ],
+  "proof": "y → g^y is a bijection from 0..p−2 to the nonzero residues, because g has order p − 1. So the solutions y of the linear congruence correspond one to one to the roots x. The loop checks all y, hence finds all roots.",
+  "cost": "Each candidate base clears a table and walks an orbit in O(p), and g candidates are tried: O(g·p). Scanning y adds O(p), and sorting the roots at most O(p log p) in the worst case k = p − 1, where all residues are roots. Tables take O(p) space.",
+  "breaks": [
+   {
+    "if": "k·y ≡ t is solved modulo p",
+    "then": "Exponents live modulo p − 1. For p = 7, k = 2, t = 4, working modulo 7 gives only y = 2 and misses the root for y = 5."
+   },
+   {
+    "if": "p is composite",
+    "then": "For p = 8 no element generates all residues, so the loop over g ends without a valid table."
+   }
+  ],
+  "traps": [
+   "`(long long)k*y` needs the cast before the product.",
+   "The roots come out in order of y, so sort them by value at the end.",
+   "p around 10⁹ makes the tables impossible. Then find t and y with a square root time method."
+  ],
+  "worked": {
+   "inputs": {
+    "k": "2",
+    "a": "4",
+    "p": "7"
+   },
+   "steps": [
+    "g = 1 has orbit {1}, and g = 2 has {1, 2, 4}: both too short",
+    "g = 3: 1, 3, 2, 6, 4, 5 covers all six residues",
+    "log 4 = 4, since 3⁴ = 81 = 11·7 + 4",
+    "Solve 2y ≡ 4 (mod 6): y = 2 and y = 5",
+    "x = 3² ≡ 2 and x = 3⁵ ≡ 5",
+    "Check: 2² = 4 and 5² = 25 ≡ 4"
+   ],
+   "result": "The square roots of 4 modulo 7 are 2 and 5"
+  },
+  "recall": [
+   {
+    "q": "When does x^k ≡ a have a solution for a ≠ 0?",
+    "a": "When d = gcd(k, p − 1) divides t = log a. Then there are exactly d solutions modulo p − 1."
+   },
+   {
+    "q": "Is every residue a cube modulo 11?",
+    "a": "Yes. gcd(3, 10) = 1, so each a has exactly one cube root."
+   },
+   {
+    "q": "How can you test solvability without any logarithm?",
+    "a": "Check a^((p−1)/d) ≡ 1. With a = g^t this says that p − 1 divides t(p − 1)/d, which means d | t. For k = 2 this is Euler's criterion."
+   }
+  ],
+  "related": [
+   "primitive-root",
+   "discrete-log",
+   "congruence",
+   "diophantine"
+  ],
+  "start": {
+   "ask": "Which numbers give the remainder 2 modulo 7 when you square them? 3 · 3 = 9 leaves 2, and 4 · 4 = 16 leaves 2 as well. So 3 and 4 are the square roots of 2 modulo 7. For any power k instead of 2 the task is called the discrete root.",
+   "words": [
+    {
+     "term": "Residue",
+     "means": "a possible remainder: modulo 7 these are 0 to 6"
+    },
+    {
+     "term": "Congruent (≡)",
+     "means": "leaving the same remainder: 16 ≡ 2 (mod 7)"
+    },
+    {
+     "term": "Primitive root",
+     "means": "a number whose powers reach every residue except 0; modulo 7 the number 3 is one: 1, 3, 2, 6, 4, 5"
+    },
+    {
+     "term": "Logarithm",
+     "means": "the exponent that belongs to a result: 3² ≡ 2, so the logarithm of 2 with base 3 is 2"
+    }
+   ],
+   "slow": "Compute the power xᵏ for every x and compare. That works for a small prime, but it hides why there are sometimes several solutions and sometimes none. For large primes there are far too many x to try.",
+   "trick": "On ordinary numbers you solve x² = 9 with logarithms: a power becomes a multiplication. The same works with remainders. Write every residue as a power of a primitive root g. Then “raise x to the power k” becomes “multiply its exponent by k”. The hard question about powers turns into an easy question about exponents.",
+   "walk": {
+    "inputs": {
+     "k": "2",
+     "a": "2",
+     "p": "7"
+    },
+    "steps": [
+     "The powers of 1 and of 2 do not reach all residues modulo 7. The powers of 3 do: 1, 3, 2, 6, 4, 5.",
+     "The target 2 is 3², so its exponent is 2.",
+     "Write x = 3ʸ. Then x² has the exponent 2 · y. Exponents repeat after 6 steps, so we need 2 · y ≡ 2 (mod 6).",
+     "y = 1 fits: 2 · 1 = 2. y = 4 fits too: 2 · 4 = 8 ≡ 2 (mod 6).",
+     "So x = 3¹ = 3 and x = 3⁴ = 81 ≡ 4 (mod 7)."
+    ]
+   },
+   "use": "Use it for equations with an unknown base, xᵏ ≡ a modulo a prime, and to find out how many solutions they have."
+  }
+ },
+ "montgomery": {
+  "idea": "Adding copies of n clears the low bits. What is left is to find the right number of copies with one multiplication, and to keep the extra factor under control.",
+  "when": [
+   "Millions of products under one fixed odd modulus",
+   "Fast modular powers in primality tests or cryptography",
+   "`%` dominates the profile"
+  ],
+  "derive": [
+   {
+    "text": "Let R = 2^k be larger than n. For a number t we want t/R modulo n. If t were a multiple of R, a shift would do it."
+   },
+   {
+    "text": "Adding q·n does not change the remainder modulo n. Choose q so that the low k bits of the sum are 0. In the formula, n⁻¹ is the inverse of n: the number that gives 1 together with n modulo R.",
+    "math": "t + q·n ≡ 0 (mod R)  ⇔  q ≡ t·(−n⁻¹) (mod R)"
+   },
+   {
+    "text": "This inverse exists exactly when n is odd. It depends only on n, so the code computes it once as `negativeInverse`."
+   },
+   {
+    "text": "The result is t/R, so a factor R is lost. Store every number a as a·R modulo n. After multiplying and reducing, exactly one factor R is left, and the product is again in this form.",
+    "math": "(a·R)·(b·R) / R = (a·b)·R"
+   },
+   {
+    "text": "One last reduction removes the remaining R. After a shift the value is below 2n, so subtracting n at most once is enough."
+   },
+   {
+    "text": "The inverse comes from a loop that doubles the number of correct bits: if n·v is 1 plus an error e, then n·v·(2 − n·v) is 1 − e². An error divisible by 2^j becomes divisible by 2^(2j)."
+   }
+  ],
+  "proof": "q makes t + q·n divisible by R, so the shift is exact and the result is ≡ t·R⁻¹ modulo n. For t < n·R, it is below (nR + Rn)/R = 2n, so one conditional subtraction puts it in 0..n − 1. Products of two residues are below n² < nR.",
+  "cost": "Each reduction uses two products with masks, one addition, one shift and one comparison: O(1) word operations. The setup takes O(log k) Newton steps plus the search for k. Only a few words are stored.",
+  "breaks": [
+   {
+    "if": "n is even",
+    "then": "n·v is always even, so it is never ≡ 1 modulo 2^k. No q can clear an odd t, and the shift drops nonzero bits."
+   },
+   {
+    "if": "n exceeds 2³⁰ in this code",
+    "then": "That bound leaves room to spare, but from n ≥ 2³¹ on, t + q·n can pass 2⁶⁴. Real 64-bit versions hold t in 128 bits."
+   }
+  ],
+  "traps": [
+   "The conversion `((a%n)<<k)%n` still uses `%`. For a single product this is slower than plain `a*b%n`.",
+   "1 in Montgomery form is R mod n, not 1. A power loop must start from that value.",
+   "Never mix a converted and a plain number. The product comes out with a wrong power of R."
+  ],
+  "worked": {
+   "inputs": {
+    "a": "7",
+    "b": "6",
+    "n": "13"
+   },
+   "steps": [
+    "R = 16. 13·5 = 65 ≡ 1 (mod 16), so −13⁻¹ ≡ 11",
+    "7·16 = 112 ≡ 8 and 6·16 = 96 ≡ 5 (mod 13)",
+    "t = 8·5 = 40, low bits 8, q = 8·11 = 88 ≡ 8 (mod 16)",
+    "(40 + 8·13)/16 = 144/16 = 9",
+    "Leave the form: t = 9, q = 9·11 = 99 ≡ 3, (9 + 39)/16 = 3",
+    "Check: 42 = 3·13 + 3"
+   ],
+   "result": "7·6 ≡ 3 (mod 13)"
+  },
+  "recall": [
+   {
+    "q": "What does 9 represent in the middle of the example?",
+    "a": "42·R mod 13: 3·16 = 48 ≡ 9. It is the product in Montgomery form."
+   },
+   {
+    "q": "Can two Montgomery forms be added directly?",
+    "a": "Yes. aR + bR = (a + b)R. Only a conditional subtraction of n is needed."
+   },
+   {
+    "q": "Why start Newton's iteration with inv = 1?",
+    "a": "n is odd, so n·1 ≡ 1 modulo 2. One bit is correct, then 2, 4, 8, and so on."
+   }
+  ],
+  "related": [
+   "binary-power",
+   "inverse",
+   "factoring-exponentiation",
+   "miller-rabin"
+  ],
+  "start": {
+   "ask": "How do you compute a · b modulo n many millions of times without a slow division each time? A small case: 2 · 3 = 6 leaves 1 modulo 5. Montgomery multiplication gets there by dropping bits instead of dividing by 5.",
+   "words": [
+    {
+     "term": "Modulo n",
+     "means": "keep only the remainder after division by n"
+    },
+    {
+     "term": "Congruent (≡)",
+     "means": "leaving the same remainder: 24 ≡ 4 (mod 5)"
+    },
+    {
+     "term": "Bit shift",
+     "means": "dropping bits on the right: shifting by 3 bits divides by 8"
+    },
+    {
+     "term": "Inverse",
+     "means": "the number that gives 1 together with another one, modulo some number; 5 · 5 = 25 ≡ 1 (mod 8)"
+    }
+   ],
+   "slow": "The direct way is `a*b%n`. The operator % is a real division, which takes a processor many times longer than a multiplication. A modular power or a primality test does thousands of them, and each one starts from zero.",
+   "trick": "Dividing by 8 is easy for a computer if the number ends in three zero bits: drop them. So make the number end in zeros. You may add copies of n as often as you like, because that does not change the remainder modulo n. The right number of copies clears the low bits. Each reduction divides by 8 once, so all numbers are stored with an extra factor 8 to make up for it.",
+   "walk": {
+    "inputs": {
+     "a": "2",
+     "b": "3",
+     "n": "5"
+    },
+    "steps": [
+     "Take R = 8, the first power of two above 5.",
+     "Store the factors times 8, modulo 5: 2 · 8 = 16 becomes 1, and 3 · 8 = 24 becomes 4.",
+     "Multiply: 1 · 4 = 4. Add 4 copies of 5: 4 + 20 = 24, which is 11000 in binary. Drop three zeros: 24 / 8 = 3.",
+     "3 is the product with the extra factor 8. Reduce once more: 3 + 1 · 5 = 8, and 8 / 8 = 1.",
+     "So 2 · 3 leaves 1 modulo 5."
+    ]
+   },
+   "use": "Use it inside long chains of multiplications with one fixed odd modulus, such as modular powers, primality tests and cryptography."
+  }
+ },
+ "factoring-exponentiation": {
+  "idea": "Cheap factors lead to the logarithm and back. What is left is to say which numbers have a logarithm, and why each factor clears exactly one bit.",
+  "when": [
+   "Powers of odd numbers modulo a power of two",
+   "Hardware where shifts and additions are cheap",
+   "Constant work per power, whatever y is"
+  ],
+  "derive": [
+   {
+    "text": "Work modulo 2^D, here with D = 10. The powers of 5 are exactly the numbers that leave 1 when divided by 4. So each such number x is 5^e for some e. The code stores 4·e as its logarithm."
+   },
+   {
+    "text": "An odd x leaves 1 or 3 when divided by 4. If it leaves 3, use −x, which leaves 1. The minus sign matters only for an odd exponent y."
+   },
+   {
+    "text": "Let bit n be the lowest 1 above bit 0. Multiplying by 2ⁿ + 1 adds a copy of x shifted by n places. The two ones at bit n cancel, and nothing below changes.",
+    "math": "(1 + 2ⁿ + …)·(1 + 2ⁿ) ≡ 1 (mod 2ⁿ⁺¹)"
+   },
+   {
+    "text": "Going from n = 2 upward, x ends at 1, which has the logarithm 0. Multiplying added the logarithms of the factors, so the logarithm of x is minus their sum. Here L(x) stands for the stored logarithm.",
+    "math": "L(x) = −Σ L(2ⁿ + 1)"
+   },
+   {
+    "text": "Raising to the power y multiplies the logarithm by y."
+   },
+   {
+    "text": "To go back, use that L(2ⁿ + 1) has its lowest 1 exactly at bit n. For each bit n that is 1 in the remaining logarithm, multiply a by 2ⁿ + 1 and subtract that entry. The bit is cleared, and lower bits stay 0."
+   }
+  ],
+  "proof": "First loop: a step multiplies x by f and lowers lg by L(f), so L(x) + lg never changes. It starts as the logarithm of the input with lg = 0 and ends with L(1) = 0, so lg is then that logarithm. Second loop: a_now·5^(lg/4) stays constant. Each step clears bit n without touching lower bits, so lg ends at 0 and a_now is a·x^y.",
+  "cost": "Two loops of D − 2 rounds with one shift and one addition each: O(d) per power, plus one product `lg*y`. The table is built here by listing all 2^(D−2) powers of 5, which is O(2^d). It holds D entries.",
+  "breaks": [
+   {
+    "if": "x is even",
+    "then": "Even numbers are not invertible, so no logarithm exists. Write x = 2^s·u, handle u here and multiply by 2^(s·y)."
+   },
+   {
+    "if": "factor 3 = 2¹ + 1 is included",
+    "then": "3 ≡ 3 (mod 4) is not a power of 5, so it has no table entry. The sign step replaces it."
+   }
+  ],
+  "traps": [
+   "`x>>n&1` parses as `(x>>n)&1`. The loops must run upward, because each factor changes higher bits.",
+   "The logarithm is masked modulo 2^D, not 2^(D−2), since it is stored times 4.",
+   "Use unsigned types. The subtractions wrap on purpose."
+  ],
+  "worked": {
+   "inputs": {
+    "a": "3",
+    "x": "5",
+    "y": "3"
+   },
+   "steps": [
+    "Table: L(5) = 4, L(9) = 280, L(17) = 624, L(33) = 480, L(129) = 896, L(257) = 768, L(513) = 512",
+    "Clear x: 5·5 = 25, ·9 = 225, ·33 ≡ 257, ·257 ≡ 513, ·513 ≡ 1 (mod 1024)",
+    "lg = −(4 + 280 + 480 + 768 + 512) = −2044 ≡ 4",
+    "lg·y = 12, bits 2 and 3 are set",
+    "a: 3·5 = 15, lg 8. 15·9 = 135, lg 8 − 280 ≡ 752",
+    "135·17 ≡ 247, lg 128. 247·129 ≡ 119, lg 256",
+    "119·257 ≡ 887, lg 512. 887·513 ≡ 375, lg 0"
+   ],
+   "result": "3·5³ = 375 (mod 1024)"
+  },
+  "recall": [
+   {
+    "q": "Why does y matter only modulo 2^(D−2) for x ≡ 1 (mod 4)?",
+    "a": "5 has order 2^(D−2), so exponents of x repeat with that period. In the code, L·y with L a multiple of 4 hides the upper bits of y."
+   },
+   {
+    "q": "Why is the lowest set bit of L(2ⁿ + 1) equal to n?",
+    "a": "1 + 2ⁿ has order 2^(D−n) for n ≥ 2, so its exponent e has exactly n − 2 factors of two. L = 4e has n."
+   },
+   {
+    "q": "How does this compare with binary powering?",
+    "a": "Binary powering needs up to 2·log₂ y full products. This needs one, plus about 2D shift and add pairs, and works only modulo powers of two."
+   }
+  ],
+  "related": [
+   "binary-power",
+   "montgomery",
+   "discrete-log",
+   "primitive-root"
+  ],
+  "start": {
+   "ask": "How can you compute a power such as 5² modulo 1024 with little more than shifts and additions? The result here is 25. The idea is the one behind old slide rules: turn the number into a logarithm, multiply the logarithm, and turn it back.",
+   "words": [
+    {
+     "term": "Modulo 1024",
+     "means": "keep only the last 10 binary digits, because 1024 = 2¹⁰"
+    },
+    {
+     "term": "Congruent (≡)",
+     "means": "leaving the same remainder: 1025 ≡ 1 (mod 1024)"
+    },
+    {
+     "term": "Logarithm",
+     "means": "the exponent that belongs to a result; the logarithm of a product is the sum of the logarithms"
+    },
+    {
+     "term": "Bit n",
+     "means": "the binary digit with the value 2ⁿ; bit 3 has the value 8"
+    }
+   ],
+   "slow": "Repeated squaring needs up to two full multiplications for each binary digit of the exponent, so about 60 for a 30-digit binary exponent. On small chips without a fast multiplier, each of them is slow.",
+   "trick": "Multiplying by 5, 9, 17 or 33 is cheap: x · 9 is x · 8 + x, one shift and one addition. Each of these factors can clear one chosen bit and leaves all lower bits alone. So multiply x by such factors until it becomes 1, and note the logarithm of every factor from a small table. Together they give the logarithm of x. Multiply it by the exponent, then run the same game backwards to build the power.",
+   "walk": {
+    "inputs": {
+     "a": "1",
+     "x": "5",
+     "y": "2"
+    },
+    "steps": [
+     "5 is 101 in binary. Multiply by 5, 9, 33, 257 and 513, always clearing the lowest bit that is still 1 above bit 0. x becomes 1.",
+     "Subtract the logarithms 4, 280, 480, 768 and 512 from 0. Modulo 1024 this leaves 4, the logarithm of x = 5.",
+     "The exponent is 2: 4 · 2 = 8.",
+     "Go back: start with 1 and spend the logarithm 8 bit by bit. The factors are 9, 17, 129, 257 and 513.",
+     "a goes 1, 9, 153, 281, 537, 25. The logarithm is 0, and the answer is 25 = 5²."
+    ]
+   },
+   "use": "Use it for fast powers modulo 2¹⁶ or 2³², for example in hash functions or on hardware without a fast multiplier."
+  }
+ },
+ "fermat-test": {
+  "idea": "The test checks one law for primes. What is left is to see why the law is true, and why passing the test proves nothing.",
+  "when": [
+   "Quickly reject large composite numbers",
+   "A first filter before a stronger test",
+   "Questions about pseudoprimes or Carmichael numbers"
+  ],
+  "derive": [
+   {
+    "text": "Let n be prime and a not a multiple of n. Multiply each of 1, 2, …, n − 1 by a and keep the remainders. No two become equal, because a·i ≡ a·j means that n divides a·(i − j), and then i = j."
+   },
+   {
+    "text": "So the results are the same numbers in another order, and their product is the same as before. Written with factorials:",
+    "math": "(n−1)! ≡ a^(n−1)·(n−1)! (mod n)"
+   },
+   {
+    "text": "The prime n divides none of the factors 1 to n − 1. So (n−1)! can be cancelled on both sides.",
+    "math": "a^(n−1) ≡ 1 (mod n)"
+   },
+   {
+    "text": "Now read it backwards. If a^(n−1) does not leave 1, n cannot be prime. The base a is then called a witness."
+   },
+   {
+    "text": "The other direction fails. 561 = 3 · 11 · 17 gives 1 for every base that shares no factor with it. So a pass only means “probably prime”, and more bases help only for some numbers."
+   }
+  ],
+  "proof": "`false` is always right for bases from 2 to n − 2, by the contrapositive of the theorem. For `true` there is only a probability bound: if some base coprime to n fails, the passing bases form a proper subgroup, hence at most half of the coprime residues. This gives nothing if no coprime base fails.",
+  "cost": "One modular power takes O(log n) products, and b bases give O(b log n). A few integers give O(1) space.",
+  "breaks": [
+   {
+    "if": "n is a Carmichael number",
+    "then": "For 561 = 3·11·17, the values 2, 10 and 16 all divide 560. So a⁵⁶⁰ ≡ 1 modulo each prime for every coprime a, and only a base sharing a factor exposes it."
+   },
+   {
+    "if": "a base is a multiple of n",
+    "then": "The power is 0, so a prime is rejected: n = 7 with base 7. The visualizer blocks bases above n − 2."
+   }
+  ],
+  "traps": [
+   "n = 1 gives a⁰ = 1 and the C++ returns true. Handle n < 2 before the call.",
+   "Bases 1 and n − 1 always pass for odd n. They test nothing.",
+   "`a*a%m` overflows `long long` for n above about 3·10⁹."
+  ],
+  "worked": {
+   "inputs": {
+    "n": "341",
+    "bases": "2 3"
+   },
+   "steps": [
+    "341 = 11·31 is composite, and the exponent is 340",
+    "Base 2: 2¹⁰ = 1024 = 3·341 + 1, so 2³⁴⁰ = (2¹⁰)³⁴ ≡ 1, pass",
+    "Base 3 modulo 11: 3¹⁰ ≡ 1, so 3³⁴⁰ ≡ 1",
+    "Base 3 modulo 31: 3³⁰ ≡ 1 and 340 = 11·30 + 10, so 3³⁴⁰ ≡ 3¹⁰ ≡ 25",
+    "The residue with 1 mod 11 and 25 mod 31 is 56, not 1"
+   ],
+   "result": "3³⁴⁰ ≡ 56 (mod 341), so 341 is composite. Base 2 alone is fooled."
+  },
+  "recall": [
+   {
+    "q": "Does failing for base 3 tell you a factor of 341?",
+    "a": "No. It only proves that one exists. Finding it is a separate and harder problem."
+   },
+   {
+    "q": "Why do more bases not help against 561?",
+    "a": "Every base coprime to 561 passes. Only multiples of 3, 11 or 17 fail, and hitting one is just luck in finding a factor."
+   },
+   {
+    "q": "What extra information does the stronger test use?",
+    "a": "It looks at square roots of 1 on the way to a^(n−1). Modulo a prime these are only 1 and −1. 561 fails this with base 2."
+   }
+  ],
+  "related": [
+   "miller-rabin",
+   "binary-power",
+   "trial-prime",
+   "pollard-rho"
+  ],
+  "start": {
+   "ask": "How can you show that a number is not prime without finding a factor? Take 15 and compute 2¹⁴ modulo 15. The result is 4. For a prime n, the power n − 1 always leaves 1, so 15 cannot be prime. This check is the Fermat test.",
+   "words": [
+    {
+     "term": "Modulo n",
+     "means": "keep only the remainder after division by n"
+    },
+    {
+     "term": "Congruent (≡)",
+     "means": "leaving the same remainder: 16 ≡ 1 (mod 15)"
+    },
+    {
+     "term": "Composite",
+     "means": "a number above 1 that is not prime"
+    },
+    {
+     "term": "Base",
+     "means": "the number we raise to the power, here 2"
+    },
+    {
+     "term": "Residue",
+     "means": "a possible remainder, here 0 to n − 1"
+    }
+   ],
+   "slow": "To prove that a number is composite, you could look for a divisor up to its square root. For a number with 20 digits this can take several billion divisions. All that work searches for a factor, although the question was only whether one exists.",
+   "trick": "Primes obey a law that Fermat found: if n is prime and a is not a multiple of n, then a multiplied by itself n − 1 times leaves 1 modulo n. So test the law. If the result is not 1, the number has broken a law for primes and is composite. If the result is 1, the number behaves like a prime, but that is only a strong hint, because a few composite numbers obey the law too.",
+   "walk": {
+    "inputs": {
+     "n": "15",
+     "bases": "2"
+    },
+    "steps": [
+     "n = 15, so compute 2¹⁴ modulo 15. In binary 14 = 8 + 4 + 2.",
+     "Squares of 2 modulo 15: 2² = 4, 2⁴ = 16 ≡ 1, and 2⁸ ≡ 1.",
+     "Multiply the needed ones: 4 · 1 · 1 = 4.",
+     "A prime would have to give 1. We got 4, so 15 is composite."
+    ]
+   },
+   "use": "Use it as a quick first filter that throws out most composite numbers. For a reliable answer take the Miller–Rabin test."
+  }
+ },
+ "miller-rabin": {
+  "idea": "The row of squares gives a prime away. What is left is to prove the rule about 1 and −1, and to say exactly when a base passes.",
+  "when": [
+   "Primality of 64-bit numbers",
+   "Many large numbers, no factors needed",
+   "Finding a random large prime"
+  ],
+  "derive": [
+   {
+    "text": "Let n be prime and x² ≡ 1 (mod n). Then n divides x² − 1 = (x − 1)·(x + 1). A prime that divides a product divides one of the factors. So x leaves 1 or −1.",
+    "math": "x² ≡ 1 ⇒ x ≡ 1 or x ≡ −1 (mod n)"
+   },
+   {
+    "text": "Take all factors 2 out of n − 1. Then a^(n−1) is reached from a^d by squaring s times.",
+    "math": "n − 1 = d·2^s:   a^d, a^(2d), a^(4d), …, a^(n−1)"
+   },
+   {
+    "text": "For a prime n the last entry is 1, by Fermat’s theorem. Go back from there: before a 1 stands 1 or −1. So either the whole row is 1, or a −1 stands somewhere before the last entry."
+   },
+   {
+    "text": "A base therefore passes if a^d is 1 or −1, or if one of the next s − 1 squares is −1. Otherwise n is composite, without any doubt."
+   },
+   {
+    "text": "A pass alone is not a proof. But the smallest composite number that passes with all four bases 2, 3, 5 and 7 is 3,215,031,751. Below it, four passes prove that n is prime."
+   }
+  ],
+  "proof": "A prime passes for every base, by the chain argument, so `false` is always right. For `true`, a composite odd n passes for at most a quarter of all bases (Rabin's bound). The fixed bases 2, 3, 5, 7 are exact below 3,215,031,751, because that is the smallest composite passing all four, found by exhaustive computation.",
+  "cost": "One power of O(log n) products per base. The s − 1 later squarings are part of the same count, so b bases cost O(b log n). Space is O(1).",
+  "breaks": [
+   {
+    "if": "only base 2 is used",
+    "then": "2047 = 23·89 passes. 2¹¹ = 2048 ≡ 1 and 1023 = 11·93, so 2¹⁰²³ ≡ 1 at once."
+   },
+   {
+    "if": "n is far above the proven limit",
+    "then": "The answer true becomes a guess for these four bases, and `x*b` overflows 64 bits for n above 2³²."
+   }
+  ],
+  "traps": [
+   "Handle the small primes first. For n = 7 the base 7 would give 0 and reject a prime.",
+   "Loop from i = 1 to s − 1, not s. The s-th squaring is a^(n−1) and can no longer be −1 for a prime.",
+   "Seeing 1 in the chain without −1 before it means composite. Do not treat it as a pass."
+  ],
+  "worked": {
+   "inputs": {
+    "n": "2047"
+   },
+   "steps": [
+    "No division by 2, 3, 5, 7 works. 2046 = 1023·2¹, so d = 1023 and s = 1",
+    "Base 2: 2¹¹ = 2048 ≡ 1, so 2¹⁰²³ = (2¹¹)⁹³ ≡ 1, pass",
+    "Base 3: 3¹⁰²³ ≡ 1565 (mod 2047)",
+    "1565 is neither 1 nor 2046",
+    "s − 1 = 0, so no squaring is left and base 3 is a witness"
+   ],
+   "result": "2047 is composite"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Miller–Rabin",
+    "Fermat",
+    "Trial division"
+   ],
+   "rows": [
+    [
+     "Time",
+     "O(b log n)",
+     "O(b log n)",
+     "O(√n)"
+    ],
+    [
+     "Always fooled by",
+     "no number",
+     "Carmichael numbers",
+     "no number"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "If you see x² ≡ 1 with x not ±1, how do you get a factor?",
+    "a": "n divides (x − 1)(x + 1) but neither factor, so gcd(x − 1, n) is a proper divisor."
+   },
+   {
+    "q": "What happens for n ≡ 3 (mod 4)?",
+    "a": "Then s = 1. The test reduces to a^((n−1)/2) ≡ ±1, with no squarings after it."
+   },
+   {
+    "q": "With random bases, how likely is an error after 20 rounds on a fixed composite?",
+    "a": "At most 4⁻²⁰, about 10⁻¹². This is per composite number tested, not the probability that a survivor is composite."
+   }
+  ],
+  "related": [
+   "fermat-test",
+   "pollard-rho",
+   "montgomery",
+   "trial-prime"
+  ],
+  "start": {
+   "ask": "Is a large number prime? The answer should be quick and reliable, even for numbers that fool simpler tests. For 121 the test says no: with the base 2 it finds a result that no prime could give (121 is 11 · 11). It is called the Miller–Rabin test.",
+   "words": [
+    {
+     "term": "Modulo n",
+     "means": "keep only the remainder after division by n"
+    },
+    {
+     "term": "Congruent (≡)",
+     "means": "leaving the same remainder"
+    },
+    {
+     "term": "−1 modulo n",
+     "means": "the same as n − 1: modulo 121 it is 120"
+    },
+    {
+     "term": "Composite",
+     "means": "a number above 1 that is not prime"
+    },
+    {
+     "term": "Witness",
+     "means": "a base whose result proves that n is composite"
+    }
+   ],
+   "slow": "Trial division needs billions of steps for a number with 20 digits. The Fermat test is quick: a prime n gives 1 for the power n − 1. But some composite numbers, such as 561, also give 1 for every base without a common factor, and so they slip through.",
+   "trick": "Do not look only at the final 1, but at how it was reached. The last steps of the power are squarings. Modulo a prime, only two numbers have the square 1, namely 1 and −1. So in the row of squares the first 1 must come right after a −1, or the row must start with 1. If neither happens, n cannot be prime.",
+   "walk": {
+    "inputs": {
+     "n": "121"
+    },
+    "steps": [
+     "The small primes 2, 3, 5 and 7 do not divide 121.",
+     "121 − 1 = 120 = 15 · 8, and 8 = 2³. So start with the power 15 and look at the squares.",
+     "2¹⁵ leaves 98 modulo 121. That is neither 1 nor 120.",
+     "Square: 98² leaves 45. Square again: 45² leaves 89. Still no 120.",
+     "For a prime, the row would start with 1 or contain 120. So 121 is composite."
+    ]
+   },
+   "use": "This is the standard test for primes beyond about 10¹², and the first step before you try to factor such a number."
+  }
+ },
+ "pollard-rho": {
+  "idea": "A repeated value modulo p betrays the factor. What is left is to notice the repeat without storing the whole walk, and to deal with bad luck.",
+  "when": [
+   "Factor a 64-bit composite",
+   "Trial division up to the smallest prime factor is too slow",
+   "Constant memory is required"
+  ],
+  "derive": [
+   {
+    "text": "The walk follows f(x) = x² + c modulo n. If p divides n, the remainders modulo p follow the same rule. So there is a hidden walk modulo p inside the visible one."
+   },
+   {
+    "text": "The hidden walk has at most p different values and each value decides the next one. So it must enter a cycle. If f mixes the values well, this happens after about √p steps."
+   },
+   {
+    "text": "Two positions that are equal modulo p have a difference that p divides. And p also divides n. So the gcd shows it.",
+    "math": "xᵢ ≡ xⱼ (mod p) ⇒ p divides gcd(|xᵢ − xⱼ|, n)"
+   },
+   {
+    "text": "Storing all positions is not needed. Let one walker take one step and the other one two steps per round. Inside the cycle the distance changes by one each round, so the fast walker must land on the slow one."
+   },
+   {
+    "text": "If the gcd is n itself, the walkers became equal modulo all factors at the same moment. That separates nothing, so start again with the next c."
+   }
+  ],
+  "proof": "Any returned d divides n and satisfies 1 < d < n, so it is a proper factor. That part is certain. The running time is not proven: it rests on the heuristic that x² + c behaves like a random function modulo p.",
+  "cost": "The expected number of iterations is O(√p) with p the smallest prime factor, so at most about n^(1/4). Each iteration does three evaluations and one gcd of O(log n). Two walkers use O(1) space.",
+  "breaks": [
+   {
+    "if": "n is prime",
+    "then": "The only possible gcds are 1 and n, so the function loops forever over c. Run a primality test first."
+   },
+   {
+    "if": "f is linear, such as x + c",
+    "then": "The sequence modulo p has period p instead of about √p, so nothing is gained over trial division."
+   }
+  ],
+  "traps": [
+   "`x*x+c` must fit: n < 2³¹ is safe here. For 64-bit n use `__int128`.",
+   "The factor may be composite. Recurse on both d and n/d.",
+   "c = 0 and c = −2 have special structure and behave badly. The code starts at c = 1."
+  ],
+  "worked": {
+   "inputs": {
+    "n": "1517"
+   },
+   "steps": [
+    "f(x) = x² + 1 mod 1517, both start at 2",
+    "Terms: 2, 5, 26, 677, then 677² + 1 = 458330 ≡ 196, then 492, then 862",
+    "slow 5, fast 26: gcd(21, 1517) = 1",
+    "slow 26, fast 196: gcd(170, 1517) = 1",
+    "slow 677, fast 862: difference 185 = 5·37, gcd = 37",
+    "Check: 677 = 18·37 + 11 and 862 = 23·37 + 11"
+   ],
+   "result": "1517 = 37·41, found after 3 rounds"
+  },
+  "recall": [
+   {
+    "q": "How can the gcd cost be reduced?",
+    "a": "Multiply many differences modulo n and take one gcd per batch. If the batch gives n, go back and redo it with single steps."
+   },
+   {
+    "q": "Trial division would try 2..37 here. Why does rho scale better?",
+    "a": "The number of steps grows like √p. For p near 10⁹ that is tens of thousands of steps instead of 10⁹."
+   },
+   {
+    "q": "Why compare the walkers modulo p when p is unknown?",
+    "a": "The gcd does it for us. It is above 1 exactly when the difference is divisible by some prime factor of n."
+   }
+  ],
+  "related": [
+   "floyd-cycle",
+   "miller-rabin",
+   "factorization",
+   "gcd"
+  ],
+  "start": {
+   "ask": "You know that 91 is not prime. Which factor does it have? Pollard’s rho method finds 7 after a single round, without trying 2, 3, 5 in turn. It walks through remainders in a fixed way and waits until the walk repeats itself.",
+   "words": [
+    {
+     "term": "Modulo n",
+     "means": "keep only the remainder after division by n"
+    },
+    {
+     "term": "Congruent (≡)",
+     "means": "leaving the same remainder: 26 ≡ 5 (mod 7)"
+    },
+    {
+     "term": "gcd",
+     "means": "greatest common divisor: the largest number that divides both; gcd(21, 91) = 7"
+    },
+    {
+     "term": "Cycle",
+     "means": "a part of a walk that repeats forever"
+    }
+   ],
+   "slow": "Trial division tests 2, 3, 4 and so on until it meets the smallest factor p. If p is near one billion, that is about a billion divisions.",
+   "trick": "Walk with the rule x → x² + 1, always modulo n. Now imagine the same walk modulo the unknown factor p. There are only p different values, so the walk soon meets an old value and runs in a circle, usually after about √p steps, as with shared birthdays in a group. When two positions are equal modulo p, their difference is a multiple of p. The gcd with n makes this visible, although we never knew p. The path with its circle looks like the Greek letter ρ, rho.",
+   "walk": {
+    "inputs": {
+     "n": "91"
+    },
+    "steps": [
+     "Both walkers start at 2 and use x → x² + 1 modulo 91.",
+     "The slow one takes one step: 2 → 5. The fast one takes two: 2 → 5 → 26.",
+     "Their difference is 26 − 5 = 21, and gcd(21, 91) = 7.",
+     "So 5 and 26 are equal modulo 7: both leave 5. We found the factor.",
+     "91 = 7 · 13."
+    ]
+   },
+   "use": "Use it to factor numbers up to about 10¹⁸, together with a primality test for the parts that come out."
+  }
+ },
+ "big-multiply": {
+  "idea": "Every digit pair has its place. What is left is to show that the carry never gets too large, and where the last carry of a row goes.",
+  "when": [
+   "Exact products or factorials beyond 64 bits",
+   "Numbers given as strings",
+   "Lengths up to a few thousand digits"
+  ],
+  "derive": [
+   {
+    "text": "Write both numbers with powers of ten. Each digit meets each digit once, and the powers add.",
+    "math": "A·B = Σᵢ Σⱼ aᵢ·bⱼ·10^(i+j)"
+   },
+   {
+    "text": "Take one digit aᵢ and go through all bⱼ. The cell at place i + j receives three things: what is already there, the new product, and the carry.",
+    "math": "t = out[i+j] + aᵢ·bⱼ + carry"
+   },
+   {
+    "text": "How large can t be? The cell holds at most 9 and the product is at most 81. If the carry is at most 9, t is at most 99. So the next carry is again at most 9.",
+    "math": "t ≤ 9 + 81 + 9 = 99"
+   },
+   {
+    "text": "After a row, the last carry goes to place i + m, where m is the length of the second number. Earlier rows ended one place before that, so the cell is still 0 and may be set directly."
+   },
+   {
+    "text": "The result has at most n + m digits. If the top cells stay 0, they are removed before the digits are written out."
+   }
+  ],
+  "proof": "What stays true in every round: after row i, `out` represents B times the number formed by the lowest i + 1 digits of A. Splitting t into t%10 and t/10 preserves the value, and the final carry is written into an untouched cell. After the last row the value is A·B.",
+  "cost": "n·m digit products with constant work each: O(n·m). The digit array takes O(n + m) space. With base 10⁹ blocks, the count falls by a factor of about 81.",
+  "breaks": [
+   {
+    "if": "carries are delayed until the end",
+    "then": "Cells grow to min(n, m)·81. That is safe in `int` for base 10 up to about 2.6·10⁷ digits, but base 10⁹ blocks overflow after a few additions."
+   },
+   {
+    "if": "an input is negative",
+    "then": "The character '-' is treated as the digit −3. Strip the signs and combine them separately."
+   }
+  ],
+  "traps": [
+   "Index from the back: `a[n-1-i]` is the digit of 10ⁱ.",
+   "Trimming must keep one cell. Otherwise 0·99 prints an empty string.",
+   "`out[i+m]=carry` is an assignment. Moving it inside the inner loop would overwrite digits."
+  ],
+  "worked": {
+   "inputs": {
+    "a": "96",
+    "b": "87"
+   },
+   "steps": [
+    "i = 0, digit 6: 6·7 = 42, write 2, carry 4",
+    "6·8 + 4 = 52, write 2, carry 5. out[2] = 5, so the row is 522 = 6·87",
+    "i = 1, digit 9: out[1] + 9·7 = 2 + 63 = 65, write 5, carry 6",
+    "out[2] + 9·8 + 6 = 5 + 72 + 6 = 83, write 3, carry 8. out[3] = 8",
+    "Cells from the ones: 2, 5, 3, 8",
+    "Check: 522 + 9·87·10 = 522 + 7830 = 8352"
+   ],
+   "result": "96·87 = 8352"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Schoolbook",
+    "Karatsuba",
+    "FFT"
+   ],
+   "rows": [
+    [
+     "Time for n digits",
+     "O(n²)",
+     "O(n^1.585)",
+     "O(n log n)"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "How does Karatsuba save work?",
+    "a": "It splits each number in halves and uses 3 half-size products instead of 4: (a+b)(c+d) − ac − bd gives the middle term. T(n) = 3T(n/2) + O(n)."
+   },
+   {
+    "q": "Is the bound t ≤ 99 reached?",
+    "a": "Yes, when all three parts are maximal: old digit 9, digits 9·9 and carry 9. It still fits two digits exactly, which is why the scheme works in any base."
+   },
+   {
+    "q": "When does the product have only n + m − 1 digits?",
+    "a": "When the leading part produces no final carry, for example 10·10 = 100: 2 + 2 − 1 = 3 digits."
+   }
+  ],
+  "related": [
+   "big-add",
+   "polynomial",
+   "fft",
+   "ntt"
+  ],
+  "start": {
+   "ask": "How do you multiply two numbers that are too long for any built-in type? Do it as on paper, digit by digit. A small case: 23 · 45 = 1035.",
+   "words": [
+    {
+     "term": "Place",
+     "means": "the position of a digit counted from the right: in 1035 the 5 has place 0 and the 3 has place 1"
+    },
+    {
+     "term": "Carry",
+     "means": "the tens that move to the next place: 15 means write 5, carry 1"
+    },
+    {
+     "term": "Overflow",
+     "means": "a result that is too large for its type"
+    }
+   ],
+   "slow": "Adding 45 to itself 23 times would work, but for numbers with 50 digits it never ends. Converting the inputs to `long long` is quick but wrong: beyond about 19 digits the values do not fit.",
+   "trick": "A digit pair is a tiny problem: at most 9 · 9 = 81. Its place is easy as well: hundreds times tens are thousands, so the places add up. Digit i of one number times digit j of the other belongs to place i + j. Work through one digit of the first number at a time, add each product to what the cell already holds, and pass the tens on at once. Then every cell is a single digit at all times.",
+   "walk": {
+    "inputs": {
+     "a": "23",
+     "b": "45"
+    },
+    "steps": [
+     "Digit 3: 3 · 5 = 15, write 5 at place 0, carry 1.",
+     "3 · 4 + 1 = 13, write 3 at place 1. The carry 1 goes to place 2. The cells now show 135 = 3 · 45.",
+     "Digit 2 starts one place further left: 2 · 5 + 3 = 13, write 3 at place 1, carry 1.",
+     "2 · 4 + 1 in the cell + 1 carried = 10, write 0 at place 2. The carry 1 goes to place 3.",
+     "The cells read 1035."
+    ]
+   },
+   "use": "Use it for exact products of numbers with up to a few thousand digits, for example large factorials."
+  }
+ },
+ "ntt": {
+  "idea": "The FFT steps stay the same. What is left is to find the circle of points modulo a prime, and to come back from values to coefficients.",
+  "when": [
+   "Convolution modulo a given prime such as 998244353",
+   "Exact integer products of long arrays",
+   "Counting problems with generating functions"
+  ],
+  "derive": [
+   {
+    "text": "Let g be a primitive root of the prime p: its powers reach every remainder from 1 to p − 1. If n divides p − 1, a suitable power of g returns to 1 after exactly n steps.",
+    "math": "w = g^((p−1)/n),   wⁿ ≡ 1 (mod p)"
+   },
+   {
+    "text": "Half-way round, w^(n/2) has the square 1 but is not 1 itself. Modulo a prime this leaves only −1. So opposite points differ only by the sign, and the butterfly of the FFT works: E and O are the even and the odd part of the polynomial.",
+    "math": "A(±w^k) = E(w^(2k)) ± w^k·O(w^(2k))"
+   },
+   {
+    "text": "Transform both lists, filled up with zeros to length n, and multiply the values point by point. These are the values of the product."
+   },
+   {
+    "text": "To go back, run the same transform with the inverse of w. Coefficient j then meets the sum of all powers of w^(j−i). This sum is n for j = i. Otherwise it goes round the circle evenly and gives 0.",
+    "math": "Σₖ w^(k(j−i)) = n if j = i, else 0"
+   },
+   {
+    "text": "So every coefficient comes back n times too large. Multiply by the inverse of n modulo p."
+   }
+  ],
+  "proof": "The forward pass evaluates at all n powers of w, by induction on `len` as in the FFT. If S = Σ r^k with rⁿ = 1 and r ≠ 1, then r·S = S, so S = 0. This proves the inversion formula. The product has degree below n thanks to the padding, so n values determine it.",
+  "cost": "Three transforms with log₂ n stages of n/2 butterflies: O(n log n). Pointwise products are O(n). The padded arrays take O(n) space.",
+  "breaks": [
+   {
+    "if": "n does not divide p − 1",
+    "then": "No element of order n exists. For p = 257, p − 1 = 2⁸, so lengths above 256 are impossible."
+   },
+   {
+    "if": "true coefficients reach p or more",
+    "then": "Only residues come back. (20x)² gives 400 ≡ 143 modulo 257. Use a larger prime, or several with CRT."
+   }
+  ],
+  "traps": [
+   "`u-v` may be negative: add MOD before `%`.",
+   "The length must cover deg A + deg B + 1. A shorter one wraps around and mixes high terms into low ones.",
+   "Do not forget the final factor n⁻¹, and use w⁻¹ in the backward pass. Omitting the latter reverses the order of the coefficients 1..n−1."
+  ],
+  "worked": {
+   "inputs": {
+    "a": "1 2",
+    "b": "3 4"
+   },
+   "steps": [
+    "Need 3 coefficients, so n = 4. w = 3⁶⁴ ≡ 241 ≡ −16, and (−16)² = 256 ≡ −1",
+    "A(x) = 1 + 2x at 1, w, w², w³: 3, −31 ≡ 226, −1 ≡ 256, 33",
+    "B(x) = 3 + 4x: 7, −61 ≡ 196, −1 ≡ 256, 67",
+    "Products: 21, (−31)(−61) = 1891 ≡ 92, 1, 33·67 = 2211 ≡ 155",
+    "c₀: 21 + 92 + 1 + 155 = 269 ≡ 12, and 12/4 = 3",
+    "c₁ with w⁻¹ = 16: 21 + 92·16 − 1 − 155·16 = −988 ≡ 40, and 40/4 = 10",
+    "c₂: 21 − 92 + 1 − 155 = −225 ≡ 32, and 32/4 = 8"
+   ],
+   "result": "3 + 10x + 8x²"
+  },
+  "recall": [
+   {
+    "q": "Why is 998244353 so popular?",
+    "a": "998244353 − 1 = 2²³·7·17, so transforms up to length 2²³ exist, and 3 is a primitive root."
+   },
+   {
+    "q": "What does c₃ come out as in the example, and why?",
+    "a": "0. The product has degree 2, and the padded length 4 leaves one unused coefficient."
+   },
+   {
+    "q": "Which property fails modulo a composite number?",
+    "a": "w² = 1 no longer forces w = ±1, so w^(n/2) = −1 is not guaranteed, and n may have no inverse."
+   }
+  ],
+  "related": [
+   "fft",
+   "polynomial",
+   "primitive-root",
+   "garner"
+  ],
+  "start": {
+   "ask": "Multiply (1 + x) by (1 + 2x). The result is 1 + 3x + 2x². For polynomials with thousands of terms this can be done very quickly with a fast Fourier transform (FFT), but that one uses rounded decimal numbers. The number theoretic transform, NTT, is the same method with whole numbers only.",
+   "words": [
+    {
+     "term": "Polynomial",
+     "means": "a sum such as 1 + 3x + 2x²; its coefficients are 1, 3, 2"
+    },
+    {
+     "term": "Modulo 257",
+     "means": "keep only the remainder after division by the prime 257"
+    },
+    {
+     "term": "Congruent (≡)",
+     "means": "leaving the same remainder: −16 ≡ 241 (mod 257)"
+    },
+    {
+     "term": "Inverse",
+     "means": "the number that undoes a multiplication: 4 · 193 = 772 ≡ 1 (mod 257), so multiplying by 193 divides by 4"
+    },
+    {
+     "term": "Root of unity",
+     "means": "a number whose powers return to 1 after exactly n steps, like points on a circle"
+    }
+   ],
+   "slow": "Multiplying each term by each term costs n² steps. The FFT reduces this to about n · log n steps, but it computes with sines and cosines. These are rounded, and for large coefficients the rounding can change the final whole numbers.",
+   "trick": "A polynomial is also fixed by its values at enough points, and values are multiplied point by point. The FFT is quick because its points go round a circle: opposite points have the same square, so one computation serves both. Remainders modulo a prime contain such circles as well. Modulo 257 the powers of 241 are 1, 241, 256, 16 and then 1 again. So the same steps work with whole numbers, and nothing is rounded.",
+   "walk": {
+    "inputs": {
+     "a": "1 1",
+     "b": "1 2"
+    },
+    "steps": [
+     "The result has 3 coefficients, so use 4 points: 1, 241, 256 and 16 modulo 257.",
+     "Values of 1 + x at these points: 2, 242, 0, 17.",
+     "Values of 1 + 2x: 3, 226, 256, 33.",
+     "Multiply point by point: 6, 208, 0, 47 (modulo 257).",
+     "Go back with the inverse transform. It gives 4, 12, 8, 0, which is 4 times too large.",
+     "Multiply by 193, the inverse of 4: 1, 3, 2, 0. So the product is 1 + 3x + 2x²."
+    ]
+   },
+   "use": "Use it to multiply long polynomials when the answer is wanted modulo a prime such as 998244353, for example in counting problems."
+  }
+ },
+ "totient-sieve": {
+  "idea": "Each prime acts once on each of its multiples. What is left is the formula for its share, and the reason why the order of the primes does not matter.",
+  "when": [
+   "φ for all numbers up to n",
+   "Count coprime pairs or reduced fractions up to n",
+   "Sums of gcd values over a range"
+  ],
+  "derive": [
+   {
+    "text": "Among the numbers 1 to i, one in p is a multiple of p. Removing them keeps the share 1 − 1/p. The shares of different primes are independent, so they multiply.",
+    "math": "φ(i) = i · Π (1 − 1/p),  over the different primes p of i"
+   },
+   {
+    "text": "Factors can be applied in any order. So begin with i, and let the primes 2, 3, 5 and so on act one after the other."
+   },
+   {
+    "text": "Applying the share of p means subtracting the p-th part. The division has no remainder, because the factor p of j is still in the entry: earlier primes never remove it.",
+    "math": "phi[j] ← phi[j] − phi[j]/p"
+   },
+   {
+    "text": "When the loop reaches p, all smaller primes are done. A composite p has a smaller prime factor, so its entry has already become smaller. So `phi[p]==p` holds only for primes."
+   }
+  ],
+  "proof": "What stays true in every round: after handling all primes up to p, phi[j] = j·Π(1 − 1/q) over primes q ≤ p dividing j. The division is exact because the factor p of j is still present: earlier steps removed one factor q each and multiplied by q − 1. At the end all primes dividing j have acted, so phi[j] = φ(j).",
+  "cost": "Prime p makes ⌊n/p⌋ updates. The sum of n/p over primes is O(n log log n), as in the sieve of Eratosthenes. One array of n + 1 integers gives O(n) space.",
+  "breaks": [
+   {
+    "if": "the inner loop starts at p², as in the prime sieve",
+    "then": "6 is skipped by 3: phi[6] = 3 instead of 2. Here every multiple needs the correction, not only the unmarked ones."
+   },
+   {
+    "if": "the outer loop stops at √n",
+    "then": "Large primes never act. phi[7] would stay 7 for n = 12, and phi[10] would stay 5."
+   }
+  ],
+  "traps": [
+   "Test `phi[p]==p` before the inner loop changes phi[p] itself.",
+   "phi[0] stays 0 and phi[1] = 1. Sums over 1..n must include 1.",
+   "Sums of φ grow like 3n²/π², so use `long long` for totals."
+  ],
+  "worked": {
+   "inputs": {
+    "n": "12"
+   },
+   "steps": [
+    "Start: phi[i] = i",
+    "p = 2 on 2, 4, 6, 8, 10, 12: values 1, 2, 3, 4, 5, 6",
+    "p = 3 on 3, 6, 9, 12: 3 − 1 = 2, 3 − 1 = 2, 9 − 3 = 6, 6 − 2 = 4",
+    "p = 4 has phi 2, skip",
+    "p = 5 on 5, 10: 5 − 1 = 4, 5 − 1 = 4",
+    "p = 7: 6, and p = 11: 10",
+    "φ(12) = 4: the numbers 1, 5, 7, 11"
+   ],
+   "result": "φ(1..12) = 1, 1, 2, 2, 4, 2, 6, 4, 6, 4, 10, 4"
+  },
+  "recall": [
+   {
+    "q": "How many reduced fractions a/b with 0 < a < b ≤ 12 exist?",
+    "a": "φ(2) + … + φ(12) = 45. For each b, φ(b) numerators work."
+   },
+   {
+    "q": "Prove that the divisors d of n satisfy Σ φ(d) = n.",
+    "a": "Reduce the n fractions k/n for k = 1..n. Each has a denominator d | n, and denominator d occurs φ(d) times."
+   },
+   {
+    "q": "Can the linear sieve do the same in O(n)?",
+    "a": "Yes. For i·p with p the least prime factor: phi = phi[i]·p if p | i, else phi[i]·(p − 1)."
+   }
+  ],
+  "related": [
+   "totient",
+   "sieve",
+   "linear-sieve",
+   "mobius"
+  ],
+  "start": {
+   "ask": "For each number i up to a limit, how many of the numbers 1 to i share no factor with i? For i = 6 the answer is 2, namely 1 and 5. This count is Euler’s phi, and the totient sieve computes it for all i at once.",
+   "words": [
+    {
+     "term": "Coprime",
+     "means": "two numbers with no common factor above 1: 5 and 6 are coprime"
+    },
+    {
+     "term": "phi[i]",
+     "means": "how many numbers from 1 to i are coprime to i"
+    },
+    {
+     "term": "Multiple",
+     "means": "2, 4, 6, 8 are multiples of 2"
+    }
+   ],
+   "slow": "Handle each number alone: find its prime factors by trial division, then compute phi. For a table up to one million this repeats the same divisions by 2, 3 and 5 a million times.",
+   "trick": "Each prime p that divides i removes one part in p of the numbers counted for i. This job depends only on p and i. So let every prime walk through its own multiples once and take its share there. Start with phi[i] = i, as if every number counted. As a bonus you see which numbers are prime: if phi[p] is still p when you arrive, no smaller prime has touched it.",
+   "walk": {
+    "inputs": {
+     "n": "10"
+    },
+    "steps": [
+     "Start: phi[i] = i for all i up to 10.",
+     "2 is untouched, so it is prime. Halve the entries of 2, 4, 6, 8, 10: they become 1, 2, 3, 4, 5.",
+     "3 is prime. Take a third off 3, 6, 9: they become 2, 2, 6.",
+     "4 was changed before, so it is not prime. Skip it, and later 6, 8, 9 and 10.",
+     "5 is prime: 5 becomes 4, and 10 goes from 5 to 4. 7 is prime: 7 becomes 6.",
+     "The table for 1 to 10 is 1, 1, 2, 2, 4, 2, 6, 4, 6, 4."
+    ]
+   },
+   "use": "Use it when you need phi for many numbers, for example to count shortened fractions with denominators up to n, or pairs of coprime numbers."
+  }
+ },
+ "segmented-sieve": {
+  "idea": "Small primes do all the work. What is left is to find the first number each of them must cross out, and to store only the range itself.",
+  "when": [
+   "Primes in [L, R] with large R but small R − L",
+   "A prime sieve that must fit into cache",
+   "R up to about 10¹², window up to about 10⁶"
+  ],
+  "derive": [
+   {
+    "text": "Let x be a composite number in the range and p its smallest prime factor. Then x = p·k with k ≥ p, so p² ≤ x ≤ R.",
+    "math": "p ≤ √x ≤ √R"
+   },
+   {
+    "text": "So the primes up to √R are enough. An ordinary small sieve finds them; the code does it in the same loop."
+   },
+   {
+    "text": "The range has R − L + 1 numbers. Cell 0 stands for L, cell 1 for L + 1, and so on: the number x is stored in cell x − L."
+   },
+   {
+    "text": "The first multiple of p that is at least L comes from dividing L by p, rounding up, and multiplying by p again.",
+    "math": "⌈L/p⌉·p = ⌊(L + p − 1)/p⌋·p"
+   },
+   {
+    "text": "Multiples of p below p² have a smaller prime factor, so another prime removes them. And p itself must stay. So the start is the larger of p² and that first multiple."
+   },
+   {
+    "text": "The number 1 is not prime, but no prime divides it. If the range begins at 1, it is removed by hand."
+   }
+  ],
+  "proof": "A crossed number is p·k with k ≥ p ≥ 2, so it is composite. A composite x in the window has a smallest prime factor p ≤ √R with x ≥ p², and x is a multiple of p, so the loop for p reaches it. What remains is prime, except 1, which has no prime factor and is removed by hand.",
+  "cost": "Crossing costs (R − L)/p per prime, which sums to O((R−L) log log R). The small sieve costs O(√R log log R). Memory is O(R−L + √R).",
+  "breaks": [
+   {
+    "if": "the start is only the first multiple in the window",
+    "then": "For L = 2, R = 10 the prime 2 crosses out itself, and 3 does the same."
+   },
+   {
+    "if": "the window is as long as R",
+    "then": "Nothing is saved. The method then equals the ordinary sieve, so process [0, R] in blocks instead."
+   }
+  ],
+  "traps": [
+   "`p*p` and `(L+p-1)/p*p` need `long long`. The code declares p as `long long` for this reason.",
+   "Compute √R with integers, as the loop does. A rounded `sqrt` can miss the last prime, and then its square survives.",
+   "Always index `prime[j-L]`. Forgetting the offset writes out of bounds."
+  ],
+  "worked": {
+   "inputs": {
+    "low": "24",
+    "high": "40"
+   },
+   "steps": [
+    "⌊√40⌋ = 6, small primes 2, 3, 5",
+    "p = 2: start max(4, 24) = 24, cross all even numbers",
+    "p = 3: start max(9, 24) = 24, cross 24, 27, 30, 33, 36, 39",
+    "p = 5: start max(25, 25) = 25, cross 25, 30, 35, 40",
+    "Odd numbers left from 25 to 39: 29, 31, 37"
+   ],
+   "result": "29, 31, 37"
+  },
+  "recall": [
+   {
+    "q": "Why is 7 not needed for R = 40?",
+    "a": "7² = 49 > 40. The multiples 28 and 35 have the smaller prime factors 2 and 5."
+   },
+   {
+    "q": "How large are both tables for R = 10¹² and a window of 10⁶?",
+    "a": "About 10⁶ cells each. The full table would have 10¹²."
+   },
+   {
+    "q": "How would you factor every number of the window as well?",
+    "a": "Keep rest[x] = x. For each small prime divide its multiples while possible. A rest above 1 is the single prime factor above √R."
+   }
+  ],
+  "related": [
+   "sieve",
+   "linear-sieve",
+   "trial-prime",
+   "factorization"
+  ],
+  "start": {
+   "ask": "Which numbers between 20 and 30 are prime? They are 23 and 29. The interesting case is a short range with very large numbers, for example the million numbers after 10¹². The segmented sieve finds the primes there without touching the numbers below.",
+   "words": [
+    {
+     "term": "Prime",
+     "means": "a number above 1 that only 1 and itself divide"
+    },
+    {
+     "term": "Sieve",
+     "means": "crossing out all multiples of each prime; what stays is prime"
+    },
+    {
+     "term": "Segment",
+     "means": "a short piece of the number line, from L to R"
+    }
+   ],
+   "slow": "The normal sieve needs a cell for every number up to R. For R = 10¹² that is 10¹² cells, far more than the memory of a PC. Almost all of them lie below the range you care about.",
+   "trick": "A composite number up to R always has a prime factor that is at most √R. So a short list of small primes is enough to cross out everything in the range. For R = 10¹² these are the primes up to one million. Each of them can jump straight to its first multiple inside the range. Nothing between √R and L is ever stored or visited.",
+   "walk": {
+    "inputs": {
+     "low": "20",
+     "high": "30"
+    },
+    "steps": [
+     "The square root of 30 is a bit more than 5. The small primes are 2, 3 and 5.",
+     "2 starts at 20 and crosses out 20, 22, 24, 26, 28, 30.",
+     "3 starts at 21, its first multiple in the range, and crosses out 21, 24, 27, 30.",
+     "5 starts at 5 · 5 = 25 and crosses out 25 and 30. The number 20 was already out.",
+     "23 and 29 are left, so they are the primes."
+    ]
+   },
+   "use": "Use it to list or count primes in a short range of large numbers, or to run a very long sieve in blocks that fit into fast memory."
+  }
+ },
+ "matrix-recurrence": {
+  "idea": "Jumps can be doubled. What is left is to write one step as a matrix, and to read the answer from the combined jump.",
+  "when": [
+   "f(n) for huge n and a small, fixed order",
+   "Count strings or tilings with a constant set of states",
+   "A DP whose transition does not depend on the index"
+  ],
+  "derive": [
+   {
+    "text": "Collect the last k values in a list, the newest first. This list is the state sₙ.",
+    "math": "sₙ = (f(n+k−1), …, f(n+1), f(n))"
+   },
+   {
+    "text": "One step computes a new value in front and moves the others down by one. As a matrix M: the top row holds the coefficients c₁ to c_k, and every other row has a single 1 that copies the value above.",
+    "math": "s_(n+1) = M·sₙ"
+   },
+   {
+    "text": "Doing the step n times means multiplying by M n times. The products may be grouped in any way without changing the result, so M can be raised to the power n first.",
+    "math": "sₙ = Mⁿ·s₀"
+   },
+   {
+    "text": "Mⁿ is computed by repeated squaring: `base` holds the jumps of length 1, 2, 4, 8, and `result` collects those that belong to the bits of n. It starts as the identity matrix, the one that changes nothing."
+   },
+   {
+    "text": "The last entry of sₙ is f(n). So only the bottom row of Mⁿ is multiplied by the start state."
+   }
+  ],
+  "proof": "Row 0 of M·sₙ is c₁f(n+k−1) + … + c_kf(n) = f(n+k), and the others copy entries, so M·sₙ = s_(n+1). Induction gives sₙ = Mⁿs₀. The power loop keeps result·base^n equal to Mⁿ for the original n, since all factors are powers of M and commute.",
+  "cost": "One product of k×k matrices takes k³ steps. There are at most two per bit of n: O(k³ log n). A constant number of matrices takes O(k²) space.",
+  "breaks": [
+   {
+    "if": "the recurrence has a constant, f(n) = f(n−1) + 5",
+    "then": "This map is not linear on (f). Add a component that is always 1, which makes the matrix one larger."
+   },
+   {
+    "if": "coefficients depend on n, f(n) = n·f(n−1)",
+    "then": "Each step has a different matrix, so squaring does not apply."
+   }
+  ],
+  "traps": [
+   "A negative coefficient makes C++ remainders negative, and the answer may come out negative. Normalize with +MOD. The visualizer accepts only values from 0 up.",
+   "The state is reversed compared to `init`, hence `init[k-1-j]`.",
+   "Starting `result` as the zero matrix gives 0 for every n."
+  ],
+  "worked": {
+   "inputs": {
+    "coef": "2 1",
+    "init": "0 1",
+    "n": "5"
+   },
+   "steps": [
+    "f(n) = 2f(n−1) + f(n−2), M = [[2, 1], [1, 0]]",
+    "5 = 101 in binary: result = M",
+    "M² = [[5, 2], [2, 1]], bit is 0",
+    "M⁴ = [[25+4, 10+2], [10+2, 4+1]] = [[29, 12], [12, 5]]",
+    "result = M·M⁴, bottom row = (1·29 + 0, 1·12 + 0) = (29, 12)",
+    "State is (f(1), f(0)) = (1, 0), so f(5) = 29·1 + 12·0 = 29",
+    "Check: 0, 1, 2, 5, 12, 29"
+   ],
+   "result": "f(5) = 29"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Matrix power",
+    "Direct loop"
+   ],
+   "rows": [
+    [
+     "Time",
+     "O(k³ log n)",
+     "O(k·n)"
+    ],
+    [
+     "Better for",
+     "huge n, small k",
+     "n up to about 10⁷"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "Give the matrix for the prefix sums S(n) of Fibonacci numbers.",
+    "a": "State (F(n+1), F(n), S(n)) with S(n+1) = S(n) + F(n+1). Rows: (1,1,0), (1,0,0), (1,0,1)."
+   },
+   {
+    "q": "What does the function do for n = 0?",
+    "a": "The loop is skipped and the identity's bottom row picks the last state entry, which is init[0] = f(0)."
+   },
+   {
+    "q": "For one query, can you avoid multiplying `result` as a matrix?",
+    "a": "Yes. Keep a vector and apply the needed powers to it, costing k² instead of k³ per set bit. The squarings remain k³."
+   }
+  ],
+  "related": [
+   "binary-power",
+   "fibonacci",
+   "fixed-walk-count",
+   "gaussian"
+  ],
+  "start": {
+   "ask": "The Fibonacci numbers follow the rule: each number is the sum of the two before it, starting with 0 and 1. F(5) is 5. But what is F(1,000,000,000), at least its remainder after division by 10007? Matrix exponentiation answers this with about 30 doublings.",
+   "words": [
+    {
+     "term": "Linear recurrence",
+     "means": "a rule that builds the next value from fixed multiples of the last few: f(n) = 1 · f(n−1) + 1 · f(n−2)"
+    },
+    {
+     "term": "Matrix",
+     "means": "a table of numbers; here it describes how a list of values changes in one step"
+    },
+    {
+     "term": "State",
+     "means": "the last few values, all we need to continue"
+    },
+    {
+     "term": "Modulo 10007",
+     "means": "keep only the remainder after division by 10007"
+    }
+   ],
+   "slow": "Compute one value after the other. For n = 10⁹ that is a billion steps, and for n = 10¹⁸ it would take years. Yet every step does exactly the same thing to the state.",
+   "trick": "If you know how to move the state by one place, do that move twice and you have a move by two places. Do that one twice and you have four, then eight. A matrix is a way to write a move down as numbers, and multiplying two matrices gives the move that does one after the other. So build jumps of length 1, 2, 4, 8 and combine those that add up to n.",
+   "walk": {
+    "inputs": {
+     "coef": "1 1",
+     "init": "0 1",
+     "n": "5"
+    },
+    "steps": [
+     "The state holds two neighbouring values, first F(1) = 1 and F(0) = 0. One move gives the next pair.",
+     "5 = 4 + 1. Take the jump of 1 into the result.",
+     "Double the jump: 2 places. It is not needed, because 5 has no 2 in its sum.",
+     "Double again: 4 places. Take it into the result: 1 + 4 = 5 places.",
+     "The bottom row of the result is 5 and 3. Multiply it by the start: 5 · 1 + 3 · 0 = 5. So F(5) = 5."
+    ]
+   },
+   "use": "Use it when a rule with a few previous values must be repeated an enormous number of times, for example in counting problems with n up to 10¹⁸."
+  }
+ },
+ "lucas": {
+  "idea": "The digits are independent. What is left is to see why, and that comes from what happens to (1 + x)ᵖ modulo p.",
+  "when": [
+   "C(n, k) modulo a small prime with huge n",
+   "Parity of binomials, or patterns in Pascal's triangle",
+   "k and n − k may be larger than the modulus"
+  ],
+  "derive": [
+   {
+    "text": "C(n, k) is the number in front of x^k when (1 + x)ⁿ is multiplied out. So look at that product modulo p."
+   },
+   {
+    "text": "Take n = p first. For 0 < i < p, C(p, i) = p! / (i!·(p − i)!) has the prime p on top and not below. So it is a multiple of p, and all middle terms leave the remainder 0.",
+    "math": "(1 + x)^p ≡ 1 + x^p (mod p)"
+   },
+   {
+    "text": "Raise this to the power p again and again. The same argument works each time.",
+    "math": "(1 + x)^(p^i) ≡ 1 + x^(p^i) (mod p)"
+   },
+   {
+    "text": "Write n in base p with the digits nᵢ and split the power into one factor for each digit.",
+    "math": "(1 + x)ⁿ ≡ Π (1 + x^(pⁱ))^(nᵢ) (mod p)"
+   },
+   {
+    "text": "Now ask for x^k. From factor i we must take the power x^(pⁱ) some kᵢ times, with kᵢ ≤ nᵢ < p. These kᵢ are the base p digits of k, and a number has only one such list of digits. So exactly one combination contributes.",
+    "math": "C(n, k) ≡ Π C(nᵢ, kᵢ) (mod p)"
+   }
+  ],
+  "proof": "The derivation is a proof, with C(nᵢ, kᵢ) = 0 when kᵢ > nᵢ, since then no term x^k appears. The code multiplies one factor per digit pair, from the lowest digit up. Unfilled table cells are 0, which covers the case kᵢ > nᵢ.",
+  "cost": "The triangle has p²/2 entries, each one addition: O(p²) time and space. The digit loop runs about log_p n times, within O(log n). Together O(p² + log n).",
+  "breaks": [
+   {
+    "if": "p is composite",
+    "then": "C(4, 2) = 6 ≡ 2 (mod 4), but the digits 10 and 02 give C(1, 0)·C(0, 2) = 0."
+   },
+   {
+    "if": "p is large, such as 10⁹ + 7",
+    "then": "The triangle does not fit. For n < p, Lucas gives nothing new, and precomputed factorials are the right tool."
+   }
+  ],
+  "traps": [
+   "Do not stop at a digit pair with b > a by returning C(b, a). The factor is 0, and so is the whole product.",
+   "`while(n || k)` can test only n here, since k ≤ n. Looping only on k is also right, as C(a, 0) = 1.",
+   "n must be `long long`, but the digits fit in `int`."
+  ],
+  "worked": {
+   "inputs": {
+    "n": "17",
+    "k": "9",
+    "p": "7"
+   },
+   "steps": [
+    "17 = 2·7 + 3, digits (2, 3)",
+    "9 = 1·7 + 2, digits (1, 2)",
+    "Units: C(3, 2) = 3",
+    "Sevens: C(2, 1) = 2",
+    "Product 3·2 = 6",
+    "Check: C(17, 9) = 24310 = 3472·7 + 6"
+   ],
+   "result": "C(17, 9) ≡ 6 (mod 7)"
+  },
+  "recall": [
+   {
+    "q": "When is C(n, k) odd?",
+    "a": "For p = 2 each factor is 0 only for nᵢ = 0, kᵢ = 1. So it is odd exactly when the set bits of k are a subset of those of n: `(n&k)==k`."
+   },
+   {
+    "q": "Which rows of Pascal's triangle have no multiple of p?",
+    "a": "Rows where every digit below the leading one is p − 1. Then kᵢ ≤ nᵢ holds for every k ≤ n."
+   },
+   {
+    "q": "How would you get C(n, k) modulo 91?",
+    "a": "91 = 7·13. Use Lucas for each prime and merge the two residues with the Chinese remainder theorem."
+   }
+  ],
+  "related": [
+   "binomial",
+   "crt",
+   "factorial-mod",
+   "garner"
+  ],
+  "start": {
+   "ask": "In how many ways can you choose 7 items out of 13? It is 1716, and divided by 5 that leaves the remainder 1. How do you get such a remainder when the numbers have 18 digits? Lucas’ theorem splits the question into tiny ones.",
+   "words": [
+    {
+     "term": "C(n, k)",
+     "means": "the number of ways to choose k of n items: C(3, 2) = 3"
+    },
+    {
+     "term": "Modulo p",
+     "means": "keep only the remainder after division by p, here a prime"
+    },
+    {
+     "term": "Congruent (≡)",
+     "means": "leaving the same remainder: 6 ≡ 1 (mod 5)"
+    },
+    {
+     "term": "Base p",
+     "means": "writing a number with powers of p: 13 = 2 · 5 + 3 has the digits 2 and 3 in base 5"
+    },
+    {
+     "term": "Pascal triangle",
+     "means": "a table of all C(n, k), where each entry is the sum of two entries above it"
+    }
+   ],
+   "slow": "The formula n! / (k! · (n − k)!) needs huge factorials. Modulo p it breaks down: once n is at least p, the factorial contains p, so its remainder is 0, and you cannot divide by 0. A Pascal triangle would need n² additions.",
+   "trick": "Write n and k in base p, like a price in notes and coins. Modulo a prime, the choices in each place do not disturb each other: choose the ones digit of k from the ones digit of n, the next digit from the next one, and so on. Then multiply the results. Each digit is below p, so a small table answers every question. If a digit of k is larger than the digit of n, there is no way to choose, and the whole product is 0.",
+   "walk": {
+    "inputs": {
+     "n": "13",
+     "k": "7",
+     "p": "5"
+    },
+    "steps": [
+     "13 = 2 · 5 + 3, so the digits are 3 (ones) and 2 (fives).",
+     "7 = 1 · 5 + 2, so the digits are 2 (ones) and 1 (fives).",
+     "Ones: choose 2 of 3. That is C(3, 2) = 3.",
+     "Fives: choose 1 of 2. That is C(2, 1) = 2.",
+     "Multiply: 3 · 2 = 6, which leaves 1 modulo 5. Check: 1716 = 343 · 5 + 1."
+    ]
+   },
+   "use": "Use it for C(n, k) modulo a small prime when n is much larger than the prime."
+  }
+ },
+ "mobius": {
+  "idea": "One rule fixes all values. What is left is to see why this rule is the right one for counting, and how to fill the table with it.",
+  "when": [
+   "Count pairs or tuples with gcd 1",
+   "A sum over divisors must be inverted",
+   "Count square-free numbers"
+  ],
+  "derive": [
+   {
+    "text": "We want weights that keep only the pairs with gcd 1. So for a pair with gcd m, the weights of all divisors of m should add up to 1 if m = 1, and to 0 otherwise.",
+    "math": "Σ μ(d) over all d that divide m  =  1 if m = 1, else 0"
+   },
+   {
+    "text": "This rule leaves no choice. For m = 1 it says μ(1) = 1. For m > 1 the last term μ(m) must cancel all the others.",
+    "math": "μ(m) = −Σ μ(d),  over the divisors d < m"
+   },
+   {
+    "text": "Searching for the divisors of each m is slow. Going from i to its multiples 2i, 3i, 4i is easy. So push each finished value forward and subtract it there."
+   },
+   {
+    "text": "The loop goes upward. Every smaller divisor of i is finished before i, so `mu[i]` has received all its parts when it is read."
+   },
+   {
+    "text": "An example of the use: among 1 to n, ⌊n/d⌋ numbers are divisible by d. So ⌊n/d⌋² pairs have both numbers divisible by d. Adding these with the weights μ(d) leaves exactly the pairs with gcd 1.",
+    "math": "pairs with gcd 1  =  Σ μ(d)·⌊n/d⌋²"
+   }
+  ],
+  "proof": "Strong induction on i. When i is reached, mu[i] has received −μ(d) from each proper divisor d, all of which were final, so it equals the defining formula. The formula has a unique solution, hence mu[i] = μ(i).",
+  "cost": "The inner loop makes ⌊n/i⌋ − 1 updates. The harmonic sum n/1 + n/2 + … + n/n is O(n log n). One array gives O(n) space.",
+  "breaks": [
+   {
+    "if": "the inner loop starts at j = i",
+    "then": "mu[i] subtracts itself and becomes 0. For i = 1 all later values are then 0 as well."
+   },
+   {
+    "if": "i does not run in increasing order",
+    "then": "Unfinished values are pushed. If 4 pushes to 8 before 2 has pushed to 4, it pushes −1 instead of 0, and mu[8] ends as 1 instead of 0."
+   }
+  ],
+  "traps": [
+   "n = 0 writes `mu[1]` out of bounds. The comment requires n ≥ 1.",
+   "μ(i) = 0 does not mean that the entry was not reached. It means that a square divides i.",
+   "`2*i` overflows for n near 2³¹, though such a table would not fit anyway. In formulas ⌊n/d⌋² needs `long long`."
+  ],
+  "worked": {
+   "inputs": {
+    "n": "12"
+   },
+   "steps": [
+    "μ(1) = 1, so entries 2..12 become −1",
+    "μ(2) = −1 adds 1 to 4, 6, 8, 10, 12: all become 0",
+    "μ(3) = −1 adds 1 to 6, 9, 12: 1, 0, 1",
+    "μ(4) = 0 changes nothing. μ(5) = −1 adds 1 to 10: 1",
+    "μ(6) = 1 subtracts 1 from 12: 0",
+    "Check m = 12: μ(1)+μ(2)+μ(3)+μ(4)+μ(6)+μ(12) = 1−1−1+0+1+0 = 0"
+   ],
+   "result": "μ(1..12) = 1, −1, −1, 0, −1, 1, −1, 0, 0, 1, −1, 0"
+  },
+  "recall": [
+   {
+    "q": "Count the pairs (a, b) with 1 ≤ a, b ≤ 4 and gcd 1.",
+    "a": "Σ μ(d)⌊4/d⌋² = 16 − 4 − 1 + 0 = 11."
+   },
+   {
+    "q": "Why is μ(p²) = 0?",
+    "a": "Divisors 1, p, p²: 1 − 1 + μ(p²) = 0. For general square factors, μ is multiplicative, so one zero factor suffices."
+   },
+   {
+    "q": "How do you count square-free numbers up to n?",
+    "a": "Σ μ(d)·⌊n/d²⌋ for d ≤ √n. For n = 12: 12 − 3 − 1 = 8, namely 1, 2, 3, 5, 6, 7, 10, 11."
+   }
+  ],
+  "related": [
+   "totient-sieve",
+   "inclusion-exclusion",
+   "linear-sieve",
+   "divisors"
+  ],
+  "start": {
+   "ask": "How many pairs of numbers have no common factor? To count such things you add up “divisible by d” with the right signs: add all, subtract those divisible by 2, subtract those divisible by 3, add back those divisible by 6. The sign for each d is the Möbius function μ(d). For example μ(2) = −1, μ(6) = 1 and μ(4) = 0.",
+   "words": [
+    {
+     "term": "Divisor",
+     "means": "a number that divides another one: the divisors of 6 are 1, 2, 3, 6"
+    },
+    {
+     "term": "Coprime",
+     "means": "with no common factor above 1"
+    },
+    {
+     "term": "μ(d)",
+     "means": "0 if a square above 1 divides d; otherwise 1 for an even and −1 for an odd number of prime factors"
+    },
+    {
+     "term": "Multiple",
+     "means": "6, 9, 12 are multiples of 3"
+    }
+   ],
+   "slow": "Compute each value alone: split d into primes, look for a repeated one, and count them. For a table up to one million that means a million factorizations.",
+   "trick": "The values obey one simple rule: μ(1) = 1, and for every larger number m the values of all its divisors add up to 0. So μ(m) must be exactly what cancels the smaller divisors. Turn this into a flow: as soon as μ(i) is known, subtract it from every multiple of i. When the loop arrives at m, all smaller divisors have already paid in, and the entry is finished. No prime numbers are needed.",
+   "walk": {
+    "inputs": {
+     "n": "6"
+    },
+    "steps": [
+     "μ(1) = 1. Subtract 1 from the entries 2 to 6: they become −1.",
+     "μ(2) = −1 is final. Subtract it from 4 and 6: both become 0.",
+     "μ(3) = −1 is final. Subtract it from 6: 0 + 1 = 1.",
+     "μ(4) = 0 because 4 = 2 · 2, and μ(5) = −1. They change nothing up to 6.",
+     "μ(6) = 1. Check with the divisors of 6: 1 − 1 − 1 + 1 = 0."
+    ]
+   },
+   "use": "Use it to count things with gcd 1, or numbers without a square factor, when counting “divisible by d” is easy."
+  }
+ },
+ "xor-basis": {
+  "idea": "A short list replaces the long one. What is left is to show that no reachable value is lost or added, and that the largest value can be built greedily from the top bit.",
+  "when": [
+   "Maximum XOR of any subset",
+   "Can a value be formed as a subset XOR",
+   "Number of distinct subset XORs"
+  ],
+  "derive": [
+   {
+    "text": "Call the set of all values that can be reached the span. If v is stored, replacing x by x ^ v does not change the span: from x ^ v and v you get x back.",
+    "math": "x = (x ^ v) ^ v"
+   },
+   {
+    "text": "So for each new x go from the high bit down. If a stored number has its leading bit at b and x has a 1 there, XOR it. Bit b becomes 0, and the higher bits stay as they are."
+   },
+   {
+    "text": "If no stored number leads at b, store x there. It really is new: no combination of the stored numbers has its leading 1 at bit b."
+   },
+   {
+    "text": "If x becomes 0, it was an XOR of stored numbers. Dropping it loses nothing."
+   },
+   {
+    "text": "For the maximum go down from the top bit. Only `basis[b]` can still change bit b without touching higher bits. Switching bit b on is worth more than all lower bits together, so take the XOR whenever it makes the value larger.",
+    "math": "2^b > 2^(b−1) + … + 2 + 1"
+   }
+  ],
+  "proof": "Insertion keeps the span and one vector per leading bit. For the greedy choice: when bit b is considered, the higher bits of `best` are final. If b can be set, only basis[b] can do so, because later vectors have lower leading bits. Setting it beats any choice without it, so `max` picks the right option.",
+  "cost": "Each number passes over b bits: O(n·b). The maximum adds O(b). At most b vectors are kept, so O(b) space.",
+  "breaks": [
+   {
+    "if": "values need more bits than B",
+    "then": "With B = 8 the scan never looks at bit 8. The number 256 is dropped silently, so the maximum for [256] is 0."
+   },
+   {
+    "if": "the subset must not be empty",
+    "then": "`best` starts at 0, which stands for the empty set. For nonnegative values the maximum is not affected, but the question whether 0 is reachable needs dependence, rank < n."
+   }
+  ],
+  "traps": [
+   "After storing a vector, `break`. If x moved on unchanged, its lower set bits would be handled as well and would create false basis vectors.",
+   "For 60 bits write `x>>b&1` on `long long`, and never `1<<b`.",
+   "Basis elements are reduced values, not necessarily original inputs."
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "12 10 6 5"
+   },
+   "steps": [
+    "12 = 1100: store at bit 3",
+    "10 = 1010: ^12 = 0110 = 6, store at bit 2",
+    "6 = 0110: ^6 = 0, dependent (6 = 12 ^ 10)",
+    "5 = 0101: ^6 = 0011 = 3, store at bit 1",
+    "Maximum: 0 ^ 12 = 12. 12 ^ 6 = 10 is smaller, skip. 12 ^ 3 = 15, take",
+    "15 = 12 ^ 3 = 12 ^ 6 ^ 5 = 10 ^ 5"
+   ],
+   "result": "Maximum XOR 15, rank 3"
+  },
+  "recall": [
+   {
+    "q": "How many distinct XOR values does the example have?",
+    "a": "2³ = 8. Every combination of the 3 independent vectors is different, or their difference would be a dependence."
+   },
+   {
+    "q": "How do you test whether 9 is reachable?",
+    "a": "Reduce it: 9 ^ 12 = 5, 5 ^ 6 = 3, 3 ^ 3 = 0. It is reachable: 9 = 12 ^ 5."
+   },
+   {
+    "q": "How many of the 16 subsets give the XOR 15?",
+    "a": "2^(n−r) = 2. Adding the dependence {12, 10, 6} to one solution gives the other: {10, 5} and {12, 6, 5}."
+   }
+  ],
+  "related": [
+   "matrix-rank",
+   "gaussian",
+   "single-number",
+   "nim"
+  ],
+  "start": {
+   "ask": "You have the numbers 5, 3 and 6 and may combine any of them with XOR. What is the largest value you can reach? It is 6, for example 5 ^ 3, or 6 alone. An XOR basis is a short list of numbers that can still reach every value the original list could.",
+   "words": [
+    {
+     "term": "XOR (^)",
+     "means": "compares two numbers bit by bit: equal bits give 0, different bits give 1. 5 ^ 3 = 101 ^ 011 = 110 = 6"
+    },
+    {
+     "term": "Leading bit",
+     "means": "the highest binary digit that is 1: in 011 it is bit 1"
+    },
+    {
+     "term": "Subset",
+     "means": "any choice of the numbers, also none or all of them"
+    }
+   ],
+   "slow": "Try every choice of numbers. With n numbers there are 2ⁿ choices: 30 numbers already give a billion. Many choices lead to the same value, because some numbers are combinations of others: 6 is 5 ^ 3.",
+   "trick": "Keep at most one number for each leading bit. When a new number arrives and its leading bit is taken, XOR it with the stored one. That clears the bit, and nothing is lost, because applying the same XOR again brings the number back. Go on until the number finds a free place or becomes 0. If it is 0, it was a combination of the others and may be dropped. For numbers with 8 bits at most 8 numbers stay.",
+   "walk": {
+    "inputs": {
+     "nums": "5 3 6"
+    },
+    "steps": [
+     "5 = 101 has the leading bit 2. The place is free, so store it.",
+     "3 = 011 has the leading bit 1. Free, store it.",
+     "6 = 110: bit 2 is taken, so 6 ^ 5 = 3. Bit 1 is taken, so 3 ^ 3 = 0. Nothing new.",
+     "Largest value: start with 0. Take 5, because it switches bit 2 on: 5.",
+     "Take 3: 5 ^ 3 = 6 is larger than 5. The answer is 6."
+    ]
+   },
+   "use": "Use it for the largest XOR of a subset, for “can this value be reached”, and to count how many different XOR values exist."
+  }
+ },
+ "single-number": {
+  "idea": "Pairs undo themselves. What is left is to say why the order of the numbers does not matter.",
+  "when": [
+   "All values occur an even number of times except one",
+   "O(1) extra memory is required",
+   "Two collections differ by one element"
+  ],
+  "derive": [
+   {
+    "text": "Look at one column of bits. After some numbers, the bit of x is 1 exactly when an odd number of them had a 1 there. So x remembers only odd or even, for every column at once."
+   },
+   {
+    "text": "Two facts follow: a number XOR itself is 0, and XOR with 0 changes nothing.",
+    "math": "x ^ x = 0,   x ^ 0 = x"
+   },
+   {
+    "text": "Counting ones does not depend on the order in which the numbers come. So we may imagine the list sorted into pairs, although the code never sorts it.",
+    "math": "(p ^ p) ^ (q ^ q) ^ … ^ s = 0 ^ 0 ^ … ^ s = s"
+   },
+   {
+    "text": "So after the last number, x is exactly the single value s."
+   }
+  ],
+  "proof": "What stays true in every round: after i elements, x is the XOR of the first i values. At the end, group equal values. A value with an even count contributes 0 and the single one contributes s, so x = s.",
+  "cost": "One XOR per element: O(n). One integer of state: O(1). Reading every element is necessary, since an unread one could be the single value.",
+  "breaks": [
+   {
+    "if": "other values appear three times",
+    "then": "5, 5, 5, 9 gives 5 ^ 9 = 12, which is not even in the array."
+   },
+   {
+    "if": "two values appear once",
+    "then": "The result is their XOR. 2 and 3 give 1, which identifies neither."
+   }
+  ],
+  "traps": [
+   "Start with x = 0, the neutral element. Starting with a[0] and also looping from 0 cancels it.",
+   "An empty array returns 0, which cannot be told apart from a real single 0.",
+   "Adding and subtracting instead of XOR needs to know which copy is which, and sums may overflow. XOR never does."
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "7 3 7 9 3"
+   },
+   "steps": [
+    "0 ^ 7 = 0111 = 7",
+    "7 ^ 3 = 0111 ^ 0011 = 0100 = 4",
+    "4 ^ 7 = 0100 ^ 0111 = 0011 = 3",
+    "3 ^ 9 = 0011 ^ 1001 = 1010 = 10",
+    "10 ^ 3 = 1010 ^ 0011 = 1001 = 9"
+   ],
+   "result": "9"
+  },
+  "compare": {
+   "head": [
+    "",
+    "XOR",
+    "Hash count",
+    "Sort"
+   ],
+   "rows": [
+    [
+     "Time",
+     "O(n)",
+     "O(n) expected",
+     "O(n log n)"
+    ],
+    [
+     "Extra space",
+     "O(1)",
+     "O(n)",
+     "depends on the sort"
+    ],
+    [
+     "Works for triples",
+     "no",
+     "yes",
+     "yes"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "Find the missing number in 0..n from an array of n values.",
+    "a": "XOR all array values with all of 0..n. Every present number occurs twice and the missing one once."
+   },
+   {
+    "q": "Must the running x always be a value of the array?",
+    "a": "No. In the example it is 4 and 10 on the way. Only the final value has a meaning."
+   },
+   {
+    "q": "All others appear three times. Which operation replaces XOR?",
+    "a": "Addition modulo 3 per bit column. The bits whose count is not divisible by 3 form the single value."
+   }
+  ],
+  "related": [
+   "two-singles",
+   "xor-basis",
+   "frequency",
+   "nim"
+  ],
+  "start": {
+   "ask": "In the list 5 3 5 every number appears twice, except one. Which one is alone? It is 3. The trick with XOR finds it in one pass and stores only a single number.",
+   "words": [
+    {
+     "term": "XOR (^)",
+     "means": "compares two numbers bit by bit: equal bits give 0, different bits give 1"
+    },
+    {
+     "term": "Binary",
+     "means": "writing a number with the digits 0 and 1: 5 = 101 and 3 = 011"
+    },
+    {
+     "term": "Hash table",
+     "means": "a store that finds or counts a value in about one step"
+    }
+   ],
+   "slow": "Compare each number with all others, which takes about n² steps. Or count every value in a hash table. That is quick, but it needs memory for up to n/2 different values, although you only want one of them.",
+   "trick": "Think of a row of light switches, one for each bit. A number flips the switches where it has a 1. If the same number comes again, it flips the same switches back, and it is as if it had never been there. It does not matter how many other numbers came in between. At the end only the flips of the lonely number remain, and they spell that number.",
+   "walk": {
+    "inputs": {
+     "nums": "5 3 5"
+    },
+    "steps": [
+     "All switches are off: 000.",
+     "5 = 101 flips two switches: 000 ^ 101 = 101.",
+     "3 = 011 flips two switches: 101 ^ 011 = 110. This value 6 has no meaning by itself.",
+     "5 comes again and flips the same switches back: 110 ^ 101 = 011.",
+     "011 is 3, the number without a partner."
+    ]
+   },
+   "use": "Use it when everything appears in pairs except one thing, for example to find a missing number by XORing the list with all expected numbers."
+  }
+ },
+ "two-singles": {
+  "idea": "One differing bit splits the task into two easy ones. What is left is to find such a bit quickly, and to check that no pair is torn apart.",
+  "when": [
+   "Exactly two values occur once, all others twice",
+   "One missing and one duplicated number in 1..n",
+   "A mixed result can be separated by one property"
+  ],
+  "derive": [
+   {
+    "text": "XOR all numbers. Every pair gives 0, so the two singles p and q remain, mixed together.",
+    "math": "x = p ^ q"
+   },
+   {
+    "text": "p and q are different, so x is not 0. Where x has a 1, exactly one of p and q has a 1."
+   },
+   {
+    "text": "To get the lowest 1 of x, use x & −x. The computer builds −x by flipping all bits and adding 1. That keeps the lowest 1 and the zeros below it, and flips everything above. So only this one bit is 1 in both.",
+    "math": "low = x & (0 − x)"
+   },
+   {
+    "text": "Go through the list again and split by this bit. p and q go to different groups, because they differ there."
+   },
+   {
+    "text": "Equal numbers have the same bit, so both copies go to the same group and cancel. What is left in each group is its single number."
+   }
+  ],
+  "proof": "Every element goes to exactly one group, determined by its value alone. Hence each pair stays in one group and cancels. The groups contain p and q respectively, because `low` is a set bit of p ^ q. So the two XORs are p and q.",
+  "cost": "Two passes with constant work per element: O(n). The groups are never stored, only their XORs, so O(1) space.",
+  "breaks": [
+   {
+    "if": "no two distinct singles exist",
+    "then": "x = 0, so low = 0 and every element goes to the second group. The function returns (0, 0)."
+   },
+   {
+    "if": "three values appear once",
+    "then": "One group receives two singles or all three, and its XOR is a mixture again. x may even be 0: 1 ^ 2 ^ 3 = 0."
+   }
+  ],
+  "traps": [
+   "Any set bit works, but an arbitrary fixed bit does not. The bit must be set in x.",
+   "Parenthesize `(v&low)!=0` when comparing, since `==` binds tighter than `&`.",
+   "Which group holds p is arbitrary. The code sorts the pair with `min` and `max` for a stable answer."
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "2 3 2 5 3 9"
+   },
+   "steps": [
+    "Running XOR: 2, 1, 3, 6, 5, 12",
+    "x = 12 = 1100, and indeed 5 ^ 9 = 0101 ^ 1001 = 1100",
+    "low = 1100 & 0100 = 0100 = 4",
+    "Bit set: only 5 = 0101, so p = 5",
+    "Bit clear: 2, 3, 2, 3, 9, so q = 2 ^ 3 ^ 2 ^ 3 ^ 9 = 9"
+   ],
+   "result": "5 and 9"
+  },
+  "recall": [
+   {
+    "q": "Could the highest set bit of x be used instead?",
+    "a": "Yes. The proof needs only that p and q differ there. The lowest bit is chosen because `x & -x` finds it in one step."
+   },
+   {
+    "q": "1..n is stored with one value missing and another twice. How does this help?",
+    "a": "XOR the array with 1..n. The missing value appears once and the doubled one three times, both odd, and all others twice. Split as here, then one scan tells which is which."
+   },
+   {
+    "q": "Can the second pass be avoided?",
+    "a": "Not directly, because `low` is known only after the first. One could keep an XOR per bit position in a single pass, at the cost of O(b) memory."
+   }
+  ],
+  "related": [
+   "single-number",
+   "xor-basis",
+   "popcount",
+   "submasks"
+  ],
+  "start": {
+   "ask": "In the list 3 5 3 6 every number appears twice, except two of them. Which ones? 5 and 6. The method uses XOR twice and stores only a few numbers.",
+   "words": [
+    {
+     "term": "XOR (^)",
+     "means": "compares two numbers bit by bit: equal bits give 0, different bits give 1. 5 ^ 6 = 101 ^ 110 = 011"
+    },
+    {
+     "term": "Single",
+     "means": "a value that appears only once"
+    },
+    {
+     "term": "Lowest set bit",
+     "means": "the rightmost binary digit that is 1: for 110 it has the value 2"
+    }
+   ],
+   "slow": "A hash table can count all values, but it needs memory for them. If only one number were alone, the XOR of the whole list would be the answer, because equal numbers cancel. With two of them the XOR gives a mixture, here 5 ^ 6 = 3, and 3 names neither.",
+   "trick": "The mixture still tells you something: where it has a 1, the two singles differ. Choose one such bit and sort the numbers into two teams, those with a 1 there and those with a 0. The two singles land in different teams. Two equal numbers have equal bits, so a pair always stays in one team. Now each team has exactly one number without a partner, and the XOR of a team is that number.",
+   "walk": {
+    "inputs": {
+     "nums": "3 5 3 6"
+    },
+    "steps": [
+     "XOR of everything: 3 ^ 5 ^ 3 ^ 6 = 3, which is 011 in binary.",
+     "The lowest 1 of 011 is bit 0. So one single has a 1 there and the other one a 0.",
+     "Team with 1: 3, 5, 3. Their XOR is 5.",
+     "Team with 0: 6. Its XOR is 6.",
+     "The two singles are 5 and 6."
+    ]
+   },
+   "use": "Use it when exactly two things lack a partner. The idea of splitting by a bit in which two unknowns differ also helps elsewhere."
+  }
+ }
+}

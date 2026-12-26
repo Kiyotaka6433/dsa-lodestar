@@ -1,0 +1,174 @@
+/* Topic notes. Loaded after visualizer.css. --s is the colour of a callout. */
+.has-notes .tip-frame { display: none; } /* the tip is part of the notes */
+
+.nt { --t: 15.5px; --hex: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); --x: 20px; padding: 0; font-size: var(--t); line-height: 1.62; color: var(--bone); scroll-margin-top: 8px; container-type: inline-size; }
+.nt[data-size="1"] { --t: 17.5px; }
+.nt[data-size="2"] { --t: 20px; }
+.nt:focus { outline: none; }
+.nt.frame::before { background: color-mix(in srgb, var(--unit01) 48%, var(--void)); }
+.nt p { max-width: 68ch; overflow-wrap: anywhere; text-wrap: pretty; }
+.nt ol { list-style: none; margin: 0; padding: 0; }
+.nt code, .nt-watch code { padding: .08em .36em .12em; font: .88em/1.4 var(--mono); font-variant-ligatures: none; color: var(--lcl); background: var(--armor); overflow-wrap: anywhere; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.nt-chip { display: inline-block; margin: 0 .2em; padding: 0 .55em; font: 600 12px/1.55 var(--label); letter-spacing: .04em; vertical-align: .1em; color: var(--caution); border: 1px dashed color-mix(in srgb, var(--caution) 60%, var(--plug)); }
+
+/* Head and outline */
+.nt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 10px var(--x) 9px; }
+.nt-head h3 { margin: 0; font-size: 16px; color: var(--white); }
+.nt-head h3::before { background: var(--unit01); }
+.nt-tools, .nt-sizes { display: flex; align-items: center; gap: 6px; }
+.nt-tool, .nt-jump { --c: 5px; min-height: 30px; padding: 3px 12px; font-size: 13.5px; color: var(--bone); }
+.nt-tool:hover { color: var(--white); }
+.nt-size { min-width: 38px; padding: 3px 8px; }
+.nt-tool[aria-pressed="true"] { --edge: var(--unit01); --fill: color-mix(in srgb, var(--unit01) 22%, var(--plug)); color: var(--white); }
+.nt-outline { position: sticky; z-index: 5; top: 0; display: flex; margin: 0 1px; padding: 0 calc(var(--x) - 11px); overflow-x: auto; scrollbar-width: none; background: var(--plug); border-block: 1px solid var(--seam); }
+.nt-link { flex: none; min-height: 42px; padding: 8px 12px; clip-path: none; background: none; font-size: 15px; color: var(--bone); border-bottom: 2px solid transparent; }
+.nt-link::before { content: none; }
+.nt-link:hover { color: var(--white); background: var(--cage); }
+.nt-link[aria-current] { color: var(--white); font-weight: 600; border-bottom-color: var(--unit01); background: color-mix(in srgb, var(--unit01) 14%, var(--plug)); }
+.nt-link:focus-visible, .nt-ask:focus-visible { outline: 2px solid var(--white); outline-offset: -3px; }
+
+/* Parts */
+.nt-body { padding: 0 var(--x); }
+.nt-body > .nt-call { margin: 18px 0; }
+.nt-part { display: grid; gap: 18px; padding: 20px 0 24px; scroll-margin-top: 44px; animation: nt-in .22s ease-out; }
+.nt-part > * { min-width: 0; }
+.nt h4 { display: none; }
+.nt.all h4 { display: block; margin: 0; font: 600 1.25em/1.2 var(--label); font-stretch: 78%; letter-spacing: .03em; color: var(--white); }
+.nt.all .nt-part + .nt-part { border-top: 1px solid var(--seam); }
+@keyframes nt-in { from { opacity: 0; translate: 0 5px; } }
+.nt-lead { max-width: 60ch; font-size: 1.2em; line-height: 1.55; color: var(--white); }
+
+/* Start here: words first, then the slow way, the trick and a small example */
+.nt-words { display: grid; gap: 7px; max-width: 72ch; }
+.nt-words div { display: grid; grid-template-columns: minmax(84px, max-content) 1fr; gap: 14px; align-items: baseline; }
+.nt .nt-words dt { font: 600 .94em/1.5 var(--mono); color: var(--lcl); }
+.nt-p-start .nt-run { margin-top: 12px; }
+@container (max-width: 480px) { .nt-words div { grid-template-columns: 1fr; gap: 0; } }
+
+/* Callouts: each kind has its own label, sign and edge */
+.nt-call { --s: var(--ash); --line: solid; --sign: var(--hex); padding: 2px 0 2px 17px; border-left: 2px var(--line) color-mix(in srgb, var(--s) 75%, var(--plug)); }
+.nt-call h5 { display: flex; align-items: center; gap: 8px; margin: 0 0 5px; font: 600 14.5px/1.4 var(--label); font-stretch: 78%; letter-spacing: .04em; color: color-mix(in srgb, var(--s) 82%, var(--white)); }
+.nt-call h5::before { content: ""; flex: none; width: 10px; height: 10px; background: var(--s); clip-path: var(--sign); }
+.nt-c-when { --s: var(--atfield); }
+.nt-c-slow { --s: var(--ash); --line: dashed; --sign: inset(20% 0); }
+.nt-c-trick { --s: var(--magi); --sign: polygon(60% 0, 10% 58%, 48% 58%, 38% 100%, 90% 40%, 52% 40%); border-left-width: 4px; padding-left: 15px; }
+.nt-c-trick p { color: var(--white); }
+.nt-c-walk { --s: var(--berserk); --sign: polygon(0 0, 100% 50%, 0 100%); }
+.nt-c-when > p { margin-bottom: 8px; }
+.nt-c-tip { --s: var(--unit00); --sign: circle(45%); }
+.nt-c-proof { --s: var(--unit01); --line: double; --sign: inset(0); border-left-width: 6px; padding-left: 13px; }
+.nt-c-proof p:last-child::after { content: ""; display: inline-block; width: .55em; height: .55em; margin-left: .5em; border: 1px solid var(--unit01); }
+.nt-c-cost { --s: var(--lcl); --sign: polygon(0 60%, 30% 60%, 30% 100%, 0 100%, 0 60%, 35% 30%, 65% 30%, 65% 100%, 35% 100%, 35% 30%, 70% 0, 100% 0, 100% 100%, 70% 100%, 70% 0); }
+.nt-c-break { --s: var(--nerv); --line: dashed; --sign: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%, 40% 50%); }
+.nt-c-trap { --s: var(--caution); --line: dotted; --sign: polygon(50% 0, 100% 100%, 0 100%); border-left-width: 3px; padding-left: 16px; }
+.nt-c-example { --s: var(--berserk); --sign: polygon(0 0, 100% 50%, 0 100%); border-left-width: 0; padding-left: 0; }
+
+.nt-call li + li { margin-top: 6px; }
+.nt-c-when li, .nt-c-trap li { display: flex; gap: 11px; }
+.nt-c-when li::before { content: ""; flex: none; width: 7px; height: 1px; margin-top: .8em; background: var(--s); }
+.nt-c-trap ol { counter-reset: n; }
+.nt-c-trap li { counter-increment: n; }
+.nt-c-trap li::before { content: counter(n); flex: none; font: 600 .85em/1.9 var(--mono); color: var(--s); }
+.nt-breaks { display: grid; gap: 18px; }
+.nt-if { margin-bottom: 3px; font-weight: 600; color: var(--white); }
+
+/* Derivation: a number in a cell, joined by a line */
+.nt-steps { counter-reset: step; }
+.nt-steps li { counter-increment: step; position: relative; padding: 0 0 8px 42px; }
+.nt-steps li::before { content: counter(step); position: absolute; z-index: 1; left: 0; top: 4px; width: 30px; height: 27px; display: grid; place-items: center; font: 600 13px/1 var(--mono); color: var(--white); background: color-mix(in srgb, var(--magi) 30%, var(--plug)); clip-path: var(--hex); transition: background-color .16s, color .16s; }
+.nt-steps li:not(:last-child)::after { content: ""; position: absolute; left: 14px; top: 31px; bottom: -4px; width: 2px; background: var(--seam); }
+.nt-step { display: flex; align-items: flex-start; gap: 12px; padding: 4px 8px 6px 10px; transition: background-color .16s, color .16s; }
+.nt-said { flex: 1; min-width: 0; }
+.nt .nt-math { width: fit-content; max-width: 100%; margin: 8px 0 4px; padding: 5px 18px 6px; font: 1.16em/1.5 Cambria, "STIX Two Text", "Times New Roman", serif; color: var(--white); background: var(--cage); border-block: 1px solid var(--seam); font-variant-numeric: lining-nums; text-wrap: balance; }
+.nt-steps .on::before { color: var(--void); background: var(--magi); }
+.nt-steps .on .nt-step { color: var(--white); background: color-mix(in srgb, var(--magi) 17%, var(--plug)); }
+.nt-line { --c: 4px; flex: none; min-height: 26px; margin-top: 1px; padding: 2px 9px; font: 12.5px/1.4 var(--mono); letter-spacing: 0; color: var(--bone); }
+.nt-steps .on .nt-line { --edge: var(--magi); color: var(--white); }
+
+/* Cost and comparison */
+.nt dt { font-size: max(13px, .86em); color: var(--ash); }
+.nt-bounds { display: flex; flex-wrap: wrap; gap: 4px 30px; margin-bottom: 6px; }
+.nt-bounds div { display: flex; align-items: baseline; gap: 10px; }
+.nt-bounds dd { font: 1.04em/1.4 var(--mono); color: var(--lcl); }
+.nt-table { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--seam) transparent; }
+.nt-table table { border-collapse: collapse; font-size: .95em; line-height: 1.45; }
+.nt-table :is(th, td) { padding: 7px 18px 7px 0; text-align: left; vertical-align: top; font-weight: 400; border-bottom: 1px solid var(--armor); }
+.nt-table thead :is(th, td) { font-family: var(--label); font-weight: 600; color: var(--white); border-bottom-color: var(--ash); }
+.nt-table tbody th { color: var(--bone); }
+.nt-table tbody td { color: var(--white); }
+
+/* Worked example */
+.nt-given { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 14px; }
+.nt-given dl { display: grid; gap: 4px; min-width: 0; }
+.nt-given dl div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.nt-given dd { font: .92em/1.5 var(--mono); color: var(--lcl); white-space: pre-wrap; overflow-wrap: anywhere; }
+.nt-run { min-height: 36px; padding: 6px 18px; }
+.nt-error:not(:empty) { margin-bottom: 12px; color: var(--white); padding: 6px 12px; background: color-mix(in srgb, var(--nerv) 14%, var(--plug)); }
+.nt-trace { counter-reset: t; background: var(--cage); border: 1px solid var(--armor); }
+.nt-trace li { counter-increment: t; display: flex; padding: 7px 14px 7px 0; }
+.nt-trace li + li { margin: 0; border-top: 1px solid var(--armor); }
+.nt-trace li::before { content: counter(t); flex: none; width: 42px; font: 12.5px/2 var(--mono); text-align: center; color: var(--ash); }
+.nt-trace p { font-variant-numeric: tabular-nums lining-nums; color: var(--white); }
+.nt .nt-result { display: flex; align-items: baseline; gap: 14px; max-width: none; padding: 9px 14px; color: var(--white); background: color-mix(in srgb, var(--berserk) 13%, var(--plug)); border: 1px solid color-mix(in srgb, var(--berserk) 40%, var(--plug)); border-top: 0; }
+.nt-result b { flex: none; font: 600 14.5px/1.4 var(--label); letter-spacing: .04em; color: var(--berserk); }
+
+/* Recall */
+.nt-score { margin-bottom: 12px; font-size: 14.5px; }
+.nt-recall { display: grid; gap: 8px; }
+.nt-recall li { border: 1px solid var(--seam); background: var(--cage); }
+.nt-ask { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; width: 100%; padding: 11px 15px 12px; clip-path: none; background: none; text-align: left; font: 1em/1.5 "Segoe UI", system-ui, sans-serif; letter-spacing: 0; color: var(--white); }
+.nt-ask::before { content: none; }
+.nt-ask:hover { background: color-mix(in srgb, var(--unit01) 12%, var(--plug)); }
+.nt-q { max-width: 62ch; }
+.nt-state { flex: none; font: 600 13.5px/1.7 var(--label); letter-spacing: .03em; color: color-mix(in srgb, var(--unit01) 75%, var(--white)); }
+.knew .nt-state { color: var(--berserk); }
+.notyet .nt-state { color: var(--magi); }
+.nt-answer { padding: 10px 15px 14px; border-top: 1px solid var(--seam); animation: nt-in .2s ease-out; }
+.nt-verdict { display: flex; gap: 8px; margin-top: 11px; }
+
+/* Foot */
+.nt-related { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px var(--x); border-top: 1px solid var(--seam); }
+.nt-related span { margin-right: 6px; font-size: 14px; color: var(--ash); }
+.nt-related button { min-height: 32px; padding: 4px 14px; }
+.nt-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 13px var(--x) 16px; border-top: 1px solid var(--seam); }
+.nt-done { min-height: 36px; padding: 6px 18px; }
+.nt-done[aria-pressed="true"] { --edge: var(--berserk); --fill: color-mix(in srgb, var(--berserk) 20%, var(--plug)); }
+.nt-progress { display: flex; flex-direction: column; gap: 5px; flex: 0 1 260px; }
+.nt-count { font-size: 13.5px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.nt-bar { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 5px; border: 0; background: var(--armor); }
+.nt-bar::-webkit-progress-bar { background: var(--armor); }
+.nt-bar::-webkit-progress-value { background: var(--berserk); }
+
+/* The expected result, right under the drawing */
+.nt-watch { display: flex; align-items: flex-start; gap: 12px; flex: none; padding: 8px 12px; font-size: 15px; line-height: 1.5; color: var(--white); background: color-mix(in srgb, var(--berserk) 11%, var(--plug)); border: 1px solid color-mix(in srgb, var(--berserk) 45%, var(--void)); }
+.nt-watch strong { flex: none; font: 600 14.5px/22px var(--label); letter-spacing: .03em; color: var(--berserk); }
+.nt-watch p { flex: 1; min-width: 0; max-width: 75ch; overflow-wrap: anywhere; }
+
+@media (min-width: 1000px) {
+  .center > .nt { flex: none; }
+  /* The player keeps its height; the notes show their first lines below it. */
+  .has-notes[data-mode="algo"] .center:has(> .nt) .stage-frame { flex: 0 0 max(300px, calc(100vh - 450px)); }
+}
+@media (min-width: 1000px) and (max-height: 640px) {
+  .has-notes[data-mode="algo"] .center:has(> .nt) .stage-frame { flex-basis: 230px; }
+}
+@media (min-width: 1760px) {
+  .shell.has-notes[data-mode="algo"] { grid-template-columns: 206px minmax(0, 1fr) minmax(480px, 27vw) minmax(330px, 24vw); }
+  .shell > .nt { display: flex; flex-direction: column; min-height: 0; }
+  .shell > .nt > * { flex: none; }
+  .shell > .nt .nt-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--seam) transparent; }
+}
+@container (max-width: 560px) {
+  .nt-link { flex: 1 0 auto; padding: 8px 7px; font-size: 14.5px; }
+  .nt-outline { padding: 0; }
+}
+@container (max-width: 440px) {
+  .nt-head, .nt-body, .nt-related, .nt-foot { padding-left: 14px; padding-right: 14px; }
+  .nt-tool, .nt-line, .nt-related button { min-height: 34px; }
+  .nt-steps li { padding-left: 34px; }
+  .nt-step { flex-wrap: wrap; gap: 4px; }
+  .nt-said { flex-basis: 100%; }
+  .nt-trace li::before { width: 32px; }
+  .nt-run, .nt-done, .nt-progress { flex: 1 1 100%; }
+}
+@media (max-width: 480px) { .nt-watch { flex-wrap: wrap; } .nt-watch p { order: 3; flex-basis: 100%; } .nt-watch strong { flex: 1; } }

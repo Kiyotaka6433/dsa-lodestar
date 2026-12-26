@@ -1,0 +1,2685 @@
+{
+ "subsets": {
+  "idea": "The corridor of forks is a tree. What remains is to turn it into a function: what one call must do, when it stops, and how all branches can share a single list `cur`.",
+  "when": [
+   "The task asks for all selections, or a selection with a property no DP state captures",
+   "n is about 20 or less",
+   "Order inside a selection does not matter"
+  ],
+  "derive": [
+   {
+    "text": "Give the function an index i. The call `build(a, i + 1, cur, out)` means: items 0 to i are decided, list every way to decide the rest."
+   },
+   {
+    "text": "A call for item i does two things. It first solves the rest without the item, then the same rest with the item. No subset can be in both groups, because one group contains item i and the other does not.",
+    "math": "subsets from i = (subsets from i + 1) and (the same ones, each with a[i] added)"
+   },
+   {
+    "text": "When i equals the number of items, no question is left. There is exactly one thing to record: the current list, which may be empty."
+   },
+   {
+    "text": "Every item doubles the number of results, starting from that single one.",
+    "math": "1 · 2 · 2 · … · 2 = 2ⁿ"
+   },
+   {
+    "text": "Making a new list for every call would be safe but wasteful. So one list is shared. The price is an undo: after the branch with a[i], `cur.pop_back()` removes it, because the caller still needs the list as it was."
+   }
+  ],
+  "proof": "Induction on n − i: `build(i)` appends each choice over a[i..n−1] once to the current prefix and returns with `cur` unchanged. The base case holds. In the step, the skip call covers choices without a[i], the take call those with it, and `pop_back` removes the only element pushed at this level.",
+  "cost": "The tree has 2ⁿ⁺¹ − 1 calls. Copying leaves costs the sum of all subset sizes, n · 2ⁿ⁻¹, since each item is in half the subsets. Total O(n · 2ⁿ). The stack and `cur` use O(n) beyond the output.",
+  "breaks": [
+   {
+    "if": "the items contain duplicates",
+    "then": "positions are treated as different, so 1 1 yields {1} twice: 4 lines for 3 distinct subsets"
+   },
+   {
+    "if": "`cur.pop_back()` is removed",
+    "then": "after {2} is recorded for 1 2, the 2 stays, and taking 1 next builds [2, 1] in place of [1]"
+   }
+  ],
+  "traps": [
+   "`out` stores a copy of `cur`; storing a pointer or reference would leave every entry equal to the final empty vector",
+   "The skip branch runs first, so the output starts with the empty set and is not in lexicographic order",
+   "A `return` between push and pop leaks an element into the caller"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "1 2"
+   },
+   "steps": [
+    "Skip 1, skip 2: record {}",
+    "Skip 1, take 2: record {2}, then pop 2",
+    "Take 1, skip 2: record {1}",
+    "Take 1, take 2: record {1, 2}, then pop 2 and pop 1",
+    "Calls: 2³ − 1 = 7; elements copied: 0 + 1 + 1 + 2 = 4 = 2 · 2¹"
+   ],
+   "result": "4 subsets: {}, {2}, {1}, {1, 2}"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Recursion",
+    "Bitmask loop"
+   ],
+   "rows": [
+    [
+     "Extra space",
+     "O(n)",
+     "O(1)"
+    ],
+    [
+     "Prunes a partial choice",
+     "yes, at any node",
+     "no, whole masks only"
+    ],
+    [
+     "Limit",
+     "output size",
+     "n below the word size"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "Why does the skip call need no undo?",
+    "a": "It pushes nothing, and by the invariant the recursive call restores `cur` itself."
+   },
+   {
+    "q": "Items are 1 1 2 and only distinct subsets are wanted. Where does the binary tree need changing?",
+    "a": "After skipping a value, later copies of it must be skipped too. With sorted items the skip branch jumps to the next different value, so a group of m copies gives m + 1 choices rather than 2ᵐ: here 3 · 2 = 6."
+   },
+   {
+    "q": "Can any algorithm list all subsets in o(n · 2ⁿ) time?",
+    "a": "Not if it writes them explicitly, because the output has n · 2ⁿ⁻¹ elements. Reporting only the change between neighbours, as a Gray code does, needs O(2ⁿ)."
+   }
+  ],
+  "related": [
+   "permutations",
+   "submasks",
+   "gray-code",
+   "meet-middle"
+  ],
+  "start": {
+   "ask": "You have a few items, say 5 and 8. Which selections can you make from them? Here there are four: take nothing, take 8, take 5, or take both. Each selection is called a subset, and this lesson lists all of them.",
+   "words": [
+    {
+     "term": "Subset",
+     "means": "any selection of the items, also the empty one; order does not matter"
+    },
+    {
+     "term": "Recursion",
+     "means": "a function that calls itself for a smaller version of the same problem"
+    },
+    {
+     "term": "Call",
+     "means": "one run of such a function; it returns to the place that started it"
+    }
+   ],
+   "slow": "For 2 items you could write 2 nested loops, one per item, each running over \"out\" and \"in\". For 3 items you need 3 loops, for 10 items 10 loops. The number of loops would have to be known while you write the program, but the user decides how many items there are.",
+   "trick": "Ask one yes-or-no question per item, in order. Think of a corridor that forks at every item: left means leave it out, right means take it. Whoever walks to the end holds one selection, and every selection has its own way. A function can walk one fork and call itself for the rest of the corridor. After the right fork it puts the item back, so the next walker starts with clean hands.",
+   "walk": {
+    "inputs": {
+     "nums": "5 8"
+    },
+    "steps": [
+     "Item 5: leave it out first. Item 8: leave it out too. The end is reached with {}.",
+     "Go back to item 8 and take it. That gives {8}. Put 8 back.",
+     "Item 8 is finished both ways, so go back to item 5 and take it.",
+     "The question about 8 comes again, because it has to be combined with 5 as well. Leaving it out gives {5}.",
+     "Taking it gives {5, 8}. Put 8 back, then 5.",
+     "Two questions with two answers each give 2 · 2 = 4 subsets: {}, {8}, {5}, {5, 8}."
+    ]
+   },
+   "use": "When a problem asks for every possible selection, or for the best one, and there are about 20 items or fewer."
+  }
+ },
+ "permutations": {
+  "idea": "The search fills positions from left to right. What remains is to know quickly which items are free, and to prove that the waiting rule throws away the copies and nothing else.",
+  "when": [
+   "The order of the chosen items changes the answer",
+   "All arrangements must be listed or tested and n ≤ 9",
+   "The input may hold equal values but the output must be distinct"
+  ],
+  "derive": [
+   {
+    "text": "Keep a list of flags `used`, one per item. Position by position, try each item whose flag is off, switch it on, fill the next position, and switch it off again."
+   },
+   {
+    "text": "With n different items the first position has n choices, the next n − 1, and so on.",
+    "math": "n · (n − 1) · … · 1 = n!"
+   },
+   {
+    "text": "If a value occurs m times, its copies can be exchanged in m! ways without a visible change. So every order you can see would be printed m! times.",
+    "math": "different orders = n! / (m₁! · m₂! · …)"
+   },
+   {
+    "text": "Keep one of these m! versions: the one in which the copies are used from left to right. Sorting makes copies neighbours, so it is enough to look at index i − 1."
+   },
+   {
+    "text": "This gives the test in the code. `a[i] == a[i - 1] && !used[i - 1]` means: an equal item further left is still waiting, so placing this one now would break the left-to-right order. Skip it."
+   }
+  ],
+  "proof": "Existence: number the copies of each value from left to right in a target sequence; this labelling uses them in index order and never triggers the skip. Uniqueness: two different index sequences that print the same values must use some copies in a different order, so at least one places a copy before its left neighbour, and the skip removes it.",
+  "cost": "Level d has n!/(n − d)! nodes for distinct items. The sum over all levels is below e · n!. Each node scans n indices, so the time is O(n · n!), and copying the leaves costs the same. Flags, `cur` and the stack take O(n).",
+  "breaks": [
+   {
+    "if": "the array is not sorted",
+    "then": "1 2 1 has no equal neighbours, so all 6 orders are printed although only 3 are distinct"
+   },
+   {
+    "if": "the test drops `!used[i - 1]` and skips every equal neighbour",
+    "then": "for 1 1 2 the second 1 can never be placed, so no permutation is found"
+   }
+  ],
+  "traps": [
+   "`used` must be cleared together with `pop_back`; clearing only one corrupts the sibling branches",
+   "The duplicate test must come after the `used[i]` test and must guard i > 0",
+   "`cur` and `used` must describe the same set at all times, since the leaf test looks at `cur` only"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "1 1 2"
+   },
+   "steps": [
+    "Position 0: choose index 0 (value 1)",
+    "Position 1: choose index 1, then 2: record 1 1 2",
+    "Position 1: choose 2, then index 1: record 1 2 1",
+    "Back at position 0: index 1 is skipped because index 0 is unused",
+    "Position 0: choose 2, then index 0 and index 1: record 2 1 1",
+    "Count check: 3! / (2! · 1!) = 6 / 2 = 3"
+   ],
+   "result": "3 distinct orders: 1 1 2, 1 2 1, 2 1 1"
+  },
+  "recall": [
+   {
+    "q": "Replace `!used[i - 1]` by `used[i - 1]`. Is the output still right?",
+    "a": "Yes. Equal copies are then forced into decreasing index order, which is again one representative. It is slower, because the wrong branch dies only when the remaining copies cannot be placed, not at once."
+   },
+   {
+    "q": "Why is n · n! the right bound when internal nodes also do work?",
+    "a": "Internal nodes add only a constant factor: Σ n!/k! < e · n!. Each node costs n steps."
+   },
+   {
+    "q": "When is a bitmask DP possible instead?",
+    "a": "When the future depends only on the set of used items and the last one, as in the travelling salesman problem. Then n! orders collapse into n · 2ⁿ states."
+   }
+  ],
+  "related": [
+   "subsets",
+   "bitmask-dp",
+   "n-queens",
+   "combinations"
+  ],
+  "start": {
+   "ask": "In how many different orders can you write down the items 4, 4, 7? There are three: 4 4 7, 4 7 4 and 7 4 4. Such an order of all items is called a permutation. This lesson lists each different one exactly once.",
+   "words": [
+    {
+     "term": "Permutation",
+     "means": "an arrangement that uses every item once: 7 4 4 is a permutation of 4 4 7"
+    },
+    {
+     "term": "Recursion",
+     "means": "a function that calls itself, here to fill the next position"
+    },
+    {
+     "term": "n!",
+     "means": "n · (n − 1) · … · 1, for example 3! = 6: the number of orders of n different items"
+    }
+   ],
+   "slow": "Fill the first position with any item, the second with any item that is left, and so on. That gives 3 · 2 · 1 = 6 results for 4 4 7, but only three look different. The two 4s cannot be told apart, so each order appears twice. Comparing every new result with all old ones would be very slow.",
+   "trick": "Imagine the two 4s wear hidden numbers, first and second. Swapping them changes nothing you can see, so allow only one of the two arrangements: the first 4 must always be placed before the second. Sorting puts equal items next to each other, so the rule needs one look to the left. If the left neighbour is equal and still free, this one has to wait.",
+   "walk": {
+    "inputs": {
+     "nums": "4 4 7"
+    },
+    "steps": [
+     "Position 0: put the first 4. Position 1: put the second 4. Position 2: only 7 is left. Record 4 4 7.",
+     "Back at position 1: try 7 there. The second 4 fills the end. Record 4 7 4.",
+     "Back at position 0: the second 4 is next, but the first 4 is free again. It must wait, so skip it. This avoids printing 4 4 7 and 4 7 4 again.",
+     "Position 0: put 7. Position 1: put the first 4. Position 2: put the second 4. Record 7 4 4.",
+     "At position 1 after 7, the second 4 is skipped as well, because the first one is free. Three orders are found: 4 4 7, 4 7 4, 7 4 4."
+    ]
+   },
+   "use": "When the order of the items matters and you must look at all orders, for example the best order to visit a few places. Beyond about 9 or 10 items the number of orders is too large."
+  }
+ },
+ "combination-sum": {
+  "idea": "The rule \"never go back to a smaller number\" has to be passed from one level of the search to the next. One index is enough for that, and it also decides whether a number may be used again.",
+  "when": [
+   "All combinations must be listed, not only counted",
+   "Items may be reused or repeat",
+   "A running remainder only shrinks"
+  ],
+  "derive": [
+   {
+    "text": "A call `pick(a, from, left, cur, out)` means: `left` is still to be paid, and only candidates from index `from` on may be used."
+   },
+   {
+    "text": "If left is 0, the current numbers are a result. This is checked first, because adding more would pass the target."
+   },
+   {
+    "text": "Otherwise try each allowed candidate a[i] and call the function again with the smaller remaining sum. Passing i, not i + 1, allows the same number once more.",
+    "math": "pick(i, left − a[i])"
+   },
+   {
+    "text": "The index never goes down along a path. So the chosen numbers are in sorted order, and two different paths cannot give the same combination."
+   },
+   {
+    "text": "The candidates are sorted. So once `a[i] > left` is true, it is true for all later ones too, and `break` may end the loop."
+   },
+   {
+    "text": "Every candidate is at least 1, so the remaining sum falls with each choice and every path ends. With the smallest candidate m, a path has at most T/m numbers."
+   }
+  ],
+  "proof": "Completeness: take a valid multiset in sorted order. At each level its next element has index ≥ `from` and value ≤ `left`, so the loop reaches it before any break. Uniqueness: indices along a path never decrease, and distinct values make a path equal to one sorted multiset.",
+  "cost": "The depth is at most T/m and each node has at most k children, which gives O(k^(T/m)) for k ≥ 2. Ordering makes the true count far smaller: at most C(T/m + k, k) nodes. The stack holds O(T/m) items.",
+  "breaks": [
+   {
+    "if": "a candidate is 0",
+    "then": "`left` never falls, so pick(i, left) calls itself until the stack overflows"
+   },
+   {
+    "if": "the candidates are not sorted",
+    "then": "with 5 2 and target 4 the loop breaks at 5 and never tries 2 + 2"
+   },
+   {
+    "if": "a value appears twice in the candidates",
+    "then": "2 2 with target 2 reports the same combination twice"
+   }
+  ],
+  "traps": [
+   "`pick(a, i, ...)` against `i + 1` is the whole difference between reuse and single use",
+   "Test `left == 0` before the loop, or a solution would be extended further",
+   "The target must be positive; with 0 the empty combination is reported"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "2 3",
+    "target": "7"
+   },
+   "steps": [
+    "2: left 5; 2 2: left 3; 2 2 2: left 1, and 2 > 1 stops",
+    "2 2 3: left 7 − 7 = 0, record it",
+    "2 3: left 2, and 3 > 2 stops (2 is no longer allowed)",
+    "3: left 4; 3 3: left 1, and 3 > 1 stops",
+    "Solutions of 2x + 3y = 7 with x, y ≥ 0: only x = 2, y = 1"
+   ],
+   "result": "One combination: 2 + 2 + 3"
+  },
+  "recall": [
+   {
+    "q": "You only need the number of combinations for T = 10⁴. Why is this search wrong, and what replaces it?",
+    "a": "It visits each combination, and their number grows like T^(k−1). Counting needs only the state (index, left), so a DP in O(k · T) does it, with the coin loop outside."
+   },
+   {
+    "q": "What does the DP count if its loops are swapped, with the sum outside?",
+    "a": "Ordered sequences. Each sum may then end in any coin, so 2+3 and 3+2 count separately. The outer coin loop plays the role of `from` here."
+   },
+   {
+    "q": "Each input number may be used once and duplicates exist. Which two edits are needed?",
+    "a": "Recurse with i + 1, and skip i > from with a[i] == a[i − 1]. The condition is i > from, not i > 0, so that a second copy may still follow the first on a deeper level."
+   }
+  ],
+  "related": [
+   "coin-change",
+   "subset-sum",
+   "subsets",
+   "knapsack"
+  ],
+  "start": {
+   "ask": "You have coins of 2 and 5, as many of each as you like. In which ways can you pay exactly 9? There is one: 2 + 2 + 5. This lesson lists every combination that reaches a target, and 5 + 2 + 2 counts as the same combination.",
+   "words": [
+    {
+     "term": "Candidate",
+     "means": "a number you are allowed to use, here 2 or 5"
+    },
+    {
+     "term": "Target",
+     "means": "the sum that has to be reached exactly"
+    },
+    {
+     "term": "Remaining sum",
+     "means": "the target minus everything chosen so far"
+    }
+   ],
+   "slow": "Try any candidate at every step until the sum is reached or passed. This finds 2 + 2 + 5, but also 2 + 5 + 2 and 5 + 2 + 2. With longer combinations the same one appears hundreds of times in different orders, and all copies would have to be found and removed.",
+   "trick": "Make a rule: numbers may only stay equal or grow from left to right. Each combination has exactly one sorted form, so it is found exactly once, and no copies have to be removed. Sorting the candidates brings a second gain. If one of them is larger than the remaining sum, all that follow are larger too, and the rest of the list can be dropped at once.",
+   "walk": {
+    "inputs": {
+     "nums": "2 5",
+     "target": "9"
+    },
+    "steps": [
+     "Take 2: 7 remain. Take 2: 5 remain. Take 2: 3 remain. Take 2: 1 remains.",
+     "Even 2 is larger than 1, so this path is dead. Take the last 2 back: 3 remain. 5 is too large as well. Take one more 2 back: 5 remain.",
+     "Now try 5: 5 − 5 = 0. The sum is reached, so record 2 + 2 + 5.",
+     "Go back to a single 2, where 7 remain, and take 5: 2 remain. A smaller number is not allowed after 5, and 5 is too large. Dead end.",
+     "Go back to the start and take 5: 4 remain. Again 5 is too large.",
+     "Nothing larger is left to start with, so 2 + 2 + 5 is the only combination."
+    ]
+   },
+   "use": "When you must list all ways to build a total from given pieces. If only the number of ways or the fewest pieces are asked, a table (coin change) is much faster."
+  }
+ },
+ "word-search": {
+  "idea": "One function `walk` can try a cell, mark it, ask its four neighbours for the next letter and clean up. The questions left are why the mark must be removed and why failures cannot be stored for later.",
+  "when": [
+   "A path in a grid must spell or satisfy a sequence",
+   "Cells may not repeat within one path but may be shared by different attempts",
+   "The path length is small"
+  ],
+  "derive": [
+   {
+    "text": "Let `walk(b, w, i, r, c)` answer: can the letters from number i on be traced, starting at row r and column c, without touching marked cells?"
+   },
+   {
+    "text": "Three things make it fail at once: the cell is outside the board, it is marked, or its letter is not w[i]. The code marks a cell by writing `#` into it. Then the comparison with w[i] fails by itself, and no extra list of visited cells is needed."
+   },
+   {
+    "text": "If the letter fits and it was the last one, the word is complete. Otherwise one of the four neighbours has to continue.",
+    "math": "walk(i) = letter fits, and (last letter or some neighbour gives walk(i + 1))"
+   },
+   {
+    "text": "The operator `||` stops at the first success, so the remaining directions are not tried."
+   },
+   {
+    "text": "Before returning, the letter is written back. From another start the same cell may play a different part of the word."
+   },
+   {
+    "text": "You might want to store \"cell r,c fails for letter i\" and reuse it. That would be wrong: it may have failed only because a neighbour was marked at that moment."
+   }
+  ],
+  "proof": "Induction on the letters left: with the marked cells equal to the current path, `walk` returns true exactly when a simple continuation exists, and it restores the board either way. The outer loops try every start, so any occurrence is found.",
+  "cost": "From one start there are 4 first moves and at most 3 afterwards, because the previous cell is marked. That gives at most 1 + 4 + 12 + … + 4 · 3^(L−2) matched calls, each making 4 constant-time calls: O(4 · 3^(L−1)) per start, times R · C starts. The recursion is L deep.",
+  "breaks": [
+   {
+    "if": "the cell is not restored",
+    "then": "on AB/AC with AAB the failed start (0,0) stays blocked, and the real path (1,0), (0,0), (0,1) is lost"
+   },
+   {
+    "if": "results are memoised by (i, r, c)",
+    "then": "a failure caused by a blocked cell is reused for a path where that cell is free, so real words are rejected"
+   }
+  ],
+  "traps": [
+   "The bounds test must precede `b[r][c]`; `||` evaluates left to right",
+   "`#` must not occur in the word",
+   "`wordExists` takes the board by value, which costs one O(R · C) copy but protects the caller",
+   "An empty word returns false: `w[0]` is then the null character and matches no cell"
+  ],
+  "worked": {
+   "inputs": {
+    "board": "AB/AC",
+    "s": "AAB"
+   },
+   "steps": [
+    "Start (0,0) = A: right is B, not A; down (1,0) = A matches letter 1",
+    "From (1,0): up is marked, right is C, not B; release (1,0), then (0,0)",
+    "Start (0,1) = B: not A",
+    "Start (1,0) = A: up (0,0) = A matches letter 1",
+    "From (0,0): right (0,1) = B matches letter 2, the last one"
+   ],
+   "result": "Found along (1,0), (0,0), (0,1)"
+  },
+  "recall": [
+   {
+    "q": "Why is the branching factor 3 after the first step, although the code tries 4 directions?",
+    "a": "One of the four is the cell just left. It holds `#` and fails at once, so at most 3 calls can go deeper."
+   },
+   {
+    "q": "A thousand words must be searched on one board. What changes?",
+    "a": "Put the words in a trie and walk it together with the board. One search then shares common prefixes, and a missing child prunes all words at once."
+   },
+   {
+    "q": "Which cheap count can reject a word before any search?",
+    "a": "Compare letter frequencies: if the word needs more copies of a letter than the board has, no simple path exists. It also helps to start from the rarer end by reversing the word."
+   }
+  ],
+  "related": [
+   "trie",
+   "dfs",
+   "n-queens",
+   "sudoku"
+  ],
+  "start": {
+   "ask": "On a board of letters, can you trace a given word by moving up, down, left or right, without using a cell twice? On a board with the rows CA, AO, TS you can trace CAT: start at C, go down to A, down again to T. This is the word search.",
+   "words": [
+    {
+     "term": "Path",
+     "means": "cells visited one after another, each next to the one before"
+    },
+    {
+     "term": "Neighbour",
+     "means": "the cell directly above, right, below or left; diagonals do not count"
+    },
+    {
+     "term": "Backtracking",
+     "means": "going back from a dead end and trying the next possibility from there"
+    }
+   ],
+   "slow": "You could write down all routes of the right length and compare each with the word afterwards. For a word of 8 letters there can be more than two thousand routes from a single cell. Nearly all of them are wrong from the second letter on, yet you would walk them to the end.",
+   "trick": "Check every letter while you walk. As soon as a cell does not hold the needed letter, turn round. It is like exploring a maze with a thread: put a mark on each cell you enter, so you do not cross your own path. When nothing leads further, step back and remove the mark. Removing it is important, because another route may come through the same cell later.",
+   "walk": {
+    "inputs": {
+     "board": "CA/AO/TS",
+     "s": "CAT"
+    },
+    "steps": [
+     "Start at 0,0: C matches the first letter. Mark it.",
+     "Up is outside. Right, at 0,1, is A: it matches the second letter.",
+     "From 0,1 a T is needed. Up and right are outside, below is O, and left is the marked C. Dead end: step back and free 0,1.",
+     "Back at 0,0 the next direction is down. Cell 1,0 holds A, which matches.",
+     "From 1,0: up is the marked C, right is O, down at 2,0 is T. It matches the last letter.",
+     "The word is found along 0,0, then 1,0, then 2,0."
+    ]
+   },
+   "use": "When you look for a route that must follow a pattern and may not visit the same place twice."
+  }
+ },
+ "sudoku": {
+  "idea": "The search is a loop over digits inside a function that calls itself for the next empty cell. It remains to see which cells a new digit can disturb, and how a dead end reports back.",
+  "when": [
+   "Variables with small domains and rules between pairs of them",
+   "A partial assignment can already be proven wrong",
+   "One valid completion is enough"
+  ],
+  "derive": [
+   {
+    "text": "Number the 16 cells in reading order. The row is `cell / 4` and the column is `cell % 4`. The while loop at the start of `solve` skips the filled cells."
+   },
+   {
+    "text": "A new digit can only clash with its own row, column and box, because all other pairs of cells were fine before. So checking these three places is enough."
+   },
+   {
+    "text": "The box of a cell begins at an even row and an even column. Integer division throws away the remainder, which gives this corner.",
+    "math": "first row of the box = r / 2 · 2, first column = c / 2 · 2"
+   },
+   {
+    "text": "If d is allowed, write it and call `solve` for the next cell. A result of true means that the whole rest worked, and true is passed upwards."
+   },
+   {
+    "text": "A result of false means that no filling of the rest exists while d stands here. Erase it and try the next digit."
+   },
+   {
+    "text": "If all four digits fail, return false. The call before this one then changes its own digit. That is the step back."
+   }
+  ],
+  "proof": "At every moment the filled cells break no rule. `allowed` preserves it, so reaching cell 16 gives a valid grid. Completeness: a digit is skipped only when a rule forbids it or the full search below it failed. If the whole call fails, no completion exists, and the board is back in its original state.",
+  "cost": "At most 4 choices for each of E empty cells give O(4^E) nodes with a constant check of 12 lookups on this fixed board. The recursion depth is E, hence O(E) space.",
+  "breaks": [
+   {
+    "if": "the clues already clash",
+    "then": "this code never compares clues with each other, so 11.. in the first row can produce an invalid grid or a pointless search; the lesson rejects such input first"
+   },
+   {
+    "if": "the constraints are checked only on a full board",
+    "then": "nothing is pruned, and 12 empty cells mean 4¹² = 16 777 216 fillings"
+   }
+  ],
+  "traps": [
+   "The undo writes '.', and forgetting it makes `allowed` see phantom digits in later attempts",
+   "`cell` is passed by value and advanced by the while loop, so each level keeps its own position",
+   "`r / 2 * 2` relies on integer division and must not be simplified to r"
+  ],
+  "worked": {
+   "inputs": {
+    "board": "4..2/..43/1234/342."
+   },
+   "steps": [
+    "(0,1): 1 fits. (0,2): 1 is in the row, 2 is in the row, 3 is in the column, 4 is in the row: dead end",
+    "Erase 1 at (0,1); 2 clashes, 3 fits",
+    "(0,2): 1 fits",
+    "(1,0): 1 is in the column, 2 fits; (1,1): 1 fits",
+    "(3,3): 1 fits, and no empty cell is left"
+   ],
+   "result": "4312/2143/1234/3421, after one wrong guess"
+  },
+  "recall": [
+   {
+    "q": "Why does choosing the cell with the fewest candidates keep the search correct?",
+    "a": "Each solution assigns every cell, so any order of cells reaches it. The order changes only the size of the tree: a cell with 0 candidates ends the branch now, one with 1 adds no branching."
+   },
+   {
+    "q": "How do you test that a puzzle has a unique solution?",
+    "a": "Do not stop at the first success. Count completions and abort at 2. Proving uniqueness needs the rest of the tree to fail."
+   },
+   {
+    "q": "Replace the scans in `allowed` by bit masks. What is stored?",
+    "a": "One mask for each row, column and box. Free digits are ~(row | col | box) & 15, found in O(1), and placing or undoing flips one bit in three masks."
+   }
+  ],
+  "related": [
+   "n-queens",
+   "graph-coloring",
+   "word-search",
+   "bitmask-dp"
+  ],
+  "start": {
+   "ask": "In a 4×4 Sudoku, each row, each column and each of the four 2×2 boxes must contain the digits 1 to 4 once. Some cells are given. What belongs in the gaps? In the example below, the row 4 _ 2 _ turns out to be 4 3 2 1. The program finds this by trying, and it takes back every wrong guess.",
+   "words": [
+    {
+     "term": "Clue",
+     "means": "a digit that is given at the start and never changes"
+    },
+    {
+     "term": "Constraint",
+     "means": "a rule the answer must obey, here \"no digit twice in a row, column or box\""
+    },
+    {
+     "term": "Backtracking",
+     "means": "erasing the latest guess after a dead end and trying the next value"
+    }
+   ],
+   "slow": "Fill all empty cells in every possible way and check each finished board. With 12 empty cells there are 4 · 4 · … · 4 = 4¹², almost 17 million boards. Most of them already break a rule in the first two cells, but the check only comes at the end.",
+   "trick": "Check the rules at the moment you write a digit. If it repeats a digit in its row, column or box, do not write it. This removes at one stroke all boards that would begin with this mistake. If no digit fits in some cell, one of your earlier guesses was wrong. Erase the latest guess, try its next digit, and go on. Nothing is missed, because every digit is tried or ruled out by a rule.",
+   "walk": {
+    "inputs": {
+     "board": "1234/3412/4.2./2.43"
+    },
+    "steps": [
+     "The first empty cell is in row 2, column 1. Digit 1 breaks no rule, so write it as a guess.",
+     "The next empty cell is in row 2, column 3. Digit 1 is now in the row, and 2 is in the row as well.",
+     "3 is already in the column, and 4 is in the row. No digit is left: dead end.",
+     "Go back to row 2, column 1 and erase the 1. Digit 2 is in the row, but 3 fits. Write 3.",
+     "In row 2, column 3, digit 1 now fits. The guess before had taken it away.",
+     "In row 3, column 1, digit 1 fits, and the board is full: 1234, 3412, 4321, 2143."
+    ]
+   },
+   "use": "For puzzles and plans in which every choice must respect fixed rules and can be checked at once, such as placing queens or making a timetable."
+  }
+ },
+ "house-robber": {
+  "idea": "The trick needs two earlier totals for every house. What is left is to write this as a formula, choose the first two values, and see why nothing else about the past matters.",
+  "when": [
+   "Items stand in a line and only neighbours conflict",
+   "A maximum sum of non-adjacent elements is wanted",
+   "The state needs a fixed number of earlier answers"
+  ],
+  "derive": [
+   {
+    "text": "Let best[i] be the most money from the first i houses. The newest of them has index i − 1, because house numbers start at 0."
+   },
+   {
+    "text": "First option: leave the newest house. Then you can do as well as with one house less.",
+    "math": "best[i − 1]"
+   },
+   {
+    "text": "Second option: take it. House i − 2 is then forbidden, so only the first i − 2 houses can add something, and you use their best total.",
+    "math": "best[i − 2] + a[i − 1]"
+   },
+   {
+    "text": "There is no third option, so the larger of the two is the answer.",
+    "math": "best[i] = max(best[i − 1], best[i − 2] + a[i − 1])"
+   },
+   {
+    "text": "The formula looks back two places, so two values must be known at the start: `best[0]` is 0 and `best[1]` is the money of the first house."
+   },
+   {
+    "text": "Each house costs one addition and one comparison. The 2ⁿ plans are never listed, because all plans with the same first i houses are represented by one number."
+   }
+  ],
+  "proof": "Strong induction. Both options are achievable, so best[i] is not too large. An optimal plan falls into one of the two cases, and in each the remainder is bounded by a correct smaller entry, so best[i] is not too small.",
+  "cost": "One constant-time maximum for each i from 2 to n gives O(n). The shown table takes O(n); two variables would do, because only best[i − 1] and best[i − 2] are read.",
+  "breaks": [
+   {
+    "if": "amounts may be negative",
+    "then": "best[1] = a[0] forces a bad take: for −5 the code answers −5 although 0 is possible"
+   },
+   {
+    "if": "the street is a circle",
+    "then": "the first and last houses also conflict: 5 1 1 5 would return 10, but on a circle the answer is 6"
+   }
+  ],
+  "traps": [
+   "best is shifted by one: best[i] speaks about houses 0 to i − 1, so the amount is a[i − 1]",
+   "n = 0 makes `best[1]` an out-of-range write",
+   "The sum uses `long long`, since many int amounts can overflow"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "5 1 1 5"
+   },
+   "steps": [
+    "best[0] = 0, best[1] = 5",
+    "best[2] = max(5, 0 + 1) = 5",
+    "best[3] = max(5, 5 + 1) = 6",
+    "best[4] = max(6, 5 + 5) = 10"
+   ],
+   "result": "10, by taking houses 0 and 3"
+  },
+  "recall": [
+   {
+    "q": "The rule becomes: at least two houses must be skipped between any two chosen. New recurrence?",
+    "a": "best[i] = max(best[i − 1], best[i − 3] + a[i − 1]), with missing indices read as 0. Taking a house now frees the prefix that ends three earlier."
+   },
+   {
+    "q": "Why does picking only odd or only even positions fail?",
+    "a": "The gap may vary. 5 1 1 5 gives 5 + 1 = 6 for either parity, but skipping two houses gives 10."
+   },
+   {
+    "q": "How do you recover the chosen houses from `best` alone?",
+    "a": "Walk back from i = n. If best[i] = best[i − 1], move to i − 1; otherwise house i − 1 was taken, so record it and move to i − 2."
+   },
+   {
+    "q": "For the circle, why do two linear runs suffice?",
+    "a": "The first and last houses cannot both be taken. Each valid plan omits one of them, so it lies in the run without the first or the run without the last. n = 1 needs its own case."
+   }
+  ],
+  "related": [
+   "tree-dp",
+   "stock-states",
+   "kadane",
+   "knapsack"
+  ],
+  "start": {
+   "ask": "Houses stand in a row with 4, 9, 6, 1 and 5 in them. You may take the money from any houses, but never from two neighbours. How much can you get? The best is 15, from the houses with 4, 6 and 5. In textbooks this puzzle is called the house robber.",
+   "words": [
+    {
+     "term": "Neighbours",
+     "means": "two houses directly next to each other, such as numbers 1 and 2"
+    },
+    {
+     "term": "best[i]",
+     "means": "the most money you can get from the first i houses alone"
+    },
+    {
+     "term": "Dynamic programming",
+     "means": "solving small versions of a problem first, storing the answers and building larger ones from them"
+    }
+   ],
+   "slow": "Every house can be taken or not, so 5 houses give 2⁵ = 32 plans and 30 houses give over a billion. Taking the richest house first does not work either: the 9 blocks both the 4 and the 6, which together are worth more.",
+   "trick": "Look only at the last house. Either you leave it, and the answer is the same as without it. Or you take it, then its left neighbour is forbidden, and you add its money to the best result for all houses before that neighbour. These two totals were computed earlier, so one comparison settles the house. Which houses exactly were chosen before does not matter, only how much they brought.",
+   "walk": {
+    "inputs": {
+     "nums": "4 9 6 1 5"
+    },
+    "steps": [
+     "No house gives 0. The first house alone gives 4.",
+     "House 1 holds 9. Leave it: 4. Take it: 0 + 9 = 9. The best is 9.",
+     "House 2 holds 6. Leave it: 9. Take it: 4 + 6 = 10. The best is 10.",
+     "House 3 holds 1. Leave it: 10. Take it: 9 + 1 = 10. Both give 10, so nothing changes.",
+     "House 4 holds 5. Leave it: 10. Take it: 10 + 5 = 15. The best is 15.",
+     "The money comes from houses 0, 2 and 4: 4 + 6 + 5 = 15."
+    ]
+   },
+   "use": "When you pick items from a row and each choice forbids only its direct neighbours."
+  }
+ },
+ "stock-states": {
+  "idea": "Three numbers are updated once per day. What remains is to write down the allowed moves as formulas and to see why all three must be read from yesterday.",
+  "when": [
+   "Decisions run over time with a cooldown, a fee or a limit",
+   "What is legal today depends on a small fact about yesterday",
+   "The full history is irrelevant once that fact is known"
+  ],
+  "derive": [
+   {
+    "text": "You hold a share tonight in two cases: you held it yesterday and did nothing, or you were free yesterday and buy today for p. Take the better one.",
+    "math": "h = max(hold, rest − p)"
+   },
+   {
+    "text": "You have \"sold today\" in one case only: you held a share yesterday and sell it for p.",
+    "math": "s = hold + p"
+   },
+   {
+    "text": "You are free tonight if you were free yesterday, or if you sold yesterday and today is the waiting day.",
+    "math": "r = max(rest, sold)"
+   },
+   {
+    "text": "No formula leads from sold to hold. That missing arrow is the waiting rule."
+   },
+   {
+    "text": "Before the first day you own nothing, so rest = 0. The other two states are impossible and start at −∞. In C++ this is `LLONG_MIN / 4`, a number so small that it loses every comparison."
+   },
+   {
+    "text": "All three formulas speak about yesterday. So h, s and r are computed first and copied together afterwards. If sold were overwritten early, rest would already see today's sale and the waiting day would be lost."
+   }
+  ],
+  "proof": "Induction on days: each value is the best profit of any legal history ending in that state. The last action is one of the listed arrows, and the history before it must itself be optimal for its state, because only the state and the profit influence the future. At the end a held share is worth less than never buying it, so max(sold, rest) is the answer.",
+  "cost": "Three constant-time updates per day give O(n). Only yesterday's three numbers are kept: O(1).",
+  "breaks": [
+   {
+    "if": "the states are updated in place, sold before rest",
+    "then": "rest sees today's sale and the cooldown vanishes: 1 2 3 0 2 gives 4 (buy 1, sell 3, buy 0, sell 2) and not 3"
+   },
+   {
+    "if": "impossible states start at 0",
+    "then": "hold = 0 means a free share: for the single price 5, sold becomes 0 + 5 = 5"
+   }
+  ],
+  "traps": [
+   "`none` is LLONG_MIN / 4, because LLONG_MIN minus a price would overflow",
+   "`hold == none` is tested so that −∞ + p does not turn into a slightly larger false value",
+   "h, s and r must all be computed before any assignment"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "1 2 3 0 2"
+   },
+   "steps": [
+    "Start: hold −∞, sold −∞, rest 0",
+    "p = 1: hold = 0 − 1 = −1, sold −∞, rest 0",
+    "p = 2: hold = max(−1, −2) = −1, sold = −1 + 2 = 1, rest 0",
+    "p = 3: hold = max(−1, −3) = −1, sold = −1 + 3 = 2, rest = max(0, 1) = 1",
+    "p = 0: hold = max(−1, 1 − 0) = 1, sold = −1 + 0 = −1, rest = max(1, 2) = 2",
+    "p = 2: hold = max(1, 0) = 1, sold = 1 + 2 = 3, rest = max(2, −1) = 2"
+   ],
+   "result": "max(3, 2) = 3: buy at 1, sell at 2, rest, buy at 0, sell at 2"
+  },
+  "recall": [
+   {
+    "q": "Add a fee f per sale and drop the cooldown. Which states remain?",
+    "a": "Two: hold' = max(hold, free − p) and free' = max(free, hold + p − f). Without a cooldown, sold and rest allow the same moves, so they merge."
+   },
+   {
+    "q": "At most k purchases are allowed. What happens to state and cost?",
+    "a": "Each state gets the number of purchases used. A buy goes from count j to j + 1, giving O(n · k) time and O(k) memory."
+   },
+   {
+    "q": "Why may sold fall from 2 to −1 in the trace without losing the 2?",
+    "a": "sold means sold exactly today. The older sale moved into rest on that same day, so its profit is kept there."
+   }
+  ],
+  "related": [
+   "house-robber",
+   "aliens-trick",
+   "kadane"
+  ],
+  "start": {
+   "ask": "You know the price of a share for each day, for example 2, 5, 1, 0, 4. You may buy and sell as often as you like and hold at most one share, but after a sale you must wait one day before buying again. What is the largest profit? Here it is 7: buy at 2, sell at 5, wait, buy at 0, sell at 4.",
+   "words": [
+    {
+     "term": "State",
+     "means": "the situation you are in at the end of a day: hold, sold or rest"
+    },
+    {
+     "term": "hold / sold / rest",
+     "means": "you own a share / you sold one today / you own none and are free to buy"
+    },
+    {
+     "term": "−∞",
+     "means": "\"impossible\": smaller than every real number, so no comparison picks it"
+    }
+   ],
+   "slow": "Try every set of buy and sell days. The number of plans explodes, because each day allows several actions. Yet two plans that both end the day holding a share have exactly the same possibilities tomorrow. Only their profit differs, and the poorer one can never win.",
+   "trick": "So keep only one number for each situation: the best profit with which you can end the day in it. There are three situations, so three numbers replace all plans. Each evening the new three follow from yesterday's three by the moves that are allowed. The waiting rule becomes a missing move: from \"sold\" you cannot go straight to \"hold\", you must pass through \"rest\".",
+   "walk": {
+    "inputs": {
+     "nums": "2 5 1 0 4"
+    },
+    "steps": [
+     "Price 2: buying gives hold = 0 − 2 = −2. Nothing can be sold yet, and rest stays 0.",
+     "Price 5: keep the share, hold = −2. Selling gives sold = −2 + 5 = 3. Rest is 0.",
+     "Price 1: buying from rest gives 0 − 1 = −1, better than −2, so hold = −1. Rest takes over yesterday's sale: 3.",
+     "Price 0: now buying from rest gives hold = 3 − 0 = 3. The first profit is safely inside this number.",
+     "Price 4: selling gives sold = 3 + 4 = 7, and rest is 3.",
+     "At the end you want no share: max(7, 3) = 7."
+    ]
+   },
+   "use": "When what you may do today depends on what you did yesterday, such as waiting times, fees or a limited number of trades."
+  }
+ },
+ "word-break": {
+  "idea": "The jumps between positions are now clear. It remains to choose an order in which every earlier answer is ready, and to store enough to print the words at the end.",
+  "when": [
+   "A string must be cut completely into allowed pieces",
+   "Different prefixes can end at the same position",
+   "A yes/no answer or one example split is needed"
+  ],
+  "derive": [
+   {
+    "text": "Position i lies after the first i letters, so a text of n letters has the positions 0 to n. The end, n, is the one we care about."
+   },
+   {
+    "text": "A word w that ends at i starts at i − (length of w). In the code this start is called `from`.",
+    "math": "from = i − |w|"
+   },
+   {
+    "text": "Two things must be true: `from` is reachable, and the letters between the two positions are exactly w. The code checks the cheap condition first."
+   },
+   {
+    "text": "A word always leads forward. So going through i from 1 to n, every possible start has been decided before it is needed."
+   },
+   {
+    "text": "Instead of yes or no, `last[i]` stores the number of the word that ends there, and −1 means \"not reachable\". After the first fitting word, `break` ends the search for this position."
+   },
+   {
+    "text": "To print a split, begin at n, take the stored word, and go back by its length until you are at 0. The words appear in reverse order, so the list is turned round at the end."
+   }
+  ],
+  "proof": "Induction on i. If last[i] ≥ 0, a word fits at a position that is reachable by the hypothesis, so a split exists. If a split exists, its last word passes both tests when i is processed, so last[i] is set. The backward walk follows stored words from n to 0, and each jump lands on a reachable position.",
+  "cost": "For each of n end positions every word is tried, and a comparison costs at most its length: O(n · Σ|w|). The table has n + 1 entries.",
+  "breaks": [
+   {
+    "if": "the longest matching word is taken greedily",
+    "then": "abcd with abc, ab, cd: abc leaves d, which no word covers, although ab + cd works"
+   },
+   {
+    "if": "all splits are requested",
+    "then": "a single stored parent loses alternatives, and their number can be exponential: a repeated n times with words a and aa has a Fibonacci number of splits"
+   }
+  ],
+  "traps": [
+   "last[0] = 0 marks reachability only; the loop back stops at i = 0 and never reads it as a word",
+   "`from < 0` must be tested before `last[from]`",
+   "An impossible split and an empty text both return {}, so the caller cannot tell them apart"
+  ],
+  "worked": {
+   "inputs": {
+    "s": "abcd",
+    "words": "abc ab cd"
+   },
+   "steps": [
+    "last[0] is set",
+    "i = 1: all words are longer than 1",
+    "i = 2: ab starts at 0 and matches, last[2] = ab",
+    "i = 3: abc starts at 0 and matches, last[3] = abc",
+    "i = 4: abc would start at 1 (unreachable); ab starts at 2 but the text there is cd; cd starts at 2 and matches",
+    "Back: 4 − 2 = 2, then 2 − 2 = 0"
+   ],
+   "result": "ab cd"
+  },
+  "recall": [
+   {
+    "q": "The dictionary contains an empty word. Does the code loop forever?",
+    "a": "No. For it from = i, and last[i] is still −1 when it is tested, so it is skipped. It can never become a parent."
+   },
+   {
+    "q": "How do you count the splits instead?",
+    "a": "ways[i] = Σ ways[i − |w|] over all matching words, with ways[0] = 1 and no `break`. Use a modulus, as the count grows exponentially."
+   },
+   {
+    "q": "The dictionary has 10⁵ words of length at most 20. What is faster?",
+    "a": "From each reachable i, walk a trie along s[i..]. That costs at most 20 steps per position, O(20 · n), independent of the number of words."
+   }
+  ],
+  "related": [
+   "trie",
+   "coin-change",
+   "aho-corasick",
+   "regex-matching"
+  ],
+  "start": {
+   "ask": "Somebody wrote a text without spaces: nowhere. Can it be cut into words from a given list? With the words no, now, here and where it can, for example as now + here. The question for any text and word list is called word break.",
+   "words": [
+    {
+     "term": "Position",
+     "means": "a place between letters: position 3 of nowhere lies after now; position 0 is the very beginning"
+    },
+    {
+     "term": "Reachable",
+     "means": "all letters before this position can be cut into words from the list"
+    },
+    {
+     "term": "Prefix",
+     "means": "the first few letters of a text: now is a prefix of nowhere"
+    }
+   ],
+   "slow": "Try every word at the beginning, then every word at the place where it ends, and so on. Different first words often lead to the same place later. Then the rest of the text is examined again from there, although the answer cannot have changed. With texts such as aaaaaaaaab this repeats so often that the work explodes.",
+   "trick": "Whether the rest can be cut depends only on where you stand, not on how you came there. So walk over the text once and note for each position whether you can stand on it. Think of stepping stones: a word is a jump of fixed length, and it needs a dry stone to start from. A position is reachable if some word ends exactly there and begins at a reachable position. One such word is enough, and writing it down lets you find the way back.",
+   "walk": {
+    "inputs": {
+     "s": "nowhere",
+     "words": "no now here where"
+    },
+    "steps": [
+     "Position 0 is reachable, because nothing lies before it.",
+     "Position 1: every word is too long to end there. It stays out of reach.",
+     "Position 2: no covers letters 0 to 1 and starts at position 0. Reachable.",
+     "Position 3: now also starts at 0 and fits. Reachable.",
+     "Positions 4, 5 and 6: no listed word ends there and starts at a reachable place.",
+     "Position 7: here would start at position 3. That one is reachable and the letters agree, so the end is reachable.",
+     "Walk back: here leads from 7 to 3, now leads from 3 to 0. The result is now here."
+    ]
+   },
+   "use": "When a text or a list has to be covered from left to right by allowed pieces."
+  }
+ },
+ "palindrome-subsequence": {
+  "idea": "The rule for the two outer letters covers every case. What is left is to give the pieces a place in a table and to fill it in an order that always has the shorter answers ready.",
+  "when": [
+   "Both ends of a range decide together",
+   "Letters may be skipped",
+   "The fewest insertions or deletions to make a palindrome are wanted"
+  ],
+  "derive": [
+   {
+    "text": "Let d[l][r] be the best length inside the letters l to r. The answer for the whole text is d[0][n − 1], the top right corner."
+   },
+   {
+    "text": "One letter is a palindrome, so the diagonal holds 1. An empty piece holds 0; those cells lie below the diagonal."
+   },
+   {
+    "text": "If the ends are equal, using both is never a mistake: if a best result left one of them out, it could be exchanged for a result of the same length or longer that uses both.",
+    "math": "d[l][r] = d[l + 1][r − 1] + 2"
+   },
+   {
+    "text": "If the ends differ, a palindrome cannot begin with one and end with the other. So a best result lies completely in one of two shorter pieces.",
+    "math": "d[l][r] = max(d[l + 1][r], d[l][r − 1])"
+   },
+   {
+    "text": "In the table these cells are the one below, the one to the left, and the one diagonally between them. All belong to shorter pieces. That is why the outer loop runs over the length `len`."
+   }
+  ],
+  "proof": "Different ends: an optimal palindrome omits s[l] or s[r], so it lies in one of the two smaller ranges. Equal ends c: take an optimal answer. If it uses neither end, adding both makes it longer, a contradiction. If it uses one end as an outer letter, its partner is also c and can be moved to the other end without changing the length. So using both is always optimal.",
+  "cost": "There are n(n − 1)/2 intervals of length at least 2 with constant work each: O(n²) time and an n × n table.",
+  "breaks": [
+   {
+    "if": "a contiguous palindrome is wanted",
+    "then": "dropping an end is no longer a free skip: abca has a subsequence of length 3 but no palindromic substring longer than 1"
+   },
+   {
+    "if": "l increases in the outer loop with r inside",
+    "then": "d[l + 1][r] has not been computed yet; l must decrease, or the loop must go by length"
+   }
+  ],
+  "traps": [
+   "For length 2 the code reads d[l + 1][l], below the diagonal, and relies on it being 0",
+   "An empty string makes `d[0][n - 1]` invalid",
+   "The table gives a length; the letters need a walk from (0, n − 1)"
+  ],
+  "worked": {
+   "inputs": {
+    "s": "abca"
+   },
+   "steps": [
+    "Length 1: all entries are 1",
+    "Length 2: ab, bc and ca differ, each max(1, 1) = 1",
+    "Length 3: abc and bca have different ends, each max(1, 1) = 1",
+    "Length 4: both ends are a, so d[1][2] + 2 = 1 + 2 = 3"
+   ],
+   "result": "3, for example aba or aca"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Subsequence (LPS)",
+    "Substring"
+   ],
+   "rows": [
+    [
+     "Different ends",
+     "drop one end",
+     "not a palindrome"
+    ],
+    [
+     "Best known simple cost",
+     "O(n²)",
+     "O(n) with Manacher"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "Prove that n − LPS deletions are the minimum to get a palindrome.",
+    "a": "What remains after deletions is a palindromic subsequence, so at most LPS letters survive. Keeping an optimal one reaches this bound."
+   },
+   {
+    "q": "Why does LCS(s, reverse(s)) give the same length?",
+    "a": "A palindromic subsequence appears in both strings, so LCS ≥ LPS. The other direction is a theorem as well, but the particular common subsequence found need not itself be a palindrome."
+   },
+   {
+    "q": "How far can the memory be reduced for the length only?",
+    "a": "To O(n). With l going down, row l needs row l + 1 and the entry to its left, so one row and one saved diagonal value suffice."
+   }
+  ],
+  "related": [
+   "lcs",
+   "manacher",
+   "range-dp",
+   "edit-distance"
+  ],
+  "start": {
+   "ask": "Take the text abcb. Delete letters, without changing the order of the rest, until it reads the same forwards and backwards. How long can the result be? Here it is 3: delete the a and bcb remains. This is the longest palindromic subsequence.",
+   "words": [
+    {
+     "term": "Palindrome",
+     "means": "a text that reads the same in both directions, like bcb"
+    },
+    {
+     "term": "Subsequence",
+     "means": "what is left after deleting some letters; ab is a subsequence of acb"
+    },
+    {
+     "term": "Piece l..r",
+     "means": "the letters from index l to index r of the text"
+    }
+   ],
+   "slow": "Every letter can be deleted or kept, so a text of n letters has 2ⁿ selections. For 40 letters that is about a million times a million. Testing them all is out of the question, and most of them share large parts with each other.",
+   "trick": "Look at the two outer letters of a piece. If they are equal, keep both: they wrap around the best result of the letters between them, like a pair of brackets. If they differ, they cannot both be the outer letters of one palindrome. So at least one is useless, and you try the piece without the left one and without the right one. In all cases the question is passed to a shorter piece, so solve the short pieces first and write their answers into a table.",
+   "walk": {
+    "inputs": {
+     "s": "abcb"
+    },
+    "steps": [
+     "Every single letter counts 1.",
+     "Pieces of two letters: ab, bc and cb have different ends, so each keeps one letter: 1.",
+     "Piece abc: a and c differ. Both shorter pieces give 1, so the result is 1.",
+     "Piece bcb: both ends are b. The inside c gives 1, so the result is 1 + 2 = 3.",
+     "Whole text abcb: a and b differ. Without the a the piece bcb gives 3, without the last b the piece abc gives 1. The larger is 3."
+    ]
+   },
+   "use": "When you need the fewest deletions or insertions that turn a text into a palindrome: it is the length minus this answer."
+  }
+ },
+ "matrix-chain": {
+  "idea": "The cost of a block is the smallest value over all places of the last cut. What remains is to read the right sizes from the list and to fill the table from short blocks to long ones.",
+  "when": [
+   "A sequence is merged step by step and the order changes the cost",
+   "Only neighbours may merge",
+   "The last merge splits the range into two independent parts"
+  ],
+  "derive": [
+   {
+    "text": "Matrix i has `dims[i]` rows and `dims[i + 1]` columns. Neighbours share a number, so n matrices need n + 1 numbers."
+   },
+   {
+    "text": "Take the block from l to r and cut it after k. The left result has dims[l] rows and dims[k + 1] columns. The right result has dims[k + 1] rows and dims[r + 1] columns."
+   },
+   {
+    "text": "So the last multiplication always has this price, whatever happened inside the two parts.",
+    "math": "join = dims[l] · dims[k + 1] · dims[r + 1]"
+   },
+   {
+    "text": "The parts have no matrix in common. Each is built in its own cheapest way, and the best cut is found by trying all of them.",
+    "math": "cost[l][r] = smallest of cost[l][k] + cost[k + 1][r] + join"
+   },
+   {
+    "text": "Both parts are shorter than the block. The outer loop therefore goes by length: first all blocks of 2 matrices, then of 3, up to the whole chain."
+   },
+   {
+    "text": "Whenever a cheaper cut is found, `how[l][r]` stores the text with the brackets. At the end it shows the plan next to its cost."
+   }
+  ],
+  "proof": "Each bracketing of l..r has exactly one last split k. Its cost is the join plus the costs of the two parts, and replacing a part by a cheaper one keeps the join unchanged. So the minimum over k of optimal parts is optimal, by induction on the length.",
+  "cost": "A range of length len has len − 1 splits, and there are n − len + 1 of them. The sum is (n³ − n)/6, which is O(n³). The cost table takes O(n²) numbers.",
+  "breaks": [
+   {
+    "if": "the cheapest adjacent pair is multiplied first",
+    "then": "dims 2 1 10 3: that rule does A·B for 20 and then 2·10·3 = 60, total 80; B·C first costs 30 + 2·1·3 = 36"
+   },
+   {
+    "if": "any two groups may merge, not only neighbours",
+    "then": "ranges no longer describe the state; for plain sums the answer becomes Huffman's greedy method"
+   }
+  ],
+  "traps": [
+   "n matrices need n + 1 dimensions, so `dims.size() - 1` is the count",
+   "The `1LL *` must come first, or the product overflows in int",
+   "`how` stores whole strings for clarity, which adds copying; storing the split k keeps the memory at O(n²)",
+   "Names 'A' + i run out after 26 matrices"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "5 10 3 12"
+   },
+   "steps": [
+    "A is 5×10, B is 10×3, C is 3×12",
+    "cost[A..B] = 5 · 10 · 3 = 150",
+    "cost[B..C] = 10 · 3 · 12 = 360",
+    "A(BC): 0 + 360 + 5 · 10 · 12 = 360 + 600 = 960",
+    "(AB)C: 150 + 0 + 5 · 3 · 12 = 150 + 180 = 330",
+    "Splits tried: (27 − 3) / 6 = 4"
+   ],
+   "result": "330 with ((AB)C)"
+  },
+  "recall": [
+   {
+    "q": "Why fix the last multiplication and not the first?",
+    "a": "After a first multiplication the rest is a chain with a merged matrix in the middle, which is not a range of the input. The last one leaves two untouched ranges."
+   },
+   {
+    "q": "Can Knuth's optimisation reduce this to O(n²)?",
+    "a": "Not directly: the join depends on k, while Knuth's condition is stated for a cost w(l, r) that does not. An O(n log n) algorithm by Hu and Shing exists, using polygon triangulation."
+   },
+   {
+    "q": "All dimensions are equal to d. What does the table say?",
+    "a": "Each bracketing does n − 1 joins of d³, so all are equal and the first k is kept, because the comparison is strict."
+   }
+  ],
+  "related": [
+   "range-dp",
+   "burst-balloons",
+   "knuth-dp",
+   "catalan"
+  ],
+  "start": {
+   "ask": "Three matrices have the sizes 2×10, 10×3 and 3×4 and must be multiplied in this order. You may choose which neighbours to multiply first. Does it matter? The result is the same, but one way needs 84 multiplications of numbers and the other 200. Finding the cheapest way is the matrix chain problem.",
+   "words": [
+    {
+     "term": "Matrix p×q",
+     "means": "a table of numbers with p rows and q columns"
+    },
+    {
+     "term": "Cost of one product",
+     "means": "p×q times q×r gives a p×r matrix and takes p · q · r multiplications"
+    },
+    {
+     "term": "(AB)C",
+     "means": "multiply A and B first, then the result with C"
+    }
+   ],
+   "slow": "Write down every way to place the brackets and add up its cost. For 3 matrices there are 2 ways, for 10 there are 4862, for 20 more than a billion. But small groups such as (AB) appear in very many of these ways, and their cost is worked out again each time.",
+   "trick": "Ask which multiplication comes last. It joins a left block and a right block, for example A with BC. By then each block has become one matrix, and its size does not depend on the brackets inside it. So the price of the last step is fixed, and each block should be made as cheaply as possible on its own. Compute the cheapest cost of all short blocks first and write it down. Longer blocks then only try every place for the last cut.",
+   "walk": {
+    "inputs": {
+     "nums": "2 10 3 4"
+    },
+    "steps": [
+     "A is 2×10, B is 10×3, C is 3×4. A single matrix costs nothing.",
+     "Block AB: 2 · 10 · 3 = 60. Block BC: 10 · 3 · 4 = 120.",
+     "Block ABC, last cut after A: 0 for A, 120 for BC, and the join of 2×10 with 10×4 costs 80. Together 200.",
+     "Last cut after AB: 60 for AB, 0 for C, and the join of 2×3 with 3×4 costs 24. Together 84.",
+     "84 is smaller, so (AB)C is the best order."
+    ]
+   },
+   "use": "When neighbours in a row are joined step by step, the order is up to you, and the price depends on the blocks that meet."
+  }
+ },
+ "sum-over-subsets": {
+  "idea": "The trick handles one switch per pass. Now it has to be shown that a pass adds each new submask once, and that the numbers can be changed in place without a second array.",
+  "when": [
+   "Each mask needs a total, count or maximum over its submasks or supersets",
+   "n is about 20",
+   "Pairs of masks are related by AND, OR or inclusion"
+  ],
+  "derive": [
+   {
+    "text": "Number the switches from the right: 0, 1, 2 and so on. The variable `bit` is 1, 2, 4, …, a mask in which only the current switch is on."
+   },
+   {
+    "text": "Before the pass for switch j, the total of a mask covers those submasks that differ from it only in switches below j. At the beginning no difference is allowed, so the total is the own value."
+   },
+   {
+    "text": "If switch j is off in the mask, no submask can have it on. Nothing changes, and `if (mask & bit)` skips this mask."
+   },
+   {
+    "text": "If it is on, the new submasks have it off. They are exactly the ones counted by the partner mask without this switch. No submask is in both groups.",
+    "math": "total(mask) = total(mask) + total(mask ^ bit)"
+   },
+   {
+    "text": "The partner has switch j off, so its total does not change during this pass. It can be read at any moment, and one array is enough."
+   },
+   {
+    "text": "After the last pass a submask may differ in every switch that is on. That is the full sum."
+   }
+  ],
+  "proof": "The two groups in the recurrence are disjoint and cover all allowed submasks, so each submask is added exactly once per mask. After all n bits, `sub` may differ from `mask` in any set bit, which is the full submask sum.",
+  "cost": "n passes over 2ⁿ masks, half of which do one addition: n · 2ⁿ⁻¹ additions, O(n · 2ⁿ). The array has 2ⁿ entries. For n = 20 that is about 10⁷ additions against 3²⁰ ≈ 3.5 · 10⁹.",
+  "breaks": [
+   {
+    "if": "the loops are swapped, with mask outside",
+    "then": "with 1 1 1 1, f[11] becomes 1 + f[10] + f[01] = 1 + 2 + 2 = 5, but only 4 submasks exist: 00 is counted twice"
+   },
+   {
+    "if": "the array length is not a power of two",
+    "then": "the full mask is missing, so the cube has no last corner; pad with zeros"
+   }
+  ],
+  "traps": [
+   "Test `mask & bit`; testing the opposite and adding `mask | bit` gives superset sums",
+   "Sums need `long long`: 2²⁰ values of 10⁴ already exceed int",
+   "`mask ^ bit` clears the bit only because the test has just shown that it is set"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "1 2 3 4"
+   },
+   "steps": [
+    "f = [1, 2, 3, 4] for masks 00, 01, 10, 11",
+    "Bit 01: f[01] = 2 + 1 = 3, f[11] = 4 + 3 = 7",
+    "Bit 10: f[10] = 3 + 1 = 4, f[11] = 7 + f[01] = 7 + 3 = 10",
+    "Check mask 11: 1 + 2 + 3 + 4 = 10"
+   ],
+   "result": "[1, 3, 4, 10]"
+  },
+  "compare": {
+   "head": [
+    "n = 20",
+    "SOS",
+    "Submask loop"
+   ],
+   "rows": [
+    [
+     "Time",
+     "O(n · 2ⁿ)",
+     "O(3ⁿ)"
+    ],
+    [
+     "Operations",
+     "≈ 1.0 · 10⁷",
+     "≈ 3.5 · 10⁹"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "How do you recover a from f?",
+    "a": "Run the same loops with subtraction. Each pass is undone by f[mask] −= f[mask ^ bit], and the passes commute. This is Möbius inversion on subsets."
+   },
+   {
+    "q": "Count ordered pairs (x, y) of array values with x & y = 0.",
+    "a": "Let a[m] be how often m occurs. For each x, y must be a submask of ~x, so add f[~x & full]. Total O(n · 2ⁿ + number of values)."
+   },
+   {
+    "q": "Does the method work for maximum instead of sum? And for the inverse?",
+    "a": "Forward yes, and double counting would not even matter. There is no inverse, because a maximum cannot be subtracted."
+   }
+  ],
+  "related": [
+   "submasks",
+   "bitmask-dp",
+   "inclusion-exclusion",
+   "prefix-2d"
+  ],
+  "start": {
+   "ask": "A shop sells boxes with extras. Two switches say which extras a box has, so there are the boxes 00, 01, 10 and 11, sold 5, 1, 2 and 4 times. For each box, how many sold boxes have no extra that it lacks? For 11 all count: 5 + 1 + 2 + 4 = 12. For 01 it is 5 + 1 = 6. Such totals are sums over subsets.",
+   "words": [
+    {
+     "term": "Mask",
+     "means": "a row of switches, written as 0s and 1s: 01 means only the right one is on"
+    },
+    {
+     "term": "Bit",
+     "means": "one of these switches"
+    },
+    {
+     "term": "Submask",
+     "means": "a mask you get by turning some 1s off: 00, 01, 10 and 11 are the submasks of 11"
+    }
+   ],
+   "slow": "For every mask, go through all masks, keep the submasks and add their values. With 20 switches there are about a million masks, so that means a million times a million tests. Even walking through the submasks alone takes 3²⁰, about 3.5 billion steps. Many of these additions are repeated for similar masks.",
+   "trick": "Work on one switch at a time. Suppose the totals are right as long as switch 3 may not be changed. Now allow it to be turned off. For a mask with switch 3 on, the new submasks are exactly those with it off, and the mask that differs only in this switch has already added them up. So one addition brings in a whole group. After every switch had its turn, all submasks are included.",
+   "walk": {
+    "inputs": {
+     "nums": "5 1 2 4"
+    },
+    "steps": [
+     "Start: each total is the own value: 5, 1, 2, 4 for 00, 01, 10, 11.",
+     "Right switch, mask 01: add the total of 00. 1 + 5 = 6.",
+     "Right switch, mask 11: add the total of 10. 4 + 2 = 6. It now covers 11 and 10.",
+     "Left switch, mask 10: add the total of 00. 2 + 5 = 7.",
+     "Left switch, mask 11: add the total of 01, which is 6 and covers 01 and 00. 6 + 6 = 12.",
+     "The totals are 5, 6, 7, 12."
+    ]
+   },
+   "use": "When every set of features needs the sum, count or maximum over all sets contained in it, with up to about 20 features."
+  }
+ },
+ "meet-middle": {
+  "idea": "Two short lists replace one enormous one. It remains to build them without repeated work and to show that the pointer on the right never has to go back.",
+  "when": [
+   "n is about 30 to 40",
+   "Values are too large for a table indexed by sum",
+   "A solution splits into two independent halves joined by one simple condition"
+  ],
+  "derive": [
+   {
+    "text": "Any selection splits into its left part and its right part in exactly one way. So every total is x + y with x from the left list and y from the right list."
+   },
+   {
+    "text": "Build a list by doubling. Begin with 0. For each item, copy all sums so far and add the item to the copies: the old ones leave it out, the new ones take it.",
+    "math": "{0} → {0, 8} → {0, 8, 5, 13}"
+   },
+   {
+    "text": "For one fixed x only one y is interesting: the largest that still satisfies x + y ≤ limit. Smaller ones give a smaller total."
+   },
+   {
+    "text": "Sort both lists. Go through x from small to large and let j stand on the largest y that is still possible. If x + y is above the limit, y is too large for this x, and also for all later x, because they are not smaller. So j moves down and never up."
+   },
+   {
+    "text": "Together the two pointers make at most as many steps as both lists have entries. No pair is tested twice, and the sweep costs less than the sorting before it."
+   }
+  ],
+  "proof": "When x[i] is checked, each y above j was dropped because y + x[i'] > limit for some i' ≤ i, and x[i] ≥ x[i'], so it is still too large. Hence y[j] is the best partner of x[i]. The maximum over all i covers all subsets.",
+  "cost": "Each list has 2^(n/2) sums. Sorting costs 2^(n/2) · n/2 up to constants, and the sweep moves each pointer once: O(n · 2^(n/2)) time and O(2^(n/2)) memory.",
+  "breaks": [
+   {
+    "if": "one list is not sorted",
+    "then": "the pointer drops a y that a later, smaller x could still use, and the best pair is missed"
+   },
+   {
+    "if": "the limit is negative",
+    "then": "best starts at 0 and wrongly reports the empty set: items −5 with limit −3 should give −5"
+   }
+  ],
+  "traps": [
+   "`m = s.size()` is saved before the loop, because `push_back` changes the size and may move the buffer",
+   "Test j ≥ 0 before reading y[j]",
+   "For n = 1 the left half is empty, and its list {0} keeps the method correct"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "7 3 12 5",
+    "limit": "16"
+   },
+   "steps": [
+    "Left sums of 7, 3: 0, 3, 7, 10",
+    "Right sums of 12, 5: 0, 5, 12, 17",
+    "x = 0: 17 is too large; 0 + 12 = 12",
+    "x = 3: 3 + 12 = 15, best 15",
+    "x = 7: 7 + 12 = 19 is too large; 7 + 5 = 12",
+    "x = 10: 10 + 5 = 15"
+   ],
+   "result": "15, from 3 + 12 (also 7 + 3 + 5)"
+  },
+  "recall": [
+   {
+    "q": "Remove the factor n from the running time.",
+    "a": "Do not sort. After adding an item, the old list and its shifted copy are both sorted, so merge them in linear time. The total is 2 + 4 + … + 2^(n/2) = O(2^(n/2))."
+   },
+   {
+    "q": "How do you count the subsets with sum exactly T?",
+    "a": "For each x count the y equal to T − x, with a hash map or with two pointers over blocks of equal values. Equal sums must be counted with multiplicity, because they are different subsets."
+   },
+   {
+    "q": "Why not split into three parts?",
+    "a": "Three lists of 2^(n/3) sums must be combined in triples. Fixing one and sweeping the other two costs 2^(n/3) · 2^(n/3) = 2^(2n/3), which is worse than 2^(n/2)."
+   }
+  ],
+  "related": [
+   "subset-sum",
+   "two-pointers",
+   "knapsack",
+   "subsets"
+  ],
+  "start": {
+   "ask": "You have parcels of weight 8, 5, 6 and 9 and a lift that carries at most 20. How close to 20 can you load it? Exactly 20 is possible with 5 + 6 + 9. For about 40 parcels there is a neat method called meet in the middle.",
+   "words": [
+    {
+     "term": "Subset sum",
+     "means": "the total of some chosen numbers; choosing nothing gives 0"
+    },
+    {
+     "term": "Pointer",
+     "means": "a variable that remembers a place in a list"
+    }
+   ],
+   "slow": "Each parcel can be taken or left, so n parcels give 2ⁿ selections. For 40 parcels that is about 1 000 000 000 000. No computer checks that many in a second. If the weights are huge numbers, a table with one entry per weight does not fit into memory either.",
+   "trick": "Split the parcels into two groups of 20. Each group has only 2²⁰ selections, about a million, and those can be listed. A full load is one sum from the left list plus one from the right list. Testing all pairs would bring the big number back. So sort both lists and walk through them in opposite directions. When the left sum grows, the right sum can only stay or shrink, so each list is walked through only once.",
+   "walk": {
+    "inputs": {
+     "nums": "8 5 6 9",
+     "limit": "20"
+    },
+    "steps": [
+     "Left group 8 and 5: the sums are 0, 5, 8, 13. Right group 6 and 9: 0, 6, 9, 15.",
+     "Left 0 with the largest right sum: 0 + 15 = 15. Best so far 15.",
+     "Left 5: 5 + 15 = 20. Best 20.",
+     "Left 8: 8 + 15 = 23 is too heavy. The 15 is too heavy for all later left sums too, so drop it for good. 8 + 9 = 17.",
+     "Left 13: 13 + 9 = 22 is too heavy, drop the 9. 13 + 6 = 19.",
+     "The left list is finished. The best load is 20."
+    ]
+   },
+   "use": "When all selections must be considered, n is about 30 to 40, and half of the items can be listed without trouble."
+  }
+ },
+ "egg-drop": {
+  "idea": "The reversed question leads to one addition per table entry and no comparison. What is left is to write it as a formula, start the table, and see that the first drop floor never has to be searched for.",
+  "when": [
+   "A search in the worst case has a limited number of failures",
+   "The answer is small although the input range is large",
+   "The function wanted is monotone, so its inverse can be computed"
+  ],
+  "derive": [
+   {
+    "text": "Let F(m, e) be the largest number of floors that m moves and e eggs can always settle. In the code it is `cover[m][e]`."
+   },
+   {
+    "text": "Drop from some floor. If the egg breaks, the answer lies below, and m − 1 moves and e − 1 eggs are left. So at most F(m − 1, e − 1) floors may lie below."
+   },
+   {
+    "text": "If it survives, the answer lies above, and m − 1 moves and all e eggs are left. So at most F(m − 1, e) floors may lie above."
+   },
+   {
+    "text": "You choose the floor yourself, so you can make both parts exactly as large as allowed.",
+    "math": "F(m, e) = F(m − 1, e − 1) + 1 + F(m − 1, e)"
+   },
+   {
+    "text": "Without moves or without eggs nothing can be tested, so row 0 and column 0 hold 0."
+   },
+   {
+    "text": "Add rows until the entry for all your eggs reaches the number of floors. The row number is the answer, because the row before was still too small."
+   }
+  ],
+  "proof": "Upper bound: whatever floor is dropped first, at most F(m − 1, e − 1) floors below it and F(m − 1, e) above it can be resolved. Lower bound: dropping first from floor F(m − 1, e − 1) + 1 reaches both bounds. By induction F is exact, and as it grows with m, the first m that reaches `floors` is the minimum.",
+  "cost": "Each of m rows fills one entry per egg: O(eggs · moves) time, and the full table takes the same space. One row, updated from the largest e down, would be enough.",
+  "breaks": [
+   {
+    "if": "only one egg is available",
+    "then": "F(m, 1) = m, so the climb is linear: binary search would break the only egg and leave floors untested"
+   },
+   {
+    "if": "the expected number of drops is asked",
+    "then": "this DP minimises the worst case; an average needs probabilities and a different recurrence"
+   }
+  ],
+  "traps": [
+   "eggs = 0 with floors > 0 never terminates, because no row grows",
+   "The code returns moves, not the strategy; the first floor to try is cover[m − 1][e − 1] + 1",
+   "cover[m][0] stays 0 and serves as the base case for one egg"
+  ],
+  "worked": {
+   "inputs": {
+    "eggs": "2",
+    "floors": "6"
+   },
+   "steps": [
+    "m = 1: F(1,1) = 0 + 1 + 0 = 1, F(1,2) = 0 + 1 + 0 = 1",
+    "m = 2: F(2,1) = 0 + 1 + 1 = 2, F(2,2) = 1 + 1 + 1 = 3",
+    "m = 3: F(3,1) = 0 + 1 + 2 = 3, F(3,2) = 2 + 1 + 3 = 6",
+    "6 ≥ 6, so stop. Formula: C(3,1) + C(3,2) = 3 + 3 = 6"
+   ],
+   "result": "3 drops, starting at floor F(2,1) + 1 = 3"
+  },
+  "recall": [
+   {
+    "q": "Derive the number of drops for 2 eggs and 100 floors.",
+    "a": "F(m, 2) = m + m(m − 1)/2 = m(m + 1)/2. For m = 13 it is 91, for m = 14 it is 105, so 14. The first drop is from floor 14."
+   },
+   {
+    "q": "When do more eggs stop helping?",
+    "a": "When e ≥ m. Then F(m, e) = 2ᵐ − 1, plain binary search, which can break at most m eggs. So ⌈log₂(floors + 1)⌉ eggs are always enough."
+   },
+   {
+    "q": "Why is no maximum over the first floor needed here, although the direct DP has a minimum over it?",
+    "a": "The direct version fixes the number of floors, so a higher first drop makes one side larger and the other smaller. Here both sides are free, and one floor makes both maximal."
+   }
+  ],
+  "related": [
+   "binary-search",
+   "answer-search",
+   "binomial"
+  ],
+  "start": {
+   "ask": "A building has 10 floors and you have 2 equal eggs. An egg breaks when dropped from some floor or any higher one, and survives below. How many drops do you need to find that floor for certain? 4 are enough here. This is the egg drop puzzle.",
+   "words": [
+    {
+     "term": "Move",
+     "means": "one drop of one egg; an egg that survives can be used again"
+    },
+    {
+     "term": "Worst case",
+     "means": "the number of moves you need when every drop turns out badly for you"
+    },
+    {
+     "term": "Cover",
+     "means": "f floors are covered if the breaking floor can always be found among them"
+    }
+   ],
+   "slow": "The direct way asks for the number of drops for a given building. It tries every floor for the first drop, and after that every floor for the second, and so on. Even with a table, each entry has to compare all possible first floors. For a very tall building that is a lot of work.",
+   "trick": "Turn the question round: with m moves and e eggs, how many floors can you cover? Drop the first egg. If it breaks, you go on below with one move and one egg less. If it survives, you go on above with only one move less. How many floors can lie below and above was answered before. So add both numbers and the floor you dropped from. Then allow one move after another until the building is covered.",
+   "walk": {
+    "inputs": {
+     "eggs": "2",
+     "floors": "10"
+    },
+    "steps": [
+     "1 move: one floor can be tested, with 1 egg or with 2.",
+     "2 moves, 1 egg: 0 below, this floor, 1 above: 2 floors.",
+     "2 moves, 2 eggs: 1 below, this floor, 1 above: 3 floors.",
+     "3 moves: 1 egg covers 0 + 1 + 2 = 3 floors, 2 eggs cover 2 + 1 + 3 = 6.",
+     "4 moves, 2 eggs: 3 below, this floor, 6 above: 3 + 1 + 6 = 10 floors.",
+     "That is the whole building, so 4 moves are enough. The first drop is from floor 4, because 3 floors may lie below it."
+    ]
+   },
+   "use": "When a direct search is slow but the answer is a small number: ask instead how much can be reached with a fixed budget."
+  }
+ },
+ "islands": {
+  "idea": "Paint and a waiting line are enough. What remains is the order of the work: when a cell gets its number, and why no cell is ever handled twice.",
+  "when": [
+   "A grid with regions of equal cells",
+   "Questions about the number, size or border of regions",
+   "Movement goes to neighbouring cells only"
+  ],
+  "derive": [
+   {
+    "text": "Treat every land cell as a point and every shared side as a connection. An island is then a group of points in which each can be reached from each other one."
+   },
+   {
+    "text": "Scan the cells in reading order. Skip water and land that already has a number. Any other land starts a new flood and raises the counter.",
+    "math": "islands = number of floods"
+   },
+   {
+    "text": "A flood takes a cell from the front of the queue and looks at its four neighbours. Those that are inside the map, are land and have no number get the current number and join the queue."
+   },
+   {
+    "text": "The number is written when a cell joins the queue, not when it leaves. Otherwise a cell with two painted neighbours could join twice."
+   },
+   {
+    "text": "So every land cell joins the queue once, and its four sides are checked once. The scan also passes every cell once. That is a fixed amount of work per cell."
+   }
+  ],
+  "proof": "One flood marks only connected cells, since each step crosses a real edge. It marks all of them: otherwise take a path to an unmarked cell and its first unmarked cell; its marked predecessor was popped and would have marked it. So floods and islands correspond one to one.",
+  "cost": "The scan visits R · C cells. Each land cell enters the queue once and looks at 4 neighbours, at most 4 · R · C checks. The labels and the queue take O(R · C).",
+  "breaks": [
+   {
+    "if": "diagonal contact counts as connected",
+    "then": "in 110/010/101 the cells (2,0) and (2,2) touch (1,1) at a corner, so the answer drops from 3 to 1; eight directions are needed"
+   },
+   {
+    "if": "land is added over time",
+    "then": "repeating the flood after each change costs O(R · C) each; union-find updates the count in almost constant time"
+   }
+  ],
+  "traps": [
+   "`g[y][x]` holds the character '0', not the number 0",
+   "The bounds test must come before the array access",
+   "`g[0]` fails for an empty grid",
+   "Marking when popped lets one cell enter the queue from two neighbours, for example in a 2 × 2 block"
+  ],
+  "worked": {
+   "inputs": {
+    "board": "110/010/101"
+   },
+   "steps": [
+    "(0,0) is unmarked land: island 1",
+    "From (0,0) mark (0,1); from (0,1) mark (1,1); (1,1) has no new land",
+    "(2,0) is unmarked: its neighbours (1,0) and (2,1) are water: island 2",
+    "(2,2) is unmarked: its neighbours (1,2) and (2,1) are water: island 3"
+   ],
+   "result": "3 islands of sizes 3, 1 and 1"
+  },
+  "recall": [
+   {
+    "q": "Why prefer a queue to recursion on a 1000 × 1000 map?",
+    "a": "Recursive DFS can go 10⁶ calls deep along a snake-shaped island and overflow the stack. The queue lives on the heap."
+   },
+   {
+    "q": "How do you count lakes, meaning water that does not touch the border?",
+    "a": "Flood all water reachable from the border first. Each further unmarked water cell then starts a lake. If land connects by sides, water usually connects by corners as well, so that a diagonal of land forms a wall."
+   },
+   {
+    "q": "Give the perimeter of all land without any search.",
+    "a": "Each land cell contributes 4 sides, and each pair of touching land cells removes 2. So the perimeter is 4 · cells − 2 · adjacent pairs."
+   }
+  ],
+  "related": [
+   "bfs",
+   "components",
+   "union-find",
+   "multi-source-bfs"
+  ],
+  "start": {
+   "ask": "A map shows land (1) and water (0). Land cells that touch at a side belong together. How many separate islands are there? The map with the rows 110, 001, 101 has three. Counting them by visiting neighbours is called flood fill.",
+   "words": [
+    {
+     "term": "Neighbour",
+     "means": "the cell above, right, below or left; corners do not count here"
+    },
+    {
+     "term": "Queue",
+     "means": "a waiting line: new cells join at the back, the next one is taken from the front"
+    },
+    {
+     "term": "Flood",
+     "means": "starting at one cell and visiting everything connected to it"
+    }
+   ],
+   "slow": "Give every land cell its own number and then compare all pairs of cells: are they connected? That is a search for every pair. A map of 100 × 100 cells already has almost 50 million pairs, and the same shores are walked again and again.",
+   "trick": "Pour paint on one land cell and let it run to every land cell that touches it. When it stops, exactly one island is painted. Then look for land that is still unpainted. It cannot belong to the painted island, or the paint would have reached it, so it starts a new one. The number of times you open a new tin of paint is the number of islands. The queue remembers the painted cells whose neighbours still have to be checked.",
+   "walk": {
+    "inputs": {
+     "board": "110/001/101"
+    },
+    "steps": [
+     "Reading row by row, the first land is at 0,0. Start island 1.",
+     "From 0,0 the paint reaches 0,1. From there no new land is found. The queue is empty.",
+     "The next unpainted land is at 1,2. Start island 2. The paint runs down to 2,2.",
+     "The cell 0,1 and the cell 1,2 touch only at a corner, so they stay different islands.",
+     "The next unpainted land is at 2,0. All its sides are water. Start island 3.",
+     "No land is left unpainted. The answer is 3."
+    ]
+   },
+   "use": "When cells of a grid form groups by touching: rooms, lakes, regions of one colour."
+  }
+ },
+ "multi-source-bfs": {
+  "idea": "Starting all waves together is one line of code more than an ordinary search. The remaining question is why the queue still hands out the cells in order of distance.",
+  "when": [
+   "Distance to the closest of many starting points",
+   "Something spreads one step per unit of time from several places",
+   "All steps cost the same"
+  ],
+  "derive": [
+   {
+    "text": "An ordinary BFS starts with one cell at distance 0. A cell taken from the queue gives its unvisited neighbours a distance that is larger by 1.",
+    "math": "dist(neighbour) = dist(cell) + 1"
+   },
+   {
+    "text": "Imagine one extra point that is connected to every source. A BFS from this point visits all sources first, and all of them at the same distance. That is the same as beginning with all sources in the queue."
+   },
+   {
+    "text": "At the beginning every waiting cell has distance 0. The cells they add have distance 1 and wait behind them. So the zeros are finished before the first 1 is taken, and the same holds for every later distance."
+   },
+   {
+    "text": "Therefore the first value written into a cell is the smallest possible one, and it is never changed. The test `dist[y][x] >= 0` skips cells that already have a value."
+   },
+   {
+    "text": "Each open cell joins the queue once. The time depends on the size of the map and not on the number of sources."
+   }
+  ],
+  "proof": "The queue always holds distances in nondecreasing order with at most two different values, d and d + 1. Initially all are 0. Popping a cell at d appends only d + 1, which preserves this. So cells are finalised in order of distance, and the first value written is the smallest.",
+  "cost": "Each open cell enters the queue once and checks 4 neighbours: O(R · C) time, whatever the number of sources. The distance grid and the queue take O(R · C).",
+  "breaks": [
+   {
+    "if": "steps have different costs",
+    "then": "queue order no longer equals distance order; use Dijkstra with all sources at 0, or 0-1 BFS"
+   },
+   {
+    "if": "the sources are explored one after another with a shared visited grid",
+    "then": "on S...S the first source would claim all cells and give the last one distance 4 instead of 0"
+   }
+  ],
+  "traps": [
+   "All sources must be queued before the first pop",
+   "Walls and unreachable cells both hold −1 in the result, so the map is needed to tell them apart",
+   "`dist[y][x] >= 0` doubles as the visited test, so 0 must count as visited"
+  ],
+  "worked": {
+   "inputs": {
+    "board": "S...S"
+   },
+   "steps": [
+    "Queue (0,0) and (0,4), both at 0",
+    "Pop (0,0): (0,1) gets 1",
+    "Pop (0,4): (0,3) gets 1",
+    "Pop (0,1): (0,2) gets 2",
+    "Pop (0,3): (0,2) is already known",
+    "Pop (0,2): nothing new"
+   ],
+   "result": "Distances 0 1 2 1 0"
+  },
+  "recall": [
+   {
+    "q": "How do you also report which source is nearest?",
+    "a": "Store an owner per cell. A source owns itself, and a new cell copies the owner of the cell that reached it. Ties go to the source whose wave arrives first."
+   },
+   {
+    "q": "Rotting oranges asks for the time until all are rotten. What is read off?",
+    "a": "The maximum distance over all fresh cells, or −1 if one of them stays at −1."
+   },
+   {
+    "q": "When would you run the BFS from the target instead?",
+    "a": "When many starts share one goal, such as the nearest exit for each cell. Edges are reversed in thought; on an undirected grid nothing changes."
+   }
+  ],
+  "related": [
+   "bfs",
+   "zero-one-bfs",
+   "dijkstra",
+   "islands"
+  ],
+  "start": {
+   "ask": "A town has two fire stations, marked S. How far is each place from its nearest station, moving up, down, left and right? In the row S . . . S the distances are 0 1 2 1 0. One search that starts from all stations together finds them. It is called multi-source BFS.",
+   "words": [
+    {
+     "term": "BFS",
+     "means": "breadth-first search: visit all cells at distance 1, then all at distance 2, and so on"
+    },
+    {
+     "term": "Source",
+     "means": "a cell where the search starts, with distance 0"
+    },
+    {
+     "term": "Queue",
+     "means": "a waiting line: join at the back, leave at the front"
+    }
+   ],
+   "slow": "Run a separate search from every station, or from every place, and keep the smallest distance for each cell. With 100 stations the whole map is searched 100 times. Most of these visits are useless: they reach cells that another station can reach faster.",
+   "trick": "Let all stations send out their waves at the same moment and at the same speed, like stones dropped into a pond together. The first wave that arrives at a cell comes from a nearest station, because a nearer one would have been there earlier. After that, no other wave needs to enter the cell. In the program this means: put all sources into the queue before the search begins.",
+   "walk": {
+    "inputs": {
+     "board": "S.../..#S"
+    },
+    "steps": [
+     "The queue starts with both sources, 0,0 and 1,3, at distance 0.",
+     "From 0,0 the wave reaches 0,1 and 1,0 at distance 1.",
+     "From 1,3 it reaches 0,3 at distance 1. The cell 1,2 is a wall.",
+     "From 0,1 it reaches 0,2 and 1,1 at distance 2.",
+     "All later cells find only visited neighbours. The rows are 0 1 2 1 and 1 2 # 0."
+    ]
+   },
+   "use": "When every cell needs the distance to the nearest of many places: exits, hospitals, infected cells."
+  }
+ },
+ "bidirectional-bfs": {
+  "idea": "Two growing circles save most of the work. The delicate point is when to stop: is the first contact always the shortest connection?",
+  "when": [
+   "One start and one known goal",
+   "All edges cost the same and can be followed backwards",
+   "The graph is implicit and huge, as in word ladders or puzzles"
+  ],
+  "derive": [
+   {
+    "text": "Each side has its own list of distances and its own frontier. `d[0]` counts from the start and `d[1]` from the goal."
+   },
+   {
+    "text": "In every round the smaller frontier is chosen, and all edges of all its points are examined. The new points form the next frontier. Growing in complete layers is important for the last step."
+   },
+   {
+    "text": "Suppose the start side has finished distance a and the goal side distance b, and they have not met. Then no path of length a + b or less exists. Otherwise one of its points would lie within a steps of the start and within b steps of the goal, and both sides would know it.",
+    "math": "distance ≥ a + b + 1"
+   },
+   {
+    "text": "When an edge u–v touches the other side, it closes a path.",
+    "math": "length = d(u) + 1 + d(v)"
+   },
+   {
+    "text": "At this first contact u is a steps from its own end and v at most b steps from the other end. So the path has at most a + 1 + b steps. Nothing shorter exists, so it is the shortest one."
+   }
+  ],
+  "proof": "At the first meeting d₁(u) = a and d₂(v) ≤ b, so the path found has length at most a + 1 + b. By the argument above the distance is at least a + b + 1. Both agree, so the first meeting is optimal and no further search is needed.",
+  "cost": "Each vertex enters each side at most once and each edge is scanned at most twice per side: O(V + E) in the worst case, with two distance arrays. The gain to about b^(d/2) is a typical case, not a guarantee.",
+  "breaks": [
+   {
+    "if": "edges are directed and the same lists serve both sides",
+    "then": "with 0→1, 0→2, 3→1, start 0 and goal 3, the goal side walks 3→1 forwards and the code reports 2, although 3 is unreachable"
+   },
+   {
+    "if": "the sides alternate single vertices and stop at the first meeting",
+    "then": "levels are incomplete, so the first contact may be one edge longer than the best"
+   }
+  ],
+  "traps": [
+   "The other side is tested before the own side; otherwise a meeting vertex could be skipped",
+   "s == t must be answered first, as no edge would ever close the path",
+   "`wave[k] = next` replaces the level only after it is complete"
+  ],
+  "worked": {
+   "inputs": {
+    "n": "5",
+    "edges": "[[0,1],[1,2],[2,3],[3,4],[0,4]]",
+    "s": "0",
+    "goal": "3"
+   },
+   "steps": [
+    "Frontiers {0} and {3}, both of size 1: expand the start side",
+    "0 reaches 1 and 4 at distance 1, frontier {1, 4}",
+    "The goal side is smaller (1 < 2): expand 3",
+    "3 reaches 2 at distance 1",
+    "Edge 3–4: 4 has start distance 1, so 0 + 1 + 1 = 2"
+   ],
+   "result": "2, along 0–4–3"
+  },
+  "recall": [
+   {
+    "q": "b = 10 and d = 6. Compare the two searches in rough numbers.",
+    "a": "One side: about 10⁶ vertices. Two sides: 2 · 10³. The saving comes from halving the exponent, not from sharing the work."
+   },
+   {
+    "q": "Why can the method not find distances to all vertices?",
+    "a": "It stops as soon as one pair is settled and needs the goal to start the second search. A single source with many goals needs plain BFS."
+   },
+   {
+    "q": "How must the stopping rule change for weighted graphs?",
+    "a": "The first contact is no longer optimal. Run Dijkstra from both ends, keep the best meeting value μ, and stop when the two smallest queue keys sum to at least μ."
+   }
+  ],
+  "related": [
+   "bfs",
+   "a-star",
+   "dijkstra",
+   "meet-middle"
+  ],
+  "start": {
+   "ask": "Two people in a network of friends: over how many handshakes are they connected? If Ann knows Bob, Bob knows Cem and Cem knows Dia, Ann and Dia are 3 steps apart. You can search from Ann until you find Dia, or let both search towards each other. The second way is bidirectional BFS.",
+   "words": [
+    {
+     "term": "Vertex, edge",
+     "means": "a point of a network, and a connection between two points"
+    },
+    {
+     "term": "BFS",
+     "means": "breadth-first search: first all points at distance 1, then distance 2, and so on"
+    },
+    {
+     "term": "Frontier",
+     "means": "the newest layer of a search: the points found in the last round"
+    }
+   ],
+   "slow": "Search from the start only. If every person knows 10 others, there are about 10 people at distance 1, 100 at distance 2 and 1 000 000 at distance 6. Nearly all work goes into the last layers, and most of these people have nothing to do with the goal.",
+   "trick": "Search from both ends. Two searches of depth 3 look at about 1000 people each, and together they cover a distance of 6. Picture two circles that grow until they touch: two small circles have much less area than one large one. In each round the side with the smaller frontier grows by one complete layer. As soon as an edge connects the two sides, the two distances and that edge give the answer.",
+   "walk": {
+    "inputs": {
+     "n": "6",
+     "edges": "[[0,1],[0,2],[1,3],[3,4],[2,5]]",
+     "s": "0",
+     "goal": "4"
+    },
+    "steps": [
+     "The frontiers are {0} and {4}. Both have one point, so the start side goes first.",
+     "From 0 it finds 1 and 2, one step from the start.",
+     "The goal side is smaller now, 1 point against 2. From 4 it finds 3, one step from the goal.",
+     "The goal side is still smaller. From 3 it looks at 1, which the start side already knows.",
+     "The two searches meet: 1 step on the goal side, 1 for this edge, 1 on the start side. The distance is 3."
+    ]
+   },
+   "use": "When both ends are known, connections work in both directions, and each step has many choices, such as changing one word into another letter by letter."
+  }
+ },
+ "a-star": {
+  "idea": "The search is Dijkstra's method with a different order in the queue. What remains is to see why the guess on a grid is safe and why the first arrival at E may be trusted.",
+  "when": [
+   "One target, not all distances",
+   "A cheap lower bound on the remaining cost exists",
+   "The state space is much larger than the path"
+  ],
+  "derive": [
+   {
+    "text": "Every step costs at least 1 and changes the row or the column by one. So at least as many units must still be paid as rows and columns are missing. The guess is never too high.",
+    "math": "h = |row − row of E| + |column − column of E|"
+   },
+   {
+    "text": "Sort the queue by the best possible total of a route through the cell.",
+    "math": "f = g + h"
+   },
+   {
+    "text": "One step pays at least 1 and lowers the guess by at most 1. So f never gets smaller along a route: it stays the same or grows."
+   },
+   {
+    "text": "Suppose E is taken from the queue with cost g. Its guess is 0, so f = g. Every waiting cell has an f at least as large, and any route through it costs at least that much. So no better route is left."
+   },
+   {
+    "text": "The same cell may enter the queue several times with better and better costs. The first copy that leaves the queue is the best one, and `closed` lets the later copies be ignored."
+   },
+   {
+    "text": "If two cells have the same f, the smaller guess goes first. It is nearer to E, so the search tends to finish one route instead of growing many at once."
+   }
+  ],
+  "proof": "With nonnegative shifted weights Dijkstra's argument applies: a popped cell has its final g. All paths from S to a fixed cell are shifted by the same amount, h(cell) − h(S), so the order of path costs is unchanged. When E is popped, f = g(E) is the smallest key, so every other route costs at least as much.",
+  "cost": "Each cell is closed once and tries 4 neighbours, so there are at most 4 · R · C pushes at O(log(R · C)) each. Distances, flags and the queue take O(R · C).",
+  "breaks": [
+   {
+    "if": "h can exceed the real remaining cost",
+    "then": "if cells could cost 0, the grid S2E over 000 gives 3 along the top, although the way below costs 0 + 0 + 0 + 1 = 1"
+   },
+   {
+    "if": "h is a lower bound but not consistent",
+    "then": "a cell may be closed with too large a g; this code never reopens closed cells, so the result can be wrong"
+   }
+  ],
+  "traps": [
+   "Return when E is popped, not when it is pushed: the first push may be an expensive route",
+   "Old queue entries are skipped through `closed`",
+   "The `greater` comparator is needed, as the default queue pops the largest key",
+   "The second key h prefers cells near the goal among equal f"
+  ],
+  "worked": {
+   "inputs": {
+    "grid": "S9E\n..."
+   },
+   "steps": [
+    "Start: g 0, h 2, f 2",
+    "Push (0,1): g 9, h 1, f 10; push (1,0): g 1, h 3, f 4",
+    "Pop (1,0): push (1,1) with g 2, h 2, f 4",
+    "Pop (1,1): push (1,2) with g 3, h 1, f 4",
+    "Pop (1,2): push E with g 4, h 0, f 4",
+    "Pop E at f 4; (0,1) with f 10 was never opened"
+   ],
+   "result": "4 along the lower row, against 9 + 1 = 10 straight ahead"
+  },
+  "compare": {
+   "head": [
+    "",
+    "A*",
+    "Dijkstra",
+    "BFS"
+   ],
+   "rows": [
+    [
+     "Queue key",
+     "g + h",
+     "g",
+     "number of steps"
+    ],
+    [
+     "Needs",
+     "consistent h here",
+     "weights ≥ 0",
+     "equal weights"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "What happens for h = 0 and for h equal to the exact remaining cost?",
+    "a": "h = 0 is Dijkstra. An exact h keeps f constant on shortest paths, so only cells with f equal to the optimum are opened, and with good tie-breaking just one path."
+   },
+   {
+    "q": "Diagonal moves of cost 1 are added. Is Manhattan distance still valid?",
+    "a": "No. A diagonal step changes it by 2 at cost 1, so it overestimates. Use max(|Δr|, |Δc|)."
+   },
+   {
+    "q": "Multiply h by 1.5. What do you gain and lose?",
+    "a": "The search becomes greedier and opens fewer cells, but optimality is lost. For a consistent h with reopening allowed, the cost is at most 1.5 times the optimum."
+   }
+  ],
+  "related": [
+   "dijkstra",
+   "bfs",
+   "zero-one-bfs",
+   "bidirectional-bfs"
+  ],
+  "start": {
+   "ask": "You walk on a grid from S to E, in the row . . S . E with nothing in the way. A person would go right at once and never look left. Dijkstra's method, the usual search for shortest paths, looks in both directions equally. A* (say \"A star\") is the search that knows where the goal lies.",
+   "words": [
+    {
+     "term": "g",
+     "means": "the cost already paid to reach a cell"
+    },
+    {
+     "term": "h",
+     "means": "a guess of the cost from there to E: rows plus columns between them, ignoring walls (the Manhattan distance)"
+    },
+    {
+     "term": "f = g + h",
+     "means": "the lowest total that a route through this cell could have"
+    },
+    {
+     "term": "Priority queue",
+     "means": "a waiting list that always hands out the entry with the smallest value"
+    }
+   ],
+   "slow": "Dijkstra's method always continues from the cell with the smallest cost g so far. It spreads evenly to all sides like water. If E is 100 steps to the right, it first explores nearly everything within 100 steps, also to the left, although no good route goes there.",
+   "trick": "Before opening a cell, ask how good a route through it could be at best: the cost so far plus the guess for the rest. Always open the cell with the smallest such total. Steps away from E raise both parts, so those cells fall back in the queue and are often never opened. The guess must never be too high. Then it cannot hide a good route, and the first time E is taken from the queue its cost is the smallest.",
+   "walk": {
+    "inputs": {
+     "grid": "..S.E"
+    },
+    "steps": [
+     "S lies at 0,2 and E at 0,4. The guess is 2, so f = 0 + 2 = 2.",
+     "The cell to the right costs g = 1, with guess 1: f = 2.",
+     "The cell to the left costs g = 1 too, but its guess is 3: f = 4.",
+     "The smallest f is on the right. Opening that cell reaches E with g = 2, guess 0, f = 2.",
+     "E has the smallest f and is taken next. The cost is 2, and the cell on the left was never opened."
+    ]
+   },
+   "use": "For route finding on maps and in games, when the goal is known and a cheap guess that is never too high exists."
+  }
+ },
+ "huffman": {
+  "idea": "Always joining the two lightest trees sounds sensible. What remains is to see why this simple rule gives the best possible tree and not only a good one.",
+  "when": [
+   "Merging two groups costs their combined weight, and any two may merge",
+   "Minimise Σ weight · depth over binary trees",
+   "Symbols have known, uneven frequencies"
+  ],
+  "derive": [
+   {
+    "text": "A letter at depth 3 has a code of 3 bits. So the whole text costs the sum of (how often a letter occurs) times (its depth).",
+    "math": "bits = Σ frequency · depth"
+   },
+   {
+    "text": "In a best tree the deepest leaf has a neighbour under the same top. If it were alone there, it could move up one step and save bits. So two letters share the deepest place."
+   },
+   {
+    "text": "Those two may be the two rarest letters. If a more frequent letter were down there, swapping it with a rare one would not make the text longer."
+   },
+   {
+    "text": "Join the two rarest letters into one new letter that stands for both. Every occurrence costs one bit more than in the smaller problem, and this extra price does not depend on the rest of the tree.",
+    "math": "cost = cost with the pair joined + (weight of both)"
+   },
+   {
+    "text": "So the best tree for the smaller problem gives the best tree for the original one. The same step is repeated until one tree is left. Adding the weights of all joins gives the total number of bits."
+   },
+   {
+    "text": "Each round needs the two smallest weights. A heap finds them quickly, and the joined tree goes back into the heap."
+   }
+  ],
+  "proof": "Exchange: if x is a deepest leaf and a is lightest, swapping them changes the cost by (w(a) − w(x)) · (depth(x) − depth(a)) ≤ 0. So some optimal tree has a and b as deepest siblings. Contracting them gives a tree for k − 1 symbols; were it not optimal, a better one could be expanded into a better tree for k symbols. Induction finishes.",
+  "cost": "Counting n letters in a map of k keys costs O(n log k). The k − 1 merges use a constant number of heap operations each, O(k log k), which is no more because k ≤ n. Total O(n log k). The tree has 2k − 1 nodes, plus the text.",
+  "breaks": [
+   {
+    "if": "only neighbouring groups may merge",
+    "then": "2 5 3 may not join 2 and 3 first; this is a range DP problem, not a greedy one"
+   },
+   {
+    "if": "codes must be better than whole bits per symbol",
+    "then": "letters with probabilities 0.99 and 0.01 still take 1 bit each, although the entropy is about 0.08 bits; arithmetic coding closes the gap"
+   }
+  ],
+  "traps": [
+   "A single distinct letter gives a tree of one leaf and an empty path, which is replaced by 0",
+   "Equal weights are ordered by node index; other ties give other codes with the same total",
+   "Child 0 is the first tree popped, so the decoder must use the same rule"
+  ],
+  "worked": {
+   "inputs": {
+    "s": "aaaabbc"
+   },
+   "steps": [
+    "Counts: a 4, b 2, c 1",
+    "Pop c (1) and b (2): new weight 3",
+    "Pop 3 and a (4): new weight 7",
+    "Codes: c = 00, b = 01, a = 1",
+    "Bits: 4 · 1 + 2 · 2 + 1 · 2 = 10, and the merges give 3 + 7 = 10"
+   ],
+   "result": "10 bits, against 14 with a fixed 2-bit code"
+  },
+  "recall": [
+   {
+    "q": "Which frequencies give the deepest tree?",
+    "a": "Fibonacci-like ones: 1, 1, 2, 3, 5, … Each merge result is again among the two lightest, so the tree is a chain of depth k − 1."
+   },
+   {
+    "q": "Generalise to codes with 3 output symbols. What goes wrong if you simply merge three trees each time?",
+    "a": "The last merge may have only two trees, which wastes a short code at the root. Add symbols of weight 0 until (k − 1) is divisible by 2."
+   },
+   {
+    "q": "The input is sorted by weight. Remove the log factor.",
+    "a": "Use two queues: the sorted leaves and the merged trees. Merged weights appear in nondecreasing order, so each minimum is at one of the two fronts, O(k) in total."
+   }
+  ],
+  "related": [
+   "heap",
+   "matrix-chain",
+   "trie",
+   "smith-rule"
+  ],
+  "start": {
+   "ask": "The text aabacaad has 8 letters. Written with 2 bits per letter it needs 16 bits. Can it be shorter? Yes: give the frequent a the short code 1 and the rare letters longer codes, and 13 bits are enough. Finding the best such codes is called Huffman coding.",
+   "words": [
+    {
+     "term": "Bit",
+     "means": "a single 0 or 1"
+    },
+    {
+     "term": "Code",
+     "means": "the row of bits that stands for one letter"
+    },
+    {
+     "term": "Tree",
+     "means": "circles joined by lines, starting from one top circle; a circle with nothing below it is a leaf"
+    },
+    {
+     "term": "Min-heap",
+     "means": "a container that always hands out its smallest entry first"
+    }
+   ],
+   "slow": "Giving every letter the same number of bits ignores that some letters are common. Trying all possible sets of codes is hopeless, because there are far too many. Codes also cannot be chosen freely: if a were 1 and b were 10, a reader who sees a 1 would not know whether the letter is finished.",
+   "trick": "Hang the letters at the ends of a tree and read each path from the top as a code, 0 for left and 1 for right. No letter lies on the way to another one, so no code begins with another code. Now rare letters should hang deep. So build the tree from the bottom: join the two lightest trees into one, whose weight is their sum, and repeat until one tree is left. The rarest letters are joined first and end up deepest.",
+   "walk": {
+    "inputs": {
+     "s": "aabacaad"
+    },
+    "steps": [
+     "Count the letters: a 5, b 1, c 1, d 1.",
+     "The two lightest are b and c. Join them: weight 1 + 1 = 2.",
+     "Now the lightest are d with 1 and the joined pair with 2. Join them: weight 3.",
+     "Only this tree and a are left. Join them: 3 + 5 = 8. The tree with a goes to the right.",
+     "Read the paths: a = 1, d = 00, b = 010, c = 011.",
+     "Count the bits: 5 · 1 + 1 · 2 + 1 · 3 + 1 · 3 = 13."
+    ]
+   },
+   "use": "For compressing data, and whenever things are joined two at a time, each join costs the sum of both, and any two may be joined."
+  }
+ },
+ "jump-game": {
+  "idea": "Blocks replace single routes. To turn this into one loop, two numbers are enough: where the current block ends, and how far the next one will go.",
+  "when": [
+   "Fewest steps along a line, with a maximum reach per position",
+   "Reachable sets are intervals",
+   "Cover a range with the fewest intervals that overlap"
+  ],
+  "derive": [
+   {
+    "text": "Whoever can reach index x with some number of jumps can also reach every smaller index with at most that number, because the last jumps may be shorter. So the reachable places always form a block from 0 to some end."
+   },
+   {
+    "text": "Call the end of the current block `end`. One more jump may start from any place in the block, so the next block ends at the best reach among them.",
+    "math": "next end = largest i + a[i] for all i ≤ end"
+   },
+   {
+    "text": "The variable `far` collects this maximum while i moves through the block. Nothing has to be decided before all places have been seen."
+   },
+   {
+    "text": "When i arrives at `end`, the block is complete. Now one jump is paid and `far` becomes the new end."
+   },
+   {
+    "text": "If `far` is equal to i at this moment, no place in the block leads beyond i. The last index cannot be reached, so the answer is −1."
+   },
+   {
+    "text": "The loop stops before the last index. Someone standing there needs no further jump."
+   }
+  ],
+  "proof": "Reaching index x needs exactly the smallest j with R(j) ≥ x. The code raises `jumps` from j to j + 1 only at i = R(j) with i < n − 1, meaning the last index is not reachable with j jumps. So the final count is that smallest j.",
+  "cost": "One pass with constant work per index: O(n) time and three numbers of memory. The edges are never listed.",
+  "breaks": [
+   {
+    "if": "jumps must have exactly length a[i]",
+    "then": "reachable sets are no longer prefixes: 2 0 1 reaches index 2 but not index 1, so real BFS is needed"
+   },
+   {
+    "if": "each jump has its own price",
+    "then": "the fewest jumps and the cheapest route differ; use a DP with a sliding-window minimum or Dijkstra"
+   }
+  ],
+  "traps": [
+   "The loop stops at i + 1 < n; processing the last index would count one jump too many when end = n − 1",
+   "`end` may pass the array end, which is harmless",
+   "`1LL * i + a[i]` avoids overflow for huge jump lengths"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "2 3 1 1 4"
+   },
+   "steps": [
+    "i = 0: far = 0 + 2 = 2; i = end, so jumps = 1, end = 2",
+    "i = 1: far = max(2, 1 + 3) = 4",
+    "i = 2: far = max(4, 2 + 1) = 4; i = end, so jumps = 2, end = 4",
+    "i = 3: far = max(4, 3 + 1) = 4; 3 < 4, nothing to pay"
+   ],
+   "result": "2 jumps: 0 → 1 → 4"
+  },
+  "recall": [
+   {
+    "q": "Why is jumping as far as possible each time wrong?",
+    "a": "From index 0 the longest jump goes to 2, which reaches only 3, and the total is 3 jumps. The scan chooses the start with the best next reach, index 1."
+   },
+   {
+    "q": "How do you recover the indices of the route?",
+    "a": "Keep the index that produced `far`. At each payment the paid jump starts at that index, so store it."
+   },
+   {
+    "q": "Input 1 0 2: where does the code stop and why?",
+    "a": "i = 0: far = 1, one jump, end = 1. i = 1: far = max(1, 1) = 1 equals i, so it returns −1. Indices 0 and 1 are the whole reachable prefix."
+   }
+  ],
+  "related": [
+   "bfs",
+   "interval-scheduling",
+   "gas-station",
+   "segment-union"
+  ],
+  "start": {
+   "ask": "You stand on the first of several stones. The number on a stone says how far you may jump from it at most. With 3 1 1 2 1 5, how many jumps do you need to the last stone? Two are enough: from the first stone to the one with the 2, and from there to the end. This puzzle is called the jump game.",
+   "words": [
+    {
+     "term": "Index",
+     "means": "the number of a place in the list; the first one is 0"
+    },
+    {
+     "term": "Reach of i",
+     "means": "the farthest index you can jump to from i, which is i + a[i]"
+    },
+    {
+     "term": "Greedy",
+     "means": "taking the best-looking step at once and never going back"
+    }
+   ],
+   "slow": "From every stone you may jump to several others, and from each of those to several again. Listing all routes grows out of control. Even a careful search that visits each stone once must look at every possible jump, and with long jumps there can be about n²/2 of them.",
+   "trick": "Do not decide where to jump. Think in blocks: all stones you can reach with one jump form a block without gaps, because you may always jump shorter. Walk through this block and remember the farthest place that one more jump could reach. At the end of the block pay one jump, and everything up to that place becomes the next block. The number of paid jumps is the answer.",
+   "walk": {
+    "inputs": {
+     "nums": "3 1 1 2 1 5"
+    },
+    "steps": [
+     "With 0 jumps only index 0 is reachable. From there the reach is 0 + 3 = 3.",
+     "Pay jump 1. The block now goes up to index 3.",
+     "Index 1 reaches 1 + 1 = 2 and index 2 reaches 2 + 1 = 3. Neither gets beyond 3.",
+     "Index 3 reaches 3 + 2 = 5, the farthest so far. The block is finished.",
+     "Pay jump 2. The block goes up to index 5, which is the last one. Two jumps are enough."
+    ]
+   },
+   "use": "When you want the fewest steps and each step lets you go anywhere within some distance, for example covering a time span with the fewest clips."
+  }
+ },
+ "gas-station": {
+  "idea": "One pass leaves a single candidate. What must still be shown is that a failed stretch may be skipped as a whole, and that the total of all gains is enough to trust the candidate.",
+  "when": [
+   "A circular route where a running total must never go negative",
+   "One start position is wanted",
+   "A failure at i rules out a whole block of starts"
+  ],
+  "derive": [
+   {
+    "text": "Write g[i] for gas[i] − cost[i]. Driving from s until just after i leaves the sum of these gains in the tank.",
+    "math": "tank(s, i) = g[s] + … + g[i]"
+   },
+   {
+    "text": "Suppose a trip from s first becomes negative after i. At any station k in between, the tank was still 0 or more. Remove that first part, and what remains is even smaller.",
+    "math": "tank(k, i) = tank(s, i) − tank(s, k − 1) < 0"
+   },
+   {
+    "text": "So no station from s to i can be the start. The code sets `start = i + 1` and empties the tank."
+   },
+   {
+    "text": "A full circle uses every gain exactly once. If their sum `total` is negative, no start can work, and the code returns −1."
+   },
+   {
+    "text": "Otherwise the last candidate works. Up to the end of the list its tank never ran dry. The stretches before it all ran dry, so they only cost gas. Even after paying for them, the total of 0 or more is left. The proof below makes this exact."
+   }
+  ],
+  "proof": "Let s be the surviving start and total ≥ 0. From s to n − 1 the tank is never negative. After wrapping to i < s, the tank is total − (g[i + 1] + … + g[s − 1]). That stretch is the end of one failed block plus whole failed blocks. Each whole block is negative, and so is the end part, because its beginning was not negative while the block sum is. So the tank is at least total ≥ 0.",
+  "cost": "Each station is processed once: O(n) time and three variables.",
+  "breaks": [
+   {
+    "if": "the total check is skipped",
+    "then": "for gas 1 1 and cost 2 1 the last candidate is station 1, but total = −1, so no tour exists"
+   },
+   {
+    "if": "a tank capacity is added",
+    "then": "fuel that does not fit is lost, the tank is no longer a range sum, and the elimination argument fails"
+   }
+  ],
+  "traps": [
+   "start can become n if the last station fails; the total is then negative, so −1 is returned first",
+   "`tank` is reset but `total` never is",
+   "The answer need not be unique: with all gains 0 every start works, and the code returns 0"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "1 5 2",
+    "cost": "3 2 3"
+   },
+   "steps": [
+    "Gains: 1 − 3 = −2, 5 − 2 = 3, 2 − 3 = −1",
+    "i = 0: tank −2 < 0, so start = 1 and tank = 0",
+    "i = 1: tank 3",
+    "i = 2: tank 3 − 1 = 2",
+    "total = −2 + 3 − 1 = 0, so a tour exists",
+    "Check from 1: 3, then 2, then 2 − 2 = 0"
+   ],
+   "result": "Station 1"
+  },
+  "recall": [
+   {
+    "q": "Why does no second lap have to be simulated?",
+    "a": "The proof shows that the wrapped part never takes the tank below total ≥ 0. The nonnegative total replaces the second lap."
+   },
+   {
+    "q": "Give a second linear method based on prefix sums.",
+    "a": "Start right after the position of the smallest prefix sum. Measured from there, every other prefix sum is at least as large, so the tank is never negative if the total is ≥ 0."
+   },
+   {
+    "q": "How would you find all valid starts in O(n)?",
+    "a": "Station s works if min over i ≥ s of P(i + 1) − P(s) ≥ 0 and total + min over i < s of P(i + 1) − P(s) ≥ 0. Prefix minima and suffix minima of P answer both."
+   }
+  ],
+  "related": [
+   "kadane",
+   "prefix-sums",
+   "jump-game",
+   "minimal-rotation"
+  ],
+  "start": {
+   "ask": "Petrol stations stand along a circular road. Each sells a fixed amount of gas, and the way to the next one burns a fixed amount. You begin with an empty tank. From which station can you drive the whole circle? With gas 2 5 1 4 and costs 3 1 3 3, starting at station 1 works.",
+   "words": [
+    {
+     "term": "Gain",
+     "means": "the gas you get at a station minus the gas you burn on the way to the next"
+    },
+    {
+     "term": "Tank",
+     "means": "the sum of all gains since the start of the trip; it must never fall below 0"
+    }
+   ],
+   "slow": "Try each station as the start and drive the circle until the tank is empty or you are round. With n stations that can be n drives of n steps. With 100 000 stations this means up to 10 000 000 000 steps, although the same stretches of road are driven again and again.",
+   "trick": "A failed trip tells you more than that its own start was bad. Say you started at A and ran dry after C. When you passed B on the way, you had some gas left or exactly none. Someone who starts at B with an empty tank has no more than you had, so that trip fails after C too. So none of the stations from A to C can be the start. Go on with the one after C. Each station is looked at only once.",
+   "walk": {
+    "inputs": {
+     "nums": "2 5 1 4",
+     "cost": "3 1 3 3"
+    },
+    "steps": [
+     "The gains are 2 − 3 = −1, 5 − 1 = 4, 1 − 3 = −2 and 4 − 3 = 1.",
+     "Start at station 0: the tank would be −1. Station 0 is ruled out, so try station 1.",
+     "From station 1: the tank is 4, then 4 − 2 = 2, then 2 + 1 = 3. It never runs dry up to the end of the list.",
+     "All gains together are −1 + 4 − 2 + 1 = 2. That is not negative, so there is enough gas for the full circle.",
+     "The missing part is station 0: 3 − 1 = 2 is left on arrival. Station 1 is the answer."
+    ]
+   },
+   "use": "When you look for a starting point in a circle or a row such that a running sum never becomes negative."
+  }
+ },
+ "answer-search": {
+  "idea": "The search itself is ordinary binary search. The work lies in three details: the first range, a test that never says \"no\" by mistake, and the update of the borders.",
+  "when": [
+   "The words minimise the maximum or maximise the minimum",
+   "A candidate answer can be checked in about linear time",
+   "Making the candidate larger never turns yes into no"
+  ],
+  "derive": [
+   {
+    "text": "The lower border is the heaviest parcel, because it must fit on some day. The upper border is the sum of all weights, because then one day is enough.",
+    "math": "lo = max a[i], hi = Σ a[i]"
+   },
+   {
+    "text": "The function `fits` loads each day as full as possible. No other plan needs fewer days: leaving room today only moves parcels to later days."
+   },
+   {
+    "text": "Take the middle `mid` of the range. If it works, the answer is mid or something smaller. So mid stays in the range.",
+    "math": "hi = mid"
+   },
+   {
+    "text": "If it fails, mid and everything below it is out.",
+    "math": "lo = mid + 1"
+   },
+   {
+    "text": "The range becomes about half as large each time and never loses the answer. When lo and hi are equal, one capacity is left, and that is the smallest one that works."
+   }
+  ],
+  "proof": "Greedy check: after each day the greedy plan has shipped at least as many packages as any other plan. This holds after day one, and a day that starts later in the list can only end later or at the same point. Search: ok(hi) is always true and all capacities below lo fail, so lo = hi is the smallest that works.",
+  "cost": "Each check scans n packages. The interval of length sum − max halves each round, so there are about log₂(sum) checks: O(n log(sum)). Only counters are stored.",
+  "breaks": [
+   {
+    "if": "lo starts below the largest package",
+    "then": "the check puts an oversized package on a new day anyway: for the single package 5 with 2 days, capacity 1 is accepted"
+   },
+   {
+    "if": "packages may be reordered",
+    "then": "the check becomes bin packing, which is NP-hard, and greedy filling is no longer optimal"
+   }
+  ],
+  "traps": [
+   "`hi = mid` with `lo = mid + 1` needs mid rounded down; rounding up would loop forever when hi = lo + 1",
+   "`used` starts at 1, because the first day is already open",
+   "hi is a sum, so accumulate with 0LL to avoid int overflow"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "3 2 2 4",
+    "days": "2"
+   },
+   "steps": [
+    "lo = 4, hi = 11",
+    "mid = 7: 3 + 2 + 2 = 7 | 4 is 2 days, so hi = 7",
+    "mid = 5: 3 + 2 = 5 | 2 | 4 is 3 days, so lo = 6",
+    "mid = 6: 3 + 2 = 5 | 2 + 4 = 6 is 2 days, so hi = 6",
+    "lo = hi = 6"
+   ],
+   "result": "6"
+  },
+  "recall": [
+   {
+    "q": "The search tries numbers that may not be sums of any block. Why is the final answer still a real day load?",
+    "a": "The number of days needed changes only when c passes a block sum. The smallest working c is therefore a block sum; any c between two block sums behaves like the smaller one."
+   },
+   {
+    "q": "Change the task to maximise the smallest distance between k chosen points. What flips?",
+    "a": "ok(d) is true for small d and false for large d. Keep lo = mid on success, so mid must be rounded up."
+   },
+   {
+    "q": "How do you search over real numbers?",
+    "a": "Repeat a fixed number of halvings, for example 100, and drop the + 1. A test lo < hi may never end because of rounding."
+   }
+  ],
+  "related": [
+   "binary-search",
+   "aliens-trick",
+   "parallel-binary-search",
+   "egg-drop"
+  ],
+  "start": {
+   "ask": "Parcels of weight 4, 1, 3, 2 and 5 must be shipped in this order within 3 days. How much must a lorry be able to carry per day at least? The answer is 5: 4 + 1, then 3 + 2, then 5. The method is to guess the answer and test it, which is called binary search on the answer.",
+   "words": [
+    {
+     "term": "Capacity",
+     "means": "the most weight the lorry can carry in one day"
+    },
+    {
+     "term": "Binary search",
+     "means": "testing the middle of a range and throwing away the half that cannot contain the answer"
+    },
+    {
+     "term": "Greedy packing",
+     "means": "putting parcels into the current day until the next one does not fit"
+    }
+   ],
+   "slow": "Try every way to cut the row of parcels into three days and take the best one. For long rows and many days there are far too many ways. Or test the capacities 1, 2, 3 and so on, one after another. If the parcels weigh a million kilos in total, that may take a million tests.",
+   "trick": "Testing one capacity is easy: load the lorry in order and count the days. If a capacity works, every larger one works too. If it fails, every smaller one fails too. So the capacities form a row that begins with \"no\" and changes to \"yes\" exactly once. To find this change, test the middle. The result always rules out half of the row, so a million candidates need only about 20 tests.",
+   "walk": {
+    "inputs": {
+     "nums": "4 1 3 2 5",
+     "days": "3"
+    },
+    "steps": [
+     "At least 5 is needed, because the heaviest parcel weighs 5. The sum is 15, so 15 certainly works.",
+     "Test 10: 4 + 1 + 3 + 2 = 10, then 5. That is 2 days, so 10 works. Look at 5 to 10.",
+     "Test 7: 4 + 1, then 3 + 2, then 5. That is 3 days, so 7 works. Look at 5 to 7.",
+     "Test 6: the same three days. It works, so look at 5 to 6.",
+     "Test 5: again 5, 5 and 5, three days. It works.",
+     "Nothing smaller is possible. The answer is 5."
+    ]
+   },
+   "use": "When a task asks for the smallest largest value or the largest smallest value, and checking a given value is easy."
+  }
+ },
+ "tree-dp": {
+  "idea": "Two numbers per point are enough. Now they are written as formulas, and the order of the work has to make sure that every child reports before its parent.",
+  "when": [
+   "The input is a tree and a choice conflicts with neighbours only",
+   "Subtrees are independent once the state of their root is known",
+   "The answer can be combined child by child"
+  ],
+  "derive": [
+   {
+    "text": "Let `take` be the best value in the subtree of u if u is chosen, and `skip` the best value if it is not."
+   },
+   {
+    "text": "If u is chosen, none of its children may be chosen. Each child then contributes its skip value.",
+    "math": "take(u) = w(u) + sum of skip(child)"
+   },
+   {
+    "text": "If u is not chosen, every child is free. Two children are never joined to each other, so each decides alone and contributes its larger value.",
+    "math": "skip(u) = sum of max(take(child), skip(child))"
+   },
+   {
+    "text": "The function calls itself for each child first and uses the result afterwards. So the work runs from the bottom to the top. The argument `parent` stops it from walking back up."
+   },
+   {
+    "text": "Both values must be returned together. Asking a child twice, once for each value, would double the work on every level."
+   },
+   {
+    "text": "Nothing lies above the root, so it may be chosen or not. The answer is the larger of its two values."
+   }
+  ],
+  "proof": "Induction on subtree size. An independent set in the subtree of u splits into its parts in the child subtrees. The only edges between these parts and u are the child edges, which the two states respect. Each part can be replaced by an optimal one of the same state, so the sums are optimal.",
+  "cost": "Each edge is looked at twice, once from each end, and each merge is O(1): O(n). The recursion depth is the height of the tree, up to n on a path, so O(n) space.",
+  "breaks": [
+   {
+    "if": "the graph has a cycle",
+    "then": "the `parent` test no longer prevents returning to old vertices, and on a triangle the recursion never ends"
+   },
+   {
+    "if": "skip(u) uses take(v) only",
+    "then": "it forbids leaving out both u and v: on a path with weights 9 1 1 9 the optimum 18 skips both middle vertices"
+   }
+  ],
+  "traps": [
+   "`parent` stops the walk going back up; without it 0 and 1 call each other forever",
+   "A path of 10⁶ vertices overflows the call stack; process a BFS order backwards",
+   "Take and skip must be merged from the same child result, not from two recursive calls, which would be exponential"
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "3 4 1 5",
+    "edges": "[[0,1],[0,2],[1,3]]"
+   },
+   "steps": [
+    "Vertex 3: take 5, skip 0",
+    "Vertex 1: take 4 + 0 = 4, skip max(5, 0) = 5",
+    "Vertex 2: take 1, skip 0",
+    "Vertex 0: take 3 + 5 + 0 = 8",
+    "Vertex 0: skip max(4, 5) + max(1, 0) = 5 + 1 = 6",
+    "max(8, 6) = 8"
+   ],
+   "result": "8, by taking vertices 0 and 3"
+  },
+  "recall": [
+   {
+    "q": "Taking all vertices of even depth, or all of odd depth: why is that not enough even with equal weights?",
+    "a": "Join two stars with 3 leaves each by an edge between their centres. Either parity gives one centre plus 3 leaves, 4 in total, but all 6 leaves are independent. The DP decides separately in each subtree."
+   },
+   {
+    "q": "Each edge must have at least one chosen end, at minimum weight. How is this related?",
+    "a": "A vertex cover is the complement of an independent set. So the minimum weight is the total weight minus this answer."
+   },
+   {
+    "q": "You need the answer for every possible root. Is that n runs?",
+    "a": "No, rerooting does it in O(n): remove one child's contribution from the parent and treat the parent as a new child. For this particular problem the value does not depend on the root at all."
+   }
+  ],
+  "related": [
+   "house-robber",
+   "rerooting",
+   "tree-postorder",
+   "dag-longest-path"
+  ],
+  "start": {
+   "ask": "A company wants to give a party. Every employee has a fun value, but nobody comes if their direct boss comes too. Which guests give the most fun? For a boss with value 3 and two workers with 2 and 4, invite the two workers: 6 is better than 3. The method is dynamic programming on a tree.",
+   "words": [
+    {
+     "term": "Tree",
+     "means": "points joined by lines without any circle; here one point, the root, is at the top"
+    },
+    {
+     "term": "Parent, child",
+     "means": "the point directly above, and a point directly below"
+    },
+    {
+     "term": "Subtree",
+     "means": "a point together with everything below it"
+    },
+    {
+     "term": "Independent set",
+     "means": "a choice of points in which no two are joined by a line"
+    }
+   ],
+   "slow": "Every person can be invited or not. That gives 2ⁿ guest lists, more than a billion for 30 people. Picking the highest values first can fail as well: one valuable boss may block several workers who are worth more together.",
+   "trick": "Look at one person u and everything below. For the rest of the company only one thing matters: is u invited or not? So let each subtree report two numbers, the best fun if its top person is taken and the best if this person is skipped. A parent can work out its own two numbers from the reports of its children. Begin at the bottom and pass the reports upwards. At the root, take the larger number.",
+   "walk": {
+    "inputs": {
+     "nums": "5 6 2 1 4",
+     "edges": "[[0,1],[0,2],[1,3],[2,4]]"
+    },
+    "steps": [
+     "Person 3 has nobody below: 1 if taken, 0 if skipped. Person 4 in the same way: 4 and 0.",
+     "Person 1 is above 3. Taken: 6 + 0 = 6. Skipped: the better value of 3, which is 1.",
+     "Person 2 is above 4. Taken: 2 + 0 = 2. Skipped: the better value of 4, which is 4.",
+     "Person 0 taken: 5, plus 1 skipped (1), plus 2 skipped (4). Together 10.",
+     "Person 0 skipped: the better value of 1 (6) plus the better value of 2 (4). Together 10.",
+     "Both ways give 10. The answer is 10."
+    ]
+   },
+   "use": "When a choice at one point of a tree only affects its parent and its children."
+  }
+ },
+ "dag-longest-path": {
+  "idea": "The rule for one point is simple once its predecessors are finished. What remains is a cheap way to know when that is the case.",
+  "when": [
+   "Tasks with prerequisites and durations",
+   "Chains of nested or strictly increasing objects",
+   "The graph has no directed cycle"
+  ],
+  "derive": [
+   {
+    "text": "Let best(v) be the length of the longest route that ends at v. A route may begin at v itself, so the value is at least 0."
+   },
+   {
+    "text": "Any longer route reaches v over a last arrow from some point u. Its part up to u should be as long as possible, and that is best(u).",
+    "math": "best(v) = largest of 0 and best(u) + w(u, v) over all arrows u → v"
+   },
+   {
+    "text": "The code counts the unused arrows into each point in `indeg`. A point whose count is 0 is ready, because all its offers have been made."
+   },
+   {
+    "text": "Take a ready point u from the queue, pass best(u) + w along each of its arrows, and lower the counts at the other ends. When a count falls to 0, that point joins the queue."
+   },
+   {
+    "text": "In a graph without circles every point becomes ready at some time. On a circle each point waits for the one before it. So if some points are never taken, the code reports a cycle."
+   },
+   {
+    "text": "The longest route may end anywhere. So the answer is the largest value of all points."
+   }
+  ],
+  "proof": "When u is popped, its indegree counter is 0, so each predecessor has been popped and has offered its value. By induction best(u) is final. Cutting a longest path to v before its last edge leaves a longest path to u, since u's path cannot already contain v without closing a cycle.",
+  "cost": "Each vertex is queued once and each edge is relaxed once: O(V + E) time. Adjacency lists, counters and values take O(V + E).",
+  "breaks": [
+   {
+    "if": "the graph contains a cycle",
+    "then": "vertices on it never reach indegree 0, so `seen < n`; the general longest simple path problem is NP-hard"
+   },
+   {
+    "if": "the path must start at a given vertex s",
+    "then": "initial zeros let other sources contribute: for 0→1 with weight 1 and 2→1 with weight 9, best(1) = 9 is not a path from 0; use −∞ everywhere except s"
+   }
+  ],
+  "traps": [
+   "If all weights are negative the answer is 0, the empty path",
+   "The indegree must be lowered after the relaxation of that edge, and for each parallel edge",
+   "Weights on vertices are handled by adding w(v) to every edge into v and to the start value"
+  ],
+  "worked": {
+   "inputs": {
+    "n": "4",
+    "edges": "[[0,1],[0,2],[1,3],[2,3]]",
+    "weights": "5 1 2 7"
+   },
+   "steps": [
+    "Only 0 has indegree 0: best[0] = 0",
+    "From 0: best[1] = 0 + 5 = 5, best[2] = 0 + 1 = 1",
+    "From 1: best[3] = 5 + 2 = 7, one edge into 3 left",
+    "From 2: best[3] = max(7, 1 + 7) = 8, and 3 is ready",
+    "Maximum of 0, 5, 1, 8 is 8"
+   ],
+   "result": "8, along 0 → 2 → 3"
+  },
+  "recall": [
+   {
+    "q": "Here the greedy choice at 0 is the edge of weight 5. What does it miss?",
+    "a": "It leads to 5 + 2 = 7. The lighter first edge opens the edge of weight 7, for a total of 8. A local maximum says nothing about later edges."
+   },
+   {
+    "q": "How does this compute a project schedule?",
+    "a": "Weight each edge u→v with the duration of u. best(v) is the earliest start of v, and the longest path is the critical path: delaying any task on it delays the end."
+   },
+   {
+    "q": "Express LIS as such a problem. Why is the special algorithm faster?",
+    "a": "Make an edge i→j whenever i < j and a[i] < a[j]. That can be n²/2 edges. The O(n log n) method uses the order of the values and never lists them."
+   }
+  ],
+  "related": [
+   "topo-sort",
+   "lis",
+   "bellman-ford",
+   "path-cover"
+  ],
+  "start": {
+   "ask": "Some tasks can start only after others are finished, and every arrow between two tasks carries a time. What is the longest chain of arrows from anywhere to anywhere? With 0→1 (2), 1→2 (3) and 0→2 (4) it is 5, along 0, 1, 2. This is the longest path in a DAG.",
+   "words": [
+    {
+     "term": "Vertex, edge",
+     "means": "a point, and an arrow from one point to another; its number is the length"
+    },
+    {
+     "term": "DAG",
+     "means": "directed acyclic graph: arrows only, and no way to walk in a circle"
+    },
+    {
+     "term": "Topological order",
+     "means": "an order of the points in which every arrow goes from earlier to later"
+    }
+   ],
+   "slow": "Follow every possible route from every point and keep the longest. In a graph where routes split and join again and again, their number doubles at each stage: 30 stages already give over a billion routes. Yet many of them share the same beginning, and it is measured again each time.",
+   "trick": "Ask for each point: how long is the longest route that ends here? If this is known for all points with an arrow into v, it is easy for v: go to each of them, add the arrow, take the largest. So the points must be handled in an order in which all arrows into v have been used before v has its turn. Because there are no circles, such an order exists: always take a point with no unused arrow left.",
+   "walk": {
+    "inputs": {
+     "n": "4",
+     "edges": "[[0,1],[1,2],[0,2],[2,3]]",
+     "weights": "2 3 4 1"
+    },
+    "steps": [
+     "Only point 0 has no incoming arrow. Its best length is 0.",
+     "From 0: point 1 gets 0 + 2 = 2, point 2 gets 0 + 4 = 4. Point 2 still waits for the arrow from 1.",
+     "Point 1 is ready. It offers point 2 the length 2 + 3 = 5, which beats 4. Now point 2 is ready.",
+     "Point 2 has 5. It offers point 3 the length 5 + 1 = 6.",
+     "Point 3 has no outgoing arrow. The largest value is 6, along 0, 1, 2, 3."
+    ]
+   },
+   "use": "For project plans, build times and nesting problems, whenever things depend on each other without circles."
+  }
+ }
+}

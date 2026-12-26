@@ -1,0 +1,3727 @@
+{
+  "segment-union": {
+    "idea": "What is left is a formula for the new part of one interval. It must work for a gap, for an overlap, and for an interval that lies completely inside the covered part.",
+    "when": [
+      "Total covered length, time or cost of overlapping intervals",
+      "Coordinates are too large for a boolean array but n is moderate",
+      "Gaps between busy periods are needed: total span minus union"
+    ],
+    "derive": [
+      {
+        "text": "Decide who pays for what: each interval pays only for points that no earlier interval covered. Then every covered point is paid for exactly once."
+      },
+      {
+        "text": "Sort by the left end l. When [l, r) arrives, every earlier interval starts at l or before it. So if an earlier interval reaches a point beyond l, it covers everything from l up to that point."
+      },
+      {
+        "text": "This means that the covered part to the right of l has no holes. One number describes it: the largest right end so far.",
+        "math": "end = max(r₁, …, rₖ₋₁)"
+      },
+      {
+        "text": "The new part therefore starts at l if there was a gap, and at `end` if there was an overlap. Both cases together: it starts at max(l, end)."
+      },
+      {
+        "text": "The new part stops at r. If r is not past `end`, the interval was covered already and the difference is negative. Replace a negative value by 0.",
+        "math": "gain = max(0, r − max(l, end))"
+      },
+      {
+        "text": "Finally update `end=max(end,r)`. The maximum matters: a short interval inside a long one must not pull the end back."
+      }
+    ],
+    "proof": "Invariant: after k intervals `ans` equals the length of their union and `end` is their largest right endpoint. The next interval starts at l ≥ all earlier starts. Points of [l, r) below `end` lie in the earlier interval that attains `end`, because it started at or before l. Points at or above `end` lie in no earlier interval. So the gain is exactly the uncovered length, and both parts of the invariant persist.",
+    "cost": "Sorting costs O(n log n). The sweep does O(1) work per interval, O(n) total. The vector is passed by value, so the copy uses O(n) space.",
+    "breaks": [
+      {
+        "if": "The intervals are not sorted by start",
+        "then": "[5,6) then [1,2) gives end = 6 after the first, so the second gains max(0, 2 − 6) = 0. The answer is 1 instead of 2."
+      },
+      {
+        "if": "`end` starts at 0 instead of `INT_MIN` and coordinates may be negative",
+        "then": "[−5,−2) gains max(0, −2 − 0) = 0 instead of 3."
+      }
+    ],
+    "traps": [
+      "Writing `end = r` instead of `end = max(end, r)`: with [1,10), [2,3), [4,5) the frontier falls back to 3 and the last interval adds 1 by mistake.",
+      "`ans` is `long long`, but `r - max(l,end)` is computed in `int`. Endpoints near ±2·10⁹ overflow before the addition."
+    ],
+    "worked": {
+      "inputs": {
+        "edges": "[[1,4],[2,3],[3,5],[6,8],[5,7]]"
+      },
+      "steps": [
+        "Sorted: [1,4), [2,3), [3,5), [5,7), [6,8). Start with end = −∞, ans = 0",
+        "[1,4): 4 − max(1,0) = 3, ans = 3, end = 4",
+        "[2,3): 3 − max(2,4) = −1, gain 0, end stays 4",
+        "[3,5): 5 − max(3,4) = 1, ans = 4, end = 5",
+        "[5,7): 7 − max(5,5) = 2, ans = 6, end = 7",
+        "[6,8): 8 − max(6,7) = 1, ans = 7, end = 8"
+      ],
+      "result": "7, which is the span 8 − 1 with no gap"
+    },
+    "recall": [
+      {
+        "q": "Does the order among intervals with equal left endpoints affect the answer?",
+        "a": "No. With equal l the proof needs only that earlier starts are ≤ l. If the longer comes first the shorter gains 0. If the shorter comes first the longer gains the remainder. The sum is the same."
+      },
+      {
+        "q": "Would sorting by right endpoint work with the same update?",
+        "a": "No. [2,3) then [1,4): the first gives 1 and end = 3, the second gives 4 − 3 = 1, total 2 instead of 3. The piece [1,2) to the left of the frontier is lost."
+      },
+      {
+        "q": "Do closed intervals [l, r] change the length?",
+        "a": "No. Endpoints have measure zero. Counting covered integers does change: use the half-open form [l, r + 1) first."
+      }
+    ],
+    "related": [
+      "merge-intervals",
+      "interval-scheduling",
+      "meeting-rooms"
+    ],
+    "start": {
+      "ask": "Several stretches are marked on a number line, for example 1 to 4, 2 to 6 and 8 to 9. How much of the line is marked in total, if places marked twice count only once? Here 1 to 6 and 8 to 9 are marked, so the answer is 5 + 1 = 6. This is called the length of the union.",
+      "words": [
+        {
+          "term": "Interval [l, r)",
+          "means": "all positions from l up to r. Its length is r − l"
+        },
+        {
+          "term": "Union",
+          "means": "everything that is covered by at least one interval"
+        },
+        {
+          "term": "end",
+          "means": "the furthest point to the right that is covered so far"
+        }
+      ],
+      "slow": "Adding the lengths 3 + 4 + 1 = 8 is wrong, because the part from 2 to 4 is counted twice. You could mark every unit of the line in an array and count the marks. With positions up to a billion, that array is far too large, although there are only three intervals.",
+      "trick": "Take the intervals from left to right, sorted by their start. Then you only need to remember one number: how far the covered part reaches, called end. When the next interval arrives, everything in it before end is painted already. Only the part that sticks out past end is new. This works because no later interval can start further left and surprise you.",
+      "walk": {
+        "inputs": {
+          "edges": "[[1,4],[2,6],[8,9]]"
+        },
+        "steps": [
+          "The intervals are sorted already. Nothing is covered yet.",
+          "1 to 4 is completely new: add 3. The covered part ends at 4.",
+          "2 to 6 starts inside the covered part. Only 4 to 6 is new: add 2. The total is 5 and the end moves to 6.",
+          "8 to 9 starts after 6, so there is a gap. All of it is new: add 1.",
+          "The total is 3 + 2 + 1 = 6."
+        ]
+      },
+      "use": "Use it to find how long a machine was busy when its jobs overlap, or how much of a road is covered by several lamps."
+    }
+  },
+  "polygon-area": {
+    "idea": "Two things are left to explain: why the triangles outside of the shape cancel exactly, and why the place of the origin does not matter.",
+    "when": [
+      "Vertices are given in boundary order, possibly concave",
+      "An exact answer is wanted from integer coordinates",
+      "You need the orientation of a polygon as well as its size"
+    ],
+    "derive": [
+      {
+        "text": "The triangle from the origin O to the points a and b has half the cross product as its area. The sign is positive when the way from a to b runs counterclockwise around O.",
+        "math": "[O, a, b] = ½ · (aₓ·b_y − a_y·bₓ) = ½ · (a × b)"
+      },
+      {
+        "text": "Start with a polygon that is a single triangle a, b, c. Move a to the origin and multiply out. The result splits into one term for each edge, so for a triangle the formula is right wherever the origin lies.",
+        "math": "(b − a) × (c − a) = a × b + b × c + c × a"
+      },
+      {
+        "text": "Every polygon without crossings can be cut into triangles. Apply the formula to each triangle and walk around all of them in the same direction."
+      },
+      {
+        "text": "Look at a cut from p to q. Two triangles share it, and they walk along it in opposite directions. Their two terms cancel.",
+        "math": "p × q + q × p = 0"
+      },
+      {
+        "text": "So all cuts disappear from the sum and only the outer edges are left. We never had to know where the cuts were.",
+        "math": "2 · area = Σ pᵢ × pᵢ₊₁, where the last corner is followed by the first"
+      }
+    ],
+    "proof": "Induction on n. For n = 3 the expansion above is the claim. For n > 3 a simple polygon has an interior diagonal pq that splits it into two smaller simple polygons with the same orientation. Their sums add to the full boundary sum plus p×q + q×p, which is 0. Their areas add to A.",
+    "cost": "One cross product per edge gives O(n) time. The running sum and two copied points take O(1) space.",
+    "breaks": [
+      {
+        "if": "The polygon crosses itself",
+        "then": "The sum gives winding-weighted area. The bow tie (0,0),(2,2),(2,0),(0,2) has terms 0, −4, 4, 0, so it returns 0."
+      },
+      {
+        "if": "Vertices are not in boundary order",
+        "then": "The same square corners in another order describe a different closed walk, often the bow tie above."
+      }
+    ],
+    "traps": [
+      "The `(i+1)%p.size()` closing edge is needed whenever the last cross product is nonzero. In the trace below it contributes −3.",
+      "`1LL*` must appear in both products. A cast after an `int` multiplication is too late.",
+      "Return twice the area as an integer for exact comparisons. `/2.0` loses precision when |sum| exceeds 2⁵³."
+    ],
+    "worked": {
+      "inputs": {
+        "edges": "[[1,1],[5,1],[5,4],[3,2],[1,4]]"
+      },
+      "steps": [
+        "(1,1)×(5,1) = 1·1 − 1·5 = −4, sum = −4",
+        "(5,1)×(5,4) = 5·4 − 1·5 = 15, sum = 11",
+        "(5,4)×(3,2) = 5·2 − 4·3 = −2, sum = 9",
+        "(3,2)×(1,4) = 3·4 − 2·1 = 10, sum = 19",
+        "(1,4)×(1,1) = 1·1 − 4·1 = −3, sum = 16",
+        "Area = |16| / 2 = 8. Check: the 4 × 3 rectangle, 12, minus a notch of ½·4·2 = 4"
+      ],
+      "result": "8 square units, counterclockwise because the sum is positive"
+    },
+    "recall": [
+      {
+        "q": "The worked polygon is counterclockwise, yet three terms are negative. Why is this no contradiction?",
+        "a": "A term's sign tells how that edge moves around the origin, not around the polygon. The origin lies outside, so near edges sweep area backward and cancel the excess swept by far edges."
+      },
+      {
+        "q": "Translate every vertex by t. Show that the sum is unchanged.",
+        "a": "(p+t)×(q+t) = p×q + p×t + t×q. Summed over the cycle, Σ pᵢ×t + Σ t×pᵢ₊₁ = P×t + t×P = 0, where P = Σ pᵢ."
+      },
+      {
+        "q": "Why is twice the area always an integer for integer vertices, and can the area itself be a half?",
+        "a": "Every term is a difference of integer products. The unit right triangle has sum 1, so its area is ½."
+      }
+    ],
+    "related": [
+      "orientation",
+      "pick",
+      "vertical-decomposition",
+      "convex-hull"
+    ],
+    "start": {
+      "ask": "You know the corners of a plot of land in order, and you want its area. For the corners (1,1), (4,1), (4,3), (1,3) it is a rectangle of 3 by 2, so the area is 6. The shoelace formula gives the area for any shape with straight sides, also one with dents.",
+      "words": [
+        {
+          "term": "Polygon",
+          "means": "a closed shape made of straight edges, given by its corners in walking order"
+        },
+        {
+          "term": "Cross product",
+          "means": "for points (x₁,y₁) and (x₂,y₂) the number x₁·y₂ − y₁·x₂. It is twice the area of the triangle they form with the origin, with a sign"
+        },
+        {
+          "term": "Origin",
+          "means": "the point (0,0)"
+        }
+      ],
+      "slow": "You could cut the shape into triangles by hand and add their areas. For a shape with dents you must first check which cuts stay inside, and there are many cases. All of this work is spent on choosing cuts, although the cuts do not change the area.",
+      "trick": "Do not look for good triangles. Take the bad ones that are always available: join every edge to the origin. If the edge runs counterclockwise around the origin, count its triangle plus, otherwise minus. The far edges sweep over the shape and also over the empty space in front of it. The near edges run the other way and sweep over that same empty space with a minus. What remains is exactly the shape.",
+      "walk": {
+        "inputs": {
+          "edges": "[[1,1],[4,1],[4,3],[1,3]]"
+        },
+        "steps": [
+          "Edge (1,1) → (4,1): 1·1 − 1·4 = −3. This is a near edge, so it counts minus.",
+          "Edge (4,1) → (4,3): 4·3 − 1·4 = 8. A far edge, the sum is 5.",
+          "Edge (4,3) → (1,3): 4·3 − 3·1 = 9. The sum is 14.",
+          "Closing edge (1,3) → (1,1): 1·1 − 3·1 = −2. The sum is 12.",
+          "Each number was twice a triangle, so the area is 12 / 2 = 6."
+        ]
+      },
+      "use": "Use it whenever a problem gives corners in order and asks for an area, or asks whether the corners are listed clockwise (negative sum) or counterclockwise (positive sum)."
+    }
+  },
+  "convex-hull": {
+    "idea": "What is left is the exact test for a dent, and the reason why a removed point never has to come back.",
+    "when": [
+      "The tightest convex boundary, or the extreme points in some direction",
+      "Farthest pair, width or separation of point sets",
+      "A linear objective is optimised over many points"
+    ],
+    "derive": [
+      {
+        "text": "Consider the lower side first. A point can be a corner of it only if it lies strictly below every line from a point on its left to a point on its right."
+      },
+      {
+        "text": "Take the last two corners a, b and the new point c. Because the points are sorted, b lies between a and c. Then b is below the line a–c exactly when a, b, c turn left.",
+        "math": "(b − a) × (c − a) > 0"
+      },
+      {
+        "text": "If the value is 0 or negative, b lies on or above the line a–c. The points a and c are not going away, so b can never become a corner of the lower side. Removing it is final."
+      },
+      {
+        "text": "After the removal the corner before b is the last one. It may be a dent as well now, so repeat the test until a left turn appears or only one point is left. Then add c."
+      },
+      {
+        "text": "The upper side is the same task seen from the other end: walk through the points in reverse order. `base` marks where this second walk begins, so it cannot remove corners of the lower side."
+      },
+      {
+        "text": "The last point of each walk is the first point of the other one. Drop it each time, otherwise it would appear twice."
+      }
+    ],
+    "proof": "Every popped point lies on or above a chord between two input points, so it is not a strict lower vertex. The points that remain turn left at every step, so they form a convex chain from the leftmost to the rightmost point. Each popped point lies on or above the chain, because later replacements only lower the chain. The second pass is symmetric.",
+    "cost": "Sorting takes O(n log n). In each pass a point is pushed once and popped at most once, so the while loop costs O(n) in total. The stack holds O(n) points.",
+    "breaks": [
+      {
+        "if": "Points are sorted by x with arbitrary order on ties",
+        "then": "With a vertical group the chain can move down and back up at one x, and the claim that c is to the right fails. The pair ordering uses y as a tie-break."
+      },
+      {
+        "if": "`<=0` becomes `<0` on an all-collinear input",
+        "then": "(0,0),(1,1),(3,3) keeps (1,1) in both passes and returns it twice."
+      }
+    ],
+    "traps": [
+      "`base+2` protects the lower hull in the second pass. Using 2 lets the upper pass pop lower vertices.",
+      "Each pass pops its last point, so without the `p.size()<2` line a single point would be pushed and popped twice and the hull would come back empty."
+    ],
+    "worked": {
+      "inputs": {
+        "edges": "[[0,0],[4,0],[2,1],[4,4],[0,4]]"
+      },
+      "steps": [
+        "Sorted: (0,0), (0,4), (2,1), (4,0), (4,4)",
+        "Lower, c = (2,1): (0,4)×(2,1) = 0·1 − 4·2 = −8, pop (0,4)",
+        "c = (4,0): (2,1)×(4,0) = 0 − 4 = −4, pop (2,1)",
+        "c = (4,4): (4,0)×(4,4) = 16, keep. Drop the last point: [(0,0), (4,0)]",
+        "Upper from (4,4), (4,0), c = (2,1): (0,−4)×(−2,−3) = 0 − 8 = −8, pop (4,0)",
+        "c = (0,4): (−2,−3)×(−4,0) = 0 − 12 = −12, pop (2,1)",
+        "c = (0,0): (−4,0)×(−4,−4) = 16, keep, then drop (0,0)"
+      ],
+      "result": "(0,0), (4,0), (4,4), (0,4) in counterclockwise order"
+    },
+    "recall": [
+      {
+        "q": "The while loop is nested in a for loop. Why is the sweep not O(n²)?",
+        "a": "A pop removes a point pushed earlier in the same pass, and each point is pushed once per pass. Total pops ≤ total pushes = n per pass."
+      },
+      {
+        "q": "Prove an Ω(n log n) lower bound for comparison-based hull algorithms that output vertices in order.",
+        "a": "Map each number x to (x, x²). All points lie on a convex parabola, so all are vertices, and the hull order lists the numbers in sorted order up to rotation."
+      },
+      {
+        "q": "(4,0) was popped in the upper pass although it is a hull vertex. Why is this correct?",
+        "a": "It is a vertex of the lower chain, and it is already stored below `base`."
+      }
+    ],
+    "related": [
+      "orientation",
+      "convex-hull-trick",
+      "minkowski",
+      "monotonic-stack"
+    ],
+    "start": {
+      "ask": "Hammer nails into a board and stretch a rubber band around all of them. Which nails does the band touch at a corner? For (0,0), (4,0), (2,4) and (2,1) it touches the first three, and (2,1) lies inside. The shape of the band is called the convex hull.",
+      "words": [
+        {
+          "term": "Convex",
+          "means": "without dents: the straight line between any two points of the shape stays inside"
+        },
+        {
+          "term": "Left turn",
+          "means": "walking from a to b to c, you turn left at b. The sign of a cross product tells it"
+        },
+        {
+          "term": "Stack",
+          "means": "a list where you only add and remove at the end"
+        }
+      ],
+      "slow": "You could test every pair of points: a pair is an edge of the band if all other points lie on one side of it. With n points that is about n² pairs with n checks each, so n³ steps. Most pairs run through the middle of the cloud and were hopeless from the start.",
+      "trick": "Sort the points from left to right and walk along the lower side of the band. On this walk a band only ever bends to the left. So keep a list of corners. When a new point makes the last corner bend to the right, that corner is a dent: the straight line past it runs further outside. Remove it and look at the corner before. Then do the same walk back from right to left for the upper side.",
+      "walk": {
+        "inputs": {
+          "edges": "[[0,0],[2,1],[4,0],[2,4]]"
+        },
+        "steps": [
+          "Sorted from left to right: (0,0), (2,1), (2,4), (4,0).",
+          "The way (0,0) → (2,1) → (2,4) turns left, so all three stay for now.",
+          "Now (4,0) arrives. (2,1) → (2,4) → (4,0) turns right: remove (2,4).",
+          "(0,0) → (2,1) → (4,0) also turns right: remove (2,1). The lower side is (0,0), (4,0).",
+          "Walking back, (4,0) → (2,4) → (0,0) turns left and stays, while (2,1) is removed again.",
+          "The hull is (0,0), (4,0), (2,4)."
+        ]
+      },
+      "use": "Use it when only the outermost points matter: the farthest pair, the smallest fence around trees, or the shape of a cloud of points."
+    }
+  },
+  "orientation": {
+    "idea": "What is left is the reason why this small formula knows both the side and the area.",
+    "when": [
+      "Decide on which side of a directed line a point lies",
+      "Test three points for collinearity",
+      "Sort directions or detect a left turn without angles"
+    ],
+    "derive": [
+      {
+        "text": "Only relative positions matter, so describe b and c by arrows that start at a.",
+        "math": "u = b − a, v = c − a"
+      },
+      {
+        "text": "Turn u by a quarter turn to the left. The new arrow points straight to the left side of the walk.",
+        "math": "turned u = (−u_y, uₓ)"
+      },
+      {
+        "text": "The dot product of two arrows (multiply matching parts and add) is positive when they point to the same side. So take the dot product of v with the turned arrow. This gives exactly the cross product.",
+        "math": "d = vₓ·(−u_y) + v_y·uₓ = uₓ·v_y − u_y·vₓ"
+      },
+      {
+        "text": "The same number contains the size. It is the length of u times the distance of c from the line a–b. Base times height is the area of the parallelogram, and the triangle is half of it.",
+        "math": "d = |u| · height = 2 · signed area"
+      },
+      {
+        "text": "The code writes points as complex numbers. Then one product `conj(a)*b` holds both useful values: its real part is the dot product and its imaginary part is the cross product.",
+        "math": "conj(u)·v = u·v + i·(u × v)"
+      }
+    ],
+    "proof": "Write v = αu + βu⊥. Then u × v = α(u × u) + β(u × u⊥) = β|u|². Since |u|² > 0 for a ≠ b, the sign of d is the sign of β, the side of the line. Its size is |u| times the height |β||u|, the area of the parallelogram.",
+    "cost": "Two subtractions and one 2 × 2 determinant, so O(1) time and O(1) space.",
+    "breaks": [
+      {
+        "if": "The y axis points down, as on a screen",
+        "then": "The reflection negates the determinant. A positive value now looks like a right turn."
+      },
+      {
+        "if": "a = b",
+        "then": "u = 0 and d = 0 for every c. A zero then says the triangle is degenerate, not that c lies on a specific line."
+      }
+    ],
+    "traps": [
+      "`signedArea` returns `d/2`. The turn test needs only the sign of `d`; dividing adds nothing.",
+      "With integer input compute in `long long`. The double version is exact only while products stay below 2⁵³.",
+      "`cross(u,v)` and `cross(v,u)` differ in sign, so argument order carries the meaning."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[1,1],[7,2],[3,6]]"
+      },
+      "steps": [
+        "u = (7−1, 2−1) = (6, 1)",
+        "v = (3−1, 6−1) = (2, 5)",
+        "d = 6·5 − 1·2 = 30 − 2 = 28",
+        "Signed area = 28 / 2 = 14",
+        "d > 0, so a, b, c turn left"
+      ],
+      "result": "Left turn, signed area 14"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Cross u × v",
+        "Dot u · v"
+      ],
+      "rows": [
+        [
+          "Formula",
+          "uₓv_y − u_yvₓ",
+          "uₓvₓ + u_yv_y"
+        ],
+        [
+          "Zero means",
+          "parallel",
+          "perpendicular"
+        ],
+        [
+          "Sign tells",
+          "left or right",
+          "ahead or behind"
+        ],
+        [
+          "Swap arguments",
+          "negates",
+          "unchanged"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "What happens to d under the cyclic shift (b, c, a), and under swapping b and c?",
+        "a": "d = a×b + b×c + c×a. A cyclic shift permutes the terms, so d is unchanged. A swap reverses each term, so d is negated."
+      },
+      {
+        "q": "Why is comparing cross products not enough to sort arbitrary directions by angle?",
+        "a": "The relation u × v > 0 is not transitive around the full circle: directions 0°, 120°, 240° form a cycle. Split into half-planes first, then compare within one half."
+      },
+      {
+        "q": "All coordinates have magnitude at most 10⁹. Which integer type is safe for d?",
+        "a": "Differences reach 2·10⁹, products 4·10¹⁸ and their difference 8·10¹⁸, which is below 9.22·10¹⁸. Signed 64-bit works if the differences are also taken in 64 bits."
+      }
+    ],
+    "related": [
+      "convex-hull",
+      "segment-intersection",
+      "polygon-area",
+      "line-equation"
+    ],
+    "start": {
+      "ask": "You walk from point a towards point b. Does a third point c lie on your left or on your right? For a = (0,0), b = (4,0), c = (1,3) you walk along the ground and c is above, so it is on the left. One number answers this and also gives the area of the triangle: the cross product.",
+      "words": [
+        {
+          "term": "Vector",
+          "means": "an arrow with a horizontal and a vertical part, such as (4, 0): 4 to the right and 0 up"
+        },
+        {
+          "term": "Cross product",
+          "means": "for u = (uₓ, u_y) and v = (vₓ, v_y) the number uₓ·v_y − u_y·vₓ"
+        },
+        {
+          "term": "Parallelogram",
+          "means": "the slanted rectangle with two arrows as its sides"
+        }
+      ],
+      "slow": "You could compare the slopes of the two directions. A slope is a division, and for a vertical line it divides by zero. You also need separate rules for walking left, right, up and down. That is many cases for one simple question.",
+      "trick": "Draw both arrows from a: u goes to b, v goes to c. Together they span a parallelogram. The cross product is its area, with a sign that remembers the order: plus if you turn left from u to v, minus if you turn right. If the area is 0, both arrows lie on one line. Two multiplications and a subtraction are enough, there is no division and no special case.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[4,0],[1,3]]"
+        },
+        "steps": [
+          "The arrow to b is u = (4, 0). The arrow to c is v = (1, 3).",
+          "Multiply crosswise: 4·3 = 12 and 0·1 = 0.",
+          "Subtract: 12 − 0 = 12. The parallelogram has area 12.",
+          "The sign is plus, so c lies on the left.",
+          "The triangle is half of the parallelogram: area 6."
+        ]
+      },
+      "use": "Reach for it whenever a problem asks about left or right, inside or outside, or crossing. Almost every other geometry topic uses this test."
+    }
+  },
+  "projection": {
+    "idea": "What is left is the formula for t, and the reason why cutting it off at 0 and 1 gives the best point of the segment.",
+    "when": [
+      "Distance from a point to a road, wall or segment",
+      "Closest approach of a moving point during a time window",
+      "Decompose a vector into parallel and perpendicular parts"
+    ],
+    "derive": [
+      {
+        "text": "Describe a place on the path by one number t. At t = 0 you are at a, at t = 1 you are at b.",
+        "math": "X(t) = a + t·u, u = b − a"
+      },
+      {
+        "text": "At the foot, the way to q is perpendicular to the path. Two arrows are perpendicular exactly when their dot product is 0. Write w = q − a and require this.",
+        "math": "(w − t·u) · u = 0"
+      },
+      {
+        "text": "Solve for t. The bottom is the squared length of u, so it is positive as long as a and b differ.",
+        "math": "t = (w · u) / |u|²"
+      },
+      {
+        "text": "Now compare with another place on the line. By Pythagoras its squared distance to q is larger by the squared distance from the foot. So the distance only grows as you move away from the foot, in both directions.",
+        "math": "distance² at s = distance² at t + (s − t)²·|u|²"
+      },
+      {
+        "text": "On the finite path only 0 ≤ t ≤ 1 is allowed. The allowed value nearest to the foot is the best: cut t off at the two ends.",
+        "math": "t = max(0, min(1, t))"
+      }
+    ],
+    "proof": "At the unclamped optimum (w − t*u)·u = w·u − t*|u|² = 0, so the residual is perpendicular. By Pythagoras any other line point is farther by |t − t*|²|u|² in squared distance. This excess grows with |t − t*|, so among allowed t the closest to t* wins, and clamping selects it.",
+    "cost": "A constant number of vector operations and one division: O(1) time and O(1) space.",
+    "breaks": [
+      {
+        "if": "The clamp is removed",
+        "then": "For a = (0,0), b = (1,0), q = (5,1) the result is (5,0), which is not on the segment. The correct point is (1,0) at distance √17, not 1."
+      },
+      {
+        "if": "a = b without the guard",
+        "then": "len2 = 0 gives 0/0 = NaN, and comparisons with NaN make the clamp meaningless."
+      }
+    ],
+    "traps": [
+      "`norm(u)` of `std::complex` is the squared length. `abs(u)` is the length.",
+      "Dividing by `abs(u)` instead of `norm(u)` returns a distance along the line, not the parameter used in `a+t*u`.",
+      "`max(0.,min(1.,t))` needs double literals. `max(0,t)` does not compile because the types differ."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[1,1],[7,3],[2,5]]"
+      },
+      "steps": [
+        "u = (6, 2), len2 = 36 + 4 = 40",
+        "w = (2−1, 5−1) = (1, 4)",
+        "w · u = 1·6 + 4·2 = 14",
+        "t = 14 / 40 = 0.35, inside [0, 1]",
+        "Point = (1 + 0.35·6, 1 + 0.35·2) = (3.1, 1.7)",
+        "Residual (−1.1, 3.3), and (−1.1)·6 + 3.3·2 = 0",
+        "Distance = √(1.21 + 10.89) = √12.1 ≈ 3.479"
+      ],
+      "result": "(3.1, 1.7) at distance about 3.479"
+    },
+    "recall": [
+      {
+        "q": "How can you compare the distance to the infinite line with a radius r using integers only?",
+        "a": "distance = |u × w| / |u|, so compare (u × w)² with r²|u|². No division or square root is needed."
+      },
+      {
+        "q": "When is the clamped answer an endpoint although the distance to the line is 0?",
+        "a": "When q is collinear with the segment but beyond an end. Then t* is outside [0, 1], and the segment distance is the distance to this end."
+      },
+      {
+        "q": "Does the distance formula |u × w| / |u| remain valid for the segment?",
+        "a": "Only if 0 ≤ t* ≤ 1, which is 0 ≤ w·u ≤ |u|². Otherwise use the endpoint distance."
+      }
+    ],
+    "related": [
+      "circle-line",
+      "orientation",
+      "line-equation",
+      "ternary-search"
+    ],
+    "start": {
+      "ask": "You stand in a field next to a straight path from (0,0) to (4,0). Which point of the path is closest to you? If you stand at (6,3), the end (4,0) is the closest. If you stood at (3,3), it would be (3,0), straight below you. Finding this straight-down point is called projection.",
+      "words": [
+        {
+          "term": "Vector",
+          "means": "an arrow with a horizontal and a vertical part, such as (4, 0)"
+        },
+        {
+          "term": "Dot product",
+          "means": "multiply matching parts and add: (6,3)·(4,0) = 24. It tells how far one arrow reaches along the other"
+        },
+        {
+          "term": "Perpendicular",
+          "means": "at a right angle"
+        },
+        {
+          "term": "Foot",
+          "means": "the point where the perpendicular from you meets the line"
+        }
+      ],
+      "slow": "You could test many points along the path and keep the best one. That is slow, and the result is never exact, because the best point usually lies between two tested ones.",
+      "trick": "Drop a perpendicular from your position to the line. Any other point on the line is farther away, because the way to it is the long side of a right triangle. The dot product tells how far along the path this foot is: 0 means at the start, 1 means at the end. The path is finite, so a value below 0 or above 1 means that the foot lies beyond an end. Then that end is the closest place you can use.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[4,0],[6,3]]"
+        },
+        "steps": [
+          "The path is the arrow u = (4, 0). Its squared length is 16.",
+          "The arrow from the start to you is w = (6, 3).",
+          "The dot product is 6·4 + 3·0 = 24, so t = 24 / 16 = 1.5.",
+          "1.5 is more than 1: the foot (6, 0) lies past the end of the path.",
+          "Go back to t = 1. The closest point is (4, 0), at distance √(2² + 3²) ≈ 3.606."
+        ]
+      },
+      "use": "Use it for the distance between a point and a road, wall or segment, and as a building block for circles and collisions."
+    }
+  },
+  "vectors-3d": {
+    "idea": "What is left is where the three numbers of the cross product come from, and why area and height combine without any division.",
+    "when": [
+      "A normal to a plane through three points",
+      "Volume of a tetrahedron or a parallelepiped",
+      "A coplanarity test for four points",
+      "On which side of an oriented plane a point lies"
+    ],
+    "derive": [
+      {
+        "text": "The dot product measures reach. Here θ is the angle between the arrows. It is positive when they point the same way, 0 at a right angle, negative when they point against each other.",
+        "math": "a · b = |a|·|b|·cos θ"
+      },
+      {
+        "text": "We want an arrow n that is perpendicular to both a and b, so n · a = 0 and n · b = 0. These two equations fix the direction of n. A solution without fractions is this one.",
+        "math": "a × b = (a₂b₃ − a₃b₂, a₃b₁ − a₁b₃, a₁b₂ − a₂b₁)"
+      },
+      {
+        "text": "Its length comes out right as well. Multiplying out the squares shows that it equals the area of the slanted floor.",
+        "math": "|a × b|² = |a|²·|b|² − (a · b)² = (|a|·|b|·sin θ)²"
+      },
+      {
+        "text": "The height of c above the floor is its reach along n, where n is first shortened to length 1.",
+        "math": "height = c · n / |n|"
+      },
+      {
+        "text": "Multiply by the floor area |n|. The two lengths cancel, so no root and no division is left. A negative result means that c points to the other side of the floor; `abs` removes the sign.",
+        "math": "volume = |n| · (c · n) / |n| = c · n"
+      }
+    ],
+    "proof": "Perpendicularity: a·(a × b) = a₁a₂b₃ − a₁a₃b₂ + a₂a₃b₁ − a₂a₁b₃ + a₃a₁b₂ − a₃a₂b₁ = 0, pair by pair, and the same holds for b. The triple product is the determinant with rows a, b, c. It is zero exactly when the rows are linearly dependent, which means that the solid is flat.",
+    "cost": "Two dot products, one cross product and one square root on fixed-size arrays: O(1) time and O(1) space.",
+    "breaks": [
+      {
+        "if": "a and b are parallel",
+        "then": "a × b = 0, so there is no unique normal and the volume is 0 for every c. Normalising this vector divides by zero."
+      },
+      {
+        "if": "The axes form a left-handed system",
+        "then": "The coordinate formula stays the same but the geometric direction of the normal flips, and so does the visual meaning of the sign."
+      }
+    ],
+    "traps": [
+      "The middle component is `a[2]*b[0]-a[0]*b[2]`. Writing it in the order of the other two flips its sign.",
+      "`dot(normal,c)` must use the unnormalised normal. With a unit normal it gives the height, not the volume.",
+      "`alignment` and `area` are computed for display and do not affect the return value."
+    ],
+    "worked": {
+      "inputs": {
+        "a": "1 2 0",
+        "b": "0 1 3",
+        "c": "2 0 1"
+      },
+      "steps": [
+        "a · b = 1·0 + 2·1 + 0·3 = 2",
+        "n₁ = 2·3 − 0·1 = 6",
+        "n₂ = 0·0 − 1·3 = −3",
+        "n₃ = 1·1 − 2·0 = 1",
+        "|n| = √(36 + 9 + 1) = √46 ≈ 6.782. Check: |a|²|b|² − 2² = 5·10 − 4 = 46",
+        "n · c = 6·2 + (−3)·0 + 1·1 = 13"
+      ],
+      "result": "Volume 13, with positive orientation"
+    },
+    "recall": [
+      {
+        "q": "What is the volume of the tetrahedron on the same three edges, and why?",
+        "a": "13/6. Its base is half of the parallelogram and a pyramid has one third of base times height, so the factor is ½·⅓."
+      },
+      {
+        "q": "Show that (a × b)·c = a·(b × c).",
+        "a": "Both are determinants of the same rows up to a cyclic shift. A cyclic shift of three rows is two swaps, so the sign is unchanged."
+      },
+      {
+        "q": "Is the cross product associative?",
+        "a": "No. (i × i) × j = 0, but i × (i × j) = i × k = −j."
+      }
+    ],
+    "related": [
+      "three-planes",
+      "orientation",
+      "determinant",
+      "matrix-rank"
+    ],
+    "start": {
+      "ask": "Three arrows start in the corner of a room and span a slanted box. What is its volume? For (2,0,0), (0,3,0) and (1,1,4) the floor of the box is 2 by 3 and it is 4 high, so the volume is 24. The dot product and the cross product give this for any three arrows.",
+      "words": [
+        {
+          "term": "Vector",
+          "means": "an arrow in space, written as three numbers for the x, y and z direction"
+        },
+        {
+          "term": "Dot product",
+          "means": "multiply matching parts and add. It is 0 when two arrows are perpendicular"
+        },
+        {
+          "term": "Cross product",
+          "means": "an arrow that stands perpendicular on two others and is as long as the area they span"
+        },
+        {
+          "term": "Perpendicular",
+          "means": "at a right angle"
+        }
+      ],
+      "slow": "You could measure angles with sine and cosine, compute the area of the slanted floor, then find the height with more angles. Every step needs roots and rounding, and an arrow of length 0 breaks the angles.",
+      "trick": "The volume of a slanted box is floor area times height. The cross product of the first two arrows holds everything about the floor in one arrow: its length is the area, and it points straight up from the floor. The height is how far the third arrow reaches in that upward direction. Measuring reach is what the dot product does. So one cross product and one dot product give area times height in one go.",
+      "walk": {
+        "inputs": {
+          "a": "2 0 0",
+          "b": "0 3 0",
+          "c": "1 1 4"
+        },
+        "steps": [
+          "a · b = 2·0 + 0·3 + 0·0 = 0, so a and b are perpendicular.",
+          "The cross product of a and b is (0, 0, 6). It points straight up.",
+          "Its length 6 is the area of the floor, 2 times 3.",
+          "The dot product with c is 0·1 + 0·1 + 6·4 = 24.",
+          "The volume is 24: floor 6 times height 4."
+        ]
+      },
+      "use": "Use it to find volumes, to test whether points lie in one plane (volume 0), and to get the direction in which a surface faces."
+    }
+  },
+  "three-planes": {
+    "idea": "What is left is how many steps to take along each direction, and what happens if a direction does not leave its plane at all.",
+    "when": [
+      "A vertex of a polyhedron given by its faces",
+      "A 3 × 3 linear system solved once in closed form",
+      "A quick test for three independent constraints"
+    ],
+    "derive": [
+      {
+        "text": "Write the three planes with their normals a, b, c. The dot product (multiply matching parts and add) is the left side of each equation.",
+        "math": "a·x = d₀, b·x = d₁, c·x = d₂"
+      },
+      {
+        "text": "Try to build the unknown point from the three directions, with unknown numbers of steps α, β, γ.",
+        "math": "x = α(b × c) + β(c × a) + γ(a × b)"
+      },
+      {
+        "text": "Put this into the first equation. The arrows c × a and a × b are perpendicular to a, so their dot product with a is 0. Only α survives.",
+        "math": "d₀ = α · (a · (b × c)) = α · det"
+      },
+      {
+        "text": "The other two equations work in the same way. The dot product of a normal with its own direction is always the same number det, the volume of the box spanned by the three normals.",
+        "math": "α = d₀/det, β = d₁/det, γ = d₂/det"
+      },
+      {
+        "text": "Put the steps back in. Every coordinate is one weighted sum and one division.",
+        "math": "x = (d₀(b × c) + d₁(c × a) + d₂(a × b)) / det"
+      },
+      {
+        "text": "If det is 0, the normals lie in one plane and the box is flat. Then the planes share a whole line or plane, or no point at all. The code returns an empty list for all these cases."
+      }
+    ],
+    "proof": "Existence: dotting the formula with a leaves d₀·det/det = d₀, and the other rows behave alike. Uniqueness: if x and y both solve the system, then x − y is perpendicular to a, b and c. These span the space when det ≠ 0, so x − y is perpendicular to itself and equals 0.",
+    "cost": "Three cross products, one dot product and three weighted sums on vectors of length 3: O(1) time and O(1) space.",
+    "breaks": [
+      {
+        "if": "det = 0",
+        "then": "There is no unique point. x = 0, y = 0, x + y = 0 share a line, while x = 0, y = 0, x + y = 1 share nothing. The function returns `{}` for both."
+      },
+      {
+        "if": "The normals are almost dependent",
+        "then": "Division by a tiny det magnifies rounding in the numerator. Pivoted elimination reports the trouble more reliably."
+      }
+    ],
+    "traps": [
+      "The middle vector is c × a, not a × c. The wrong order flips the d₁ term.",
+      "`det==0` is exact only for small integer input. Real data needs a tolerance scaled by |a||b||c|.",
+      "The code takes the plane as normal · x = d. A plane written Ax + By + Cz + D = 0 needs offset −D."
+    ],
+    "worked": {
+      "inputs": {
+        "a": "4 0 0",
+        "b": "1 3 0",
+        "c": "1 0 4",
+        "d": "4 7 13"
+      },
+      "steps": [
+        "u = b × c = (3·4 − 0·0, 0·1 − 1·4, 1·0 − 3·1) = (12, −4, −3)",
+        "v = c × a = (0·0 − 4·0, 4·4 − 1·0, 1·0 − 0·4) = (0, 16, 0)",
+        "w = a × b = (0, 0, 4·3) = (0, 0, 12)",
+        "det = a · u = 4·12 = 48",
+        "x = (4·12 + 7·0 + 13·0)/48 = 1",
+        "y = (4·(−4) + 7·16 + 0)/48 = 96/48 = 2",
+        "z = (4·(−3) + 0 + 13·12)/48 = 144/48 = 3",
+        "Check: 4·1 = 4, 1 + 3·2 = 7, 1 + 4·3 = 13"
+      ],
+      "result": "The point (1, 2, 3)"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Cross products",
+        "Elimination"
+      ],
+      "rows": [
+        [
+          "Size",
+          "3 × 3 only",
+          "any n"
+        ],
+        [
+          "det = 0",
+          "stops",
+          "separates none from many"
+        ],
+        [
+          "Branches",
+          "one",
+          "pivot search"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "How is this formula related to Cramer's rule?",
+        "a": "It is Cramer's rule. The first coordinate of the numerator is the determinant of the matrix with its first column replaced by d, expanded along that column. The cross products are the columns of the adjugate."
+      },
+      {
+        "q": "Pairwise non-parallel planes can have det = 0. Give the shape.",
+        "a": "A triangular prism or a common line. The three normals lie in one plane, so every pair meets in a line of the same direction."
+      },
+      {
+        "q": "Which geometric quantity is |det|?",
+        "a": "The volume of the box spanned by the normals. It is 0 exactly when they are coplanar, which is why it tests independence."
+      }
+    ],
+    "related": [
+      "vectors-3d",
+      "gaussian",
+      "determinant",
+      "matrix-rank"
+    ],
+    "start": {
+      "ask": "Two walls and a slanted roof: in which single point do all three meet? A plane is written as one equation, for example x = 2, y = 3 and x + y + z = 9. The answer must satisfy all three, so it is (2, 3, 4). This lesson finds such a point for any three planes.",
+      "words": [
+        {
+          "term": "Plane",
+          "means": "a flat surface without end. The equation x + y + z = 9 describes one"
+        },
+        {
+          "term": "Normal",
+          "means": "the arrow perpendicular to a plane. Its parts are the numbers in front of x, y, z: here (1, 1, 1)"
+        },
+        {
+          "term": "Offset",
+          "means": "the number on the right side of the equation, here 9"
+        },
+        {
+          "term": "Cross product",
+          "means": "an arrow that is perpendicular to two given arrows"
+        }
+      ],
+      "slow": "At school you solve one equation for x, put it into the others and continue. For three unknowns this means many small steps with fractions, and the order depends on which numbers are 0. Each step changes several equations at once, so errors spread.",
+      "trick": "Look for a direction in which you can move without disturbing two of the planes. The cross product of two normals is such a direction: walking along it keeps both of those equations as they are and changes only the third. There is one direction for each plane. So start at the origin and walk along each direction until its own plane is reached. The three walks do not interfere with each other.",
+      "walk": {
+        "inputs": {
+          "a": "1 0 0",
+          "b": "0 1 0",
+          "c": "1 1 1",
+          "d": "2 3 9"
+        },
+        "steps": [
+          "The three directions are b × c = (1, 0, −1), c × a = (0, 1, −1) and a × b = (0, 0, 1).",
+          "One step along a direction changes its own equation by det = 1. It is not 0, so there is exactly one point.",
+          "So take as many steps as the offsets say: 2, 3 and 9.",
+          "x = 2·1 + 3·0 + 9·0 = 2 and y = 2·0 + 3·1 + 9·0 = 3.",
+          "z = 2·(−1) + 3·(−1) + 9·1 = 4. The point is (2, 3, 4)."
+        ]
+      },
+      "use": "Use it for three equations with three unknowns, for corners of 3D shapes, and to check whether three directions are independent."
+    }
+  },
+  "line-equation": {
+    "idea": "What is left is why the turned direction is really perpendicular, and why the equation is true for no point outside of the line.",
+    "when": [
+      "Represent lines of every slope in one format",
+      "Evaluate the side or distance of many points against one line",
+      "Compare or hash lines built from integer points"
+    ],
+    "derive": [
+      {
+        "text": "A point X lies on the line through a and b exactly when the arrow from a to X is parallel to the direction u = b − a. That is the same as being perpendicular to a normal of u."
+      },
+      {
+        "text": "Turn u by a quarter turn to the left. The dot product of u and the turned arrow is 0, so they are perpendicular. The code turns by multiplying with the complex number `I`.",
+        "math": "n = (−u_y, uₓ), u · n = −uₓ·u_y + u_y·uₓ = 0"
+      },
+      {
+        "text": "Write the perpendicular condition for X − a and multiply out.",
+        "math": "n · (X − a) = 0, which is n · X − n · a = 0"
+      },
+      {
+        "text": "The first part contains x and y, the second part is a fixed number. Read off the three values.",
+        "math": "A = −u_y, B = uₓ, C = −n · a"
+      },
+      {
+        "text": "For a point beside the line the left side is not 0. It is positive on the left of the direction a → b and negative on the right, and it grows evenly with the distance."
+      }
+    ],
+    "proof": "If X = a + tu then n·(X − a) = t(n·u) = 0. Conversely, n and u form an orthogonal basis for a ≠ b, so X − a = su + tn. The equation gives t|n|² = 0, so t = 0 and X is on the line. The equation therefore holds for the line and nothing else.",
+    "cost": "One rotation and one dot product: O(1) time and O(1) space.",
+    "breaks": [
+      {
+        "if": "a = b",
+        "then": "n = (0, 0) and C = 0. The equation 0 = 0 accepts every point of the plane."
+      },
+      {
+        "if": "Two results are compared coefficient by coefficient",
+        "then": "(−1, 6, −5) and (2, −12, 10) are the same line. Divide integers by their gcd and fix the sign first."
+      }
+    ],
+    "traps": [
+      "The value Ax + By + C at a point is |u| times the signed distance. Divide by √(A² + B²) before comparing with a length.",
+      "`P(0,1)` in the code is the imaginary unit `I`, so `I*(b-a)` rotates counterclockwise. Using −I flips all three signs.",
+      "With this orientation a positive value means left of the direction a to b."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[1,1],[7,2]]"
+      },
+      "steps": [
+        "u = (7−1, 2−1) = (6, 1)",
+        "n = (−1, 6)",
+        "n · a = −1·1 + 6·1 = 5, so C = −5",
+        "Equation: −x + 6y − 5 = 0",
+        "Check (1,1): −1 + 6 − 5 = 0",
+        "Check (7,2): −7 + 12 − 5 = 0"
+      ],
+      "result": "A = −1, B = 6, C = −5"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Ax + By + C = 0",
+        "y = mx + q"
+      ],
+      "rows": [
+        [
+          "Vertical line",
+          "B = 0",
+          "impossible"
+        ],
+        [
+          "Integer points",
+          "integer coefficients",
+          "rational slope"
+        ],
+        [
+          "Unique form",
+          "after scaling",
+          "yes"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "What is the distance from the origin to the worked line?",
+        "a": "|C| / √(A² + B²) = 5/√37 ≈ 0.822, because the value at the origin is C."
+      },
+      {
+        "q": "Show that A x + B y + C equals the cross product u × (X − a).",
+        "a": "u × (X − a) = uₓ(y − a_y) − u_y(x − aₓ) = n · (X − a), with n = (−u_y, uₓ). So the equation is the orientation test with a and b fixed."
+      },
+      {
+        "q": "Coordinates reach 10⁶. How large can C be, and which type holds it?",
+        "a": "|A|, |B| ≤ 2·10⁶, so |C| ≤ 2·(2·10⁶·10⁶) = 4·10¹². `int` overflows, `long long` is enough, and `double` is still exact."
+      }
+    ],
+    "related": [
+      "orientation",
+      "line-intersection",
+      "projection",
+      "half-planes"
+    ],
+    "start": {
+      "ask": "A line goes through (0,1) and (2,2). Is there one equation that is true exactly for the points on it? Yes: −x + 2y − 2 = 0. Put in (2,2): −2 + 4 − 2 = 0. This form Ax + By + C = 0 exists for every line, also for a vertical one.",
+      "words": [
+        {
+          "term": "Direction",
+          "means": "the arrow from one point of the line to another, here (2, 1)"
+        },
+        {
+          "term": "Normal",
+          "means": "an arrow perpendicular to the line, here (−1, 2)"
+        },
+        {
+          "term": "Dot product",
+          "means": "multiply matching parts and add: (−1,2)·(2,2) = 2"
+        }
+      ],
+      "slow": "The school form y = m·x + q needs the slope m, which is a division. A vertical line has no slope, so it needs its own rule everywhere in the program. The division also turns whole numbers into fractions.",
+      "trick": "Do not describe where the line goes, describe what it is perpendicular to. Walking along the line never brings you closer in the perpendicular direction. So all points of the line have the same dot product with the normal. This one shared number is measured at any known point. The normal comes without a division: swap the two parts of the direction and change one sign.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,1],[2,2]]"
+        },
+        "steps": [
+          "The direction from (0,1) to (2,2) is (2, 1).",
+          "A quarter turn to the left gives the normal (−1, 2). So A = −1 and B = 2.",
+          "Measure the shared number at (0,1): (−1)·0 + 2·1 = 2.",
+          "The equation says that the measured number minus 2 is 0. So C = −2.",
+          "Check the other point: (−1)·2 + 2·2 − 2 = 0. The line is −x + 2y − 2 = 0."
+        ]
+      },
+      "use": "Use it to store lines, to compare them, to measure the distance of a point from a line, and to see on which side a point lies."
+    }
+  },
+  "segment-intersection": {
+    "idea": "What is left is to write \"different sides\" as one small test, and to handle touching ends and segments on the same line.",
+    "when": [
+      "Only whether two segments touch matters",
+      "Exact integer coordinates with touching or overlapping cases",
+      "A predicate inside a sweep or a polygon simplicity test"
+    ],
+    "derive": [
+      {
+        "text": "Compute the side value of c and of d, seen from the line a → b. Different signs give a negative product, and 0 means that a point is exactly on the line. So both cases together are ≤ 0.",
+        "math": "x = (b − a) × (c − a), y = (b − a) × (d − a), x·y ≤ 0"
+      },
+      {
+        "text": "This tells us that segment c–d reaches the whole line through a and b. It does not tell us that the meeting point lies between a and b."
+      },
+      {
+        "text": "So exchange the roles and ask for the sides of a and b, seen from c → d. If the lines are not parallel, they have one common point. The first test puts it on c–d, the second one on a–b.",
+        "math": "s·t ≤ 0"
+      },
+      {
+        "text": "Parallel lines that are not the same fail by themselves: c and d are on the same side, so x·y is positive."
+      },
+      {
+        "text": "If all four points lie on one line, all values are 0 and both tests pass, even for segments far apart. There two segments meet exactly when their ranges overlap in x and in y. The code tests this first.",
+        "math": "larger start ≤ smaller end, in x and in y"
+      }
+    ],
+    "proof": "A shared point lies in both boxes and on both segments, so all conditions are necessary. For sufficiency take non-collinear points first: the argument above gives a common point, and parallel distinct lines fail since x and y share a strict sign. For collinear points, a non-vertical line is mapped one to one onto the x axis, so overlapping projections mean a shared point. A vertical line uses y.",
+    "cost": "Two interval checks and four cross products: O(1) time and O(1) space.",
+    "breaks": [
+      {
+        "if": "The bounding-box test is removed",
+        "then": "(0,0)-(1,1) and (3,3)-(5,5) give x = y = s = t = 0, so the function reports a hit for disjoint segments."
+      },
+      {
+        "if": "`<=` becomes `<` in the final line",
+        "then": "Touching is lost: (0,0)-(4,0) and (2,0)-(2,3) give x = 0 and would be rejected."
+      }
+    ],
+    "traps": [
+      "The products `x*y` can overflow 64-bit integers even when x and y fit. Compare signs instead of multiplying.",
+      "Two tests are needed. With only `x*y<=0`, (4,0)-(10,10) would hit (0,0)-(4,1), although it crosses that line beyond x = 4.",
+      "With doubles a touching case can yield 1e−17 of the wrong sign. The code has `eps` but does not use it here."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[7,5],[1,5],[6,0]]"
+      },
+      "steps": [
+        "x ranges [0,7] and [1,6]: 1 ≤ 6. y ranges [0,5] and [0,5]: 0 ≤ 5",
+        "u = (7,5). x = 7·5 − 5·1 = 30",
+        "y = 7·0 − 5·6 = −30, so x·y = −900 ≤ 0",
+        "v = d − c = (5,−5), a − c = (−1,−5): s = 5·(−5) − (−5)·(−1) = −30",
+        "b − c = (6,0): t = 5·0 − (−5)·6 = 30, so s·t = −900 ≤ 0"
+      ],
+      "result": "The segments intersect"
+    },
+    "recall": [
+      {
+        "q": "Show that the function is right when a = b.",
+        "a": "Then x = y = 0, and s = t = v × (a − c), so s·t = s² ≤ 0 only when a is on line cd. The box test then places a between c and d. If c = d as well, the boxes force equality."
+      },
+      {
+        "q": "Can the box test pass, x·y ≤ 0 and s·t ≤ 0 hold, and the segments still be disjoint?",
+        "a": "No. That is the sufficiency proof. Non-collinear lines meet in a point both segments contain, and collinear segments with overlapping projections share a point."
+      },
+      {
+        "q": "How do you detect a proper crossing, interior to both segments?",
+        "a": "Require all four orientations to be nonzero with x and y of opposite sign and s and t of opposite sign. The box test is then redundant."
+      }
+    ],
+    "related": [
+      "segment-overlap",
+      "segment-sweep",
+      "line-intersection",
+      "orientation"
+    ],
+    "start": {
+      "ask": "Two straight roads are given by their end points. Do they cross? The road from (0,0) to (4,4) and the road from (0,2) to (2,0) do: they meet at (1,1). We only want the answer yes or no here. Touching at an end counts as yes.",
+      "words": [
+        {
+          "term": "Segment",
+          "means": "a straight line with two ends"
+        },
+        {
+          "term": "Side test",
+          "means": "the cross product tells whether a point is left of a line (plus), right of it (minus) or on it (0)"
+        },
+        {
+          "term": "Range",
+          "means": "the x or y values that a segment covers, such as 0 to 4"
+        }
+      ],
+      "slow": "You could compute the point where both lines meet and then test whether it lies on both segments. That needs a division, which fails for parallel lines, and rounding can turn a touch into a miss. We would compute a point that nobody asked for.",
+      "trick": "Two segments cross if each one separates the ends of the other. Stand on the first road: if one end of the second road is on your left and the other end on your right, the second road must pass over your line. But it might pass beyond the end of your road. So ask the same question from the second road. If both answers are yes, the crossing lies on both. Only when all points lie on one line do sides say nothing. Then compare the ranges.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[4,4],[0,2],[2,0]]"
+        },
+        "steps": [
+          "Ranges: in x both cover 0 to 2, in y as well. So a meeting is possible.",
+          "Seen from the first road, the side values of (0,2) and (2,0) are 8 and −8: left and right.",
+          "Seen from the second road, the values of (0,0) and (4,4) are −4 and 12: again different sides.",
+          "Each road separates the ends of the other, so the answer is yes."
+        ]
+      },
+      "use": "Use it for crossing walls, wires or paths, and to check that a drawn shape does not cut itself."
+    }
+  },
+  "line-intersection": {
+    "idea": "What is left is to turn \"walk until you stand on the other line\" into an equation and to get rid of the second unknown.",
+    "when": [
+      "The actual coordinates of a crossing are needed",
+      "Lines include vertical ones",
+      "You need to know where on a line the crossing lies"
+    ],
+    "derive": [
+      {
+        "text": "Describe both lines by a starting point and a number of steps. At the meeting point both descriptions give the same place.",
+        "math": "a + t·u = c + s·v, with u = b − a and v = d − c"
+      },
+      {
+        "text": "There are two unknowns, t and s, but we need only one. Bring the known points to one side.",
+        "math": "t·u = (c − a) + s·v"
+      },
+      {
+        "text": "Take the cross product of both sides with v. An arrow spans no area with itself, so v × v = 0 and s disappears.",
+        "math": "t · (u × v) = (c − a) × v"
+      },
+      {
+        "text": "Divide by u × v. This is allowed exactly when the lines are not parallel.",
+        "math": "t = ((c − a) × v) / (u × v)"
+      },
+      {
+        "text": "Walk t steps from a to get the point. If 0 ≤ t ≤ 1, it lies between a and b. Other values are fine too: the line goes on beyond its two given points."
+      }
+    ],
+    "proof": "With den ≠ 0, u and v are a basis of the plane, so c − a = tu − sv has exactly one solution (t, s). Crossing with v extracts this t. The point a + tu then equals c + sv and lies on both lines, and no second common point exists because the coefficients are unique.",
+    "cost": "Two cross products and one division: O(1) time and O(1) space.",
+    "breaks": [
+      {
+        "if": "The lines are parallel",
+        "then": "den = 0 and the result is `{}`. This does not separate distinct lines from identical ones. Test (c − a) × v = 0 for coincidence."
+      },
+      {
+        "if": "The lines are almost parallel",
+        "then": "The error in t grows like 1/sin θ. For directions (1000000, 1) and (1000000, 0), a shift of 1 in y moves the crossing by 10⁶ in x."
+      }
+    ],
+    "traps": [
+      "The numerator is `cross(c-a,v)`, crossed with v. Crossing with u gives the numerator of s, not of t.",
+      "`{a+t*u}` returns a vector with one point. Check `empty()` before reading it.",
+      "Do not use the point to test segment membership with `==`. Check 0 ≤ t ≤ 1 and the same for s."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[2,1],[0,5],[5,0]]"
+      },
+      "steps": [
+        "u = (2, 1), v = (5, −5)",
+        "den = 2·(−5) − 1·5 = −15",
+        "c − a = (0, 5): numerator = 0·(−5) − 5·5 = −25",
+        "t = −25 / −15 = 5/3",
+        "Point = (2·5/3, 1·5/3) = (10/3, 5/3)",
+        "Check the second line x + y = 5: 10/3 + 5/3 = 5",
+        "t > 1, so the crossing is beyond (2, 1)"
+      ],
+      "result": "(10/3, 5/3) ≈ (3.33333, 1.66667)"
+    },
+    "recall": [
+      {
+        "q": "Derive the formula for s.",
+        "a": "Cross a + tu = c + sv with u: (c − a) × u + s(v × u) = 0, so s = ((c − a) × u) / (u × v). In the example (0·1 − 5·2)/(−15) = 2/3, and (0,5) + ⅔(5,−5) = (10/3, 5/3)."
+      },
+      {
+        "q": "Interpret t as a ratio of areas.",
+        "a": "The numerator is the signed parallelogram area measuring a's distance from line cd. The denominator is the change of this distance along u. Their ratio is the fraction of u needed to reach distance 0."
+      },
+      {
+        "q": "For integer input, how can you store the crossing exactly?",
+        "a": "Keep the rational point (a·den + num·u) / den as integers with a common denominator. Compare two such points by cross-multiplication."
+      }
+    ],
+    "related": [
+      "line-equation",
+      "segment-intersection",
+      "segment-overlap",
+      "orientation"
+    ],
+    "start": {
+      "ask": "Two straight lines are given by two points each. Where do they meet? The line through (0,0) and (2,2) and the line through (0,4) and (4,0) meet at (2,2). Lines have no ends here, so they always meet, unless they are parallel.",
+      "words": [
+        {
+          "term": "Direction",
+          "means": "the arrow from the first to the second point of a line, such as (2, 2)"
+        },
+        {
+          "term": "Parallel",
+          "means": "having the same or the opposite direction"
+        },
+        {
+          "term": "Cross product",
+          "means": "for (a,b) and (c,d) the number a·d − b·c. It is 0 exactly for parallel arrows"
+        }
+      ],
+      "slow": "You could write both lines as y = m·x + q and set them equal. A vertical line has no such form, so you need extra cases, and the slopes are fractions from the start.",
+      "trick": "Start at the first point of line one and walk along its direction. How long until you stand on line two? Your distance to line two changes evenly while you walk. So compare two numbers: how far you are from line two at the start, and how much one full step changes that distance. Dividing them gives the number of steps. Both numbers are areas, and the cross product computes them without any special case.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[2,2],[0,4],[4,0]]"
+        },
+        "steps": [
+          "The directions are u = (2, 2) and v = (4, −4).",
+          "How much one step u changes: u × v = 2·(−4) − 2·4 = −16. It is not 0, so the lines are not parallel.",
+          "How far we are at the start: (0, 4) × (4, −4) = 0·(−4) − 4·4 = −16.",
+          "The number of steps is −16 / −16 = 1.",
+          "Walk one step from (0,0): the lines meet at (2, 2)."
+        ]
+      },
+      "use": "Use it to find corners of shapes cut by lines, or to compute the crossing point after a yes or no test said that there is one."
+    }
+  },
+  "segment-sweep": {
+    "idea": "What is left is to show that no crossing pair is missed, and to fix what happens when one segment ends exactly where another begins.",
+    "when": [
+      "Find any one intersecting pair among many segments",
+      "Check whether a polygon or a drawing is free of crossings",
+      "Objects have x extents that rarely overlap"
+    ],
+    "derive": [
+      {
+        "text": "Turn every segment around if necessary, so that its first point is the left one. The sweep touches it from its left x up to its right x."
+      },
+      {
+        "text": "Suppose two segments share a point at position p. Then both x ranges contain p, so the ranges overlap.",
+        "math": "larger left end ≤ p ≤ smaller right end"
+      },
+      {
+        "text": "Now look at the moment when the later one of the two starts. The other one started before and reaches at least to p, which is not yet passed. So it is still in the active list and will be compared."
+      },
+      {
+        "text": "Therefore the rule is: sort by left end, and for each new segment first drop those with a right end smaller than x. A right end equal to x stays, because the two may touch there."
+      },
+      {
+        "text": "Then test the newcomer against every active segment with the exact crossing test `hit`. If nothing is found, it joins the list."
+      },
+      {
+        "text": "This version compares with all active segments. If all of them are long, that is still every pair. The gain comes from segments that are far apart."
+      }
+    ],
+    "proof": "Soundness: a pair is returned only after `hit` confirms it. Completeness: assume some pair intersects, and let i be its later member in the sorted order. By step 3 the earlier member j is in `active` when i arrives, unless the function has already returned another intersecting pair. The scan tests every active segment, so it cannot reach `{-1,-1}`.",
+    "cost": "Sorting takes O(n log n). For each segment the erase and the scan touch the whole active list, so the total is O(n + Σ active) ≤ O(n²), reached when all x ranges overlap and nothing intersects. The two index lists use O(n) space.",
+    "breaks": [
+      {
+        "if": "Segments with right = x are removed",
+        "then": "(0,0)-(2,0) and (2,0)-(4,1) touch at x = 2. Using `<=` in the erase loses the pair."
+      },
+      {
+        "if": "The input is n long parallel segments",
+        "then": "Every segment stays active and all n(n − 1)/2 pairs are tested, so the sweep saves nothing."
+      }
+    ],
+    "traps": [
+      "The swap `a[i].first`, `a[i].second` changes the local copy, which is why `a` is passed by value.",
+      "`remove_if` only shifts elements. The two-argument `erase` around it is what shortens the list.",
+      "The returned pair is the first one met in sweep order, not the leftmost crossing point."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[1,0],[4,3],[0,3],[2,5],[3,4],[5,1]]"
+      },
+      "steps": [
+        "S0 = (1,0)-(4,3), S1 = (0,3)-(2,5), S2 = (3,4)-(5,1). Order by left x: S1, S0, S2",
+        "x = 0: active empty, insert S1",
+        "x = 1: S1 ends at 2, keep it. From S0 its ends give 3·3 − 3·(−1) = 12 and 3·5 − 3·1 = 12, the same side, a miss",
+        "Insert S0: active = [S1, S0]",
+        "x = 3: S1 ends at 2 < 3, remove it",
+        "S2 against S0: 2·(−4) − (−3)·(−2) = −14 and 2·(−1) − (−3)·1 = 1, opposite signs",
+        "S0 against the ends of S2: 3·4 − 3·2 = 6 and 3·1 − 3·4 = −9, opposite signs, a hit"
+      ],
+      "result": "Pair (0, 2), after 2 tests instead of 3"
+    },
+    "compare": {
+      "head": [
+        "",
+        "This sweep",
+        "Shamos-Hoey"
+      ],
+      "rows": [
+        [
+          "Active set",
+          "plain list",
+          "balanced tree by y"
+        ],
+        [
+          "Tests per event",
+          "all active",
+          "neighbours only"
+        ],
+        [
+          "Worst case",
+          "O(n²)",
+          "O(n log n)"
+        ],
+        [
+          "Vertical segments",
+          "no special case",
+          "need care"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Shamos-Hoey tests only neighbours in y order. Why is this enough?",
+        "a": "Just left of the leftmost crossing the two segments are adjacent in y order, otherwise one between them would cross earlier. They became adjacent at some insert or delete, and this is when the pair is tested."
+      },
+      {
+        "q": "Why can that y order be kept in a tree although heights change with x?",
+        "a": "Relative order changes only at an intersection. The algorithm stops at the first one, so until then the order is constant."
+      },
+      {
+        "q": "Why does this version need no order among segments with equal left x?",
+        "a": "Whichever comes second finds the other active, since its right end is ≥ x. The list has no geometric order to maintain."
+      }
+    ],
+    "related": [
+      "segment-intersection",
+      "segment-overlap",
+      "closest-pair",
+      "interval-tree"
+    ],
+    "start": {
+      "ask": "Many segments are drawn on paper. Do any two of them meet, and which ones? With (0,0)–(2,1), (3,0)–(6,3) and (4,3)–(7,0) the second and the third cross. A sweep line finds such a pair without comparing everything with everything.",
+      "words": [
+        {
+          "term": "Segment",
+          "means": "a straight line with two ends"
+        },
+        {
+          "term": "Sweep line",
+          "means": "an imaginary vertical line that moves over the drawing from left to right"
+        },
+        {
+          "term": "Active",
+          "means": "touched by the sweep line right now: started, but not yet ended"
+        }
+      ],
+      "slow": "Comparing each segment with every other one takes about n²/2 tests. For 10,000 segments that is 50 million. Most of these tests are pointless, because a segment that ends far on the left can never meet one that starts far on the right.",
+      "trick": "Move a vertical line from left to right and keep a list of the segments it touches. If two segments meet somewhere, the sweep line touches both of them at that moment. So a new segment has to be compared only with the ones that are active when it starts. Segments that ended before that are dropped and never looked at again.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[2,1],[3,0],[6,3],[4,3],[7,0]]"
+        },
+        "steps": [
+          "At x = 0 segment 0 starts. Nothing else is active, so it joins the list.",
+          "At x = 3 segment 1 starts. Segment 0 ended at x = 2, so it is dropped without a test. Segment 1 joins.",
+          "At x = 4 segment 2 starts. Segment 1 reaches to x = 6, so it is still active. Compare the two.",
+          "Their ends lie on different sides of each other, so they cross. The answer is the pair (1, 2).",
+          "One test was enough instead of three."
+        ]
+      },
+      "use": "Use it when objects have a start and an end in one direction and most of them are far apart: segments, rectangles, or meetings in a calendar."
+    }
+  },
+  "circle-line": {
+    "idea": "What is left is to compute the foot, and to read the number of meeting points from the sign of one value.",
+    "when": [
+      "Entry and exit points of a ray through a disk",
+      "Tangency checks between a line and a circle",
+      "A subroutine for circle and polygon intersections"
+    ],
+    "derive": [
+      {
+        "text": "Shorten the direction of the line to length 1. Then a number of steps along it is the same as a distance.",
+        "math": "u = (c − b) / |c − b|"
+      },
+      {
+        "text": "The dot product tells how far the centre a reaches along the line, counted from b. Walk that far to get the foot.",
+        "math": "foot = b + u · ((a − b) · u)"
+      },
+      {
+        "text": "Take any point of the line at distance h from the foot. The way from the centre to the foot is perpendicular to the line, so Pythagoras gives its distance from the centre.",
+        "math": "distance² = |foot − a|² + h²"
+      },
+      {
+        "text": "The point is on the circle when this equals r². Solve for h².",
+        "math": "h² = r² − |foot − a|²"
+      },
+      {
+        "text": "If h² is positive, there are two points, at distance h on both sides. If it is 0, the line touches the circle in the foot. If it is negative, even the closest point is outside, so they do not meet."
+      },
+      {
+        "text": "Computers round, so the code accepts values within `eps` of 0 as a touch."
+      }
+    ],
+    "proof": "Every line point is foot + su for one real s. Since foot − a is perpendicular to u, its squared distance from a is |foot − a|² + s². This equals r² exactly when s² = h². So h² < 0 has no solution, h² = 0 has s = 0, and h² > 0 has the two values ±h.",
+    "cost": "One projection and at most one square root: O(1) time and O(1) space.",
+    "breaks": [
+      {
+        "if": "The two line points coincide",
+        "then": "abs(c − b) = 0 and u becomes NaN. The lesson rejects this input, the function does not."
+      },
+      {
+        "if": "A segment is meant instead of a line",
+        "then": "For the unit circle at the origin and b = (2,0), c = (3,0), the function returns (1,0) and (−1,0), both outside the segment. Filter by position along u."
+      }
+    ],
+    "traps": [
+      "`eps` is compared with h², a squared length. A tolerance of 1e−8 there allows h up to 1e−4.",
+      "Tangent detection returns `{foot}`, not two nearly equal points. Callers must read the vector size.",
+      "`norm(foot-a)` is already squared. Squaring it again is a common slip."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[-1,7],[7,1]]",
+        "r": "13"
+      },
+      "steps": [
+        "c − b = (8, −6), length 10, u = (0.8, −0.6)",
+        "a − b = (1, −7), dot with u = 0.8 + 4.2 = 5",
+        "foot = (−1 + 5·0.8, 7 − 5·0.6) = (3, 4)",
+        "h² = 169 − (9 + 16) = 144, h = 12",
+        "foot + 12u = (3 + 9.6, 4 − 7.2) = (12.6, −3.2)",
+        "foot − 12u = (3 − 9.6, 4 + 7.2) = (−6.6, 11.2)",
+        "Check: 12.6² + 3.2² = 158.76 + 10.24 = 169"
+      ],
+      "result": "(12.6, −3.2) and (−6.6, 11.2). With r = 5 the same line would be tangent at (3, 4)"
+    },
+    "recall": [
+      {
+        "q": "Decide the number of intersections for integer data without floating point.",
+        "a": "Distance² = ((c − b) × (a − b))² / |c − b|². Compare ((c − b) × (a − b))² with r²|c − b|²: less gives two, equal one, greater none."
+      },
+      {
+        "q": "Swap the two line points. What changes in the output?",
+        "a": "u is negated, foot is the same, so the two points come out in the opposite order. The set is unchanged."
+      },
+      {
+        "q": "Why is computing h from r² − |foot − a|² delicate near tangency?",
+        "a": "Two nearly equal numbers are subtracted. A relative error δ in r² becomes an error of about r√δ in h, so half of the digits are lost."
+      }
+    ],
+    "related": [
+      "circle-circle",
+      "projection",
+      "circle-tangents",
+      "line-equation"
+    ],
+    "start": {
+      "ask": "A straight path crosses a round lake. Where does it enter and leave? For a lake with centre (0,0) and radius 5 and the path along y = 3, the points are (4,3) and (−4,3). A line can meet a circle in two points, touch it in one, or miss it.",
+      "words": [
+        {
+          "term": "Radius",
+          "means": "the distance from the centre to the edge of the circle"
+        },
+        {
+          "term": "Foot",
+          "means": "the point of the line that is closest to the centre"
+        },
+        {
+          "term": "Chord",
+          "means": "the part of the line inside the circle"
+        },
+        {
+          "term": "Dot product",
+          "means": "multiply matching parts and add. It tells how far one arrow reaches along another"
+        }
+      ],
+      "slow": "You could put the line equation into the circle equation. That gives a quadratic equation with long terms, and a vertical line needs its own version. The formula hides what is going on, and one wrong sign ruins it.",
+      "trick": "Use the symmetry of the circle. Go from the centre straight to the line, at a right angle. This foot is exactly the middle of the piece inside the circle. From the foot both crossing points are equally far away, one in each direction. Centre, foot and crossing point form a right triangle whose longest side is the radius. So Pythagoras gives the missing distance.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[-1,3],[1,3]]",
+          "r": "5"
+        },
+        "steps": [
+          "The path runs in direction (2, 0). Shortened to length 1 it is (1, 0).",
+          "From (−1, 3), one step along the path brings us to the foot (0, 3). It is 3 away from the centre.",
+          "Pythagoras: h² = 5² − 3² = 16, so h = 4.",
+          "Walk 4 from the foot in both directions: (4, 3) and (−4, 3)."
+        ]
+      },
+      "use": "Use it for rays that hit round objects, for the visible part of a path inside a range, and to test whether a line touches a circle."
+    }
+  },
+  "circle-circle": {
+    "idea": "What is left is to compute the position along the line, and to see from h² whether the circles meet at all.",
+    "when": [
+      "A point is known by its distances to two fixed points",
+      "Union or intersection area of two disks",
+      "Joint positions of a two-link arm"
+    ],
+    "derive": [
+      {
+        "text": "Put the first centre at the origin and the second one on the x axis at distance d. Write down both circles.",
+        "math": "x² + y² = r² and (x − d)² + y² = s²"
+      },
+      {
+        "text": "Subtract the second from the first. x² and y² cancel, and only x is left. So both meeting points have the same x.",
+        "math": "2·d·x − d² = r² − s², so x = (r² − s² + d²) / (2d)"
+      },
+      {
+        "text": "Put this x into the first circle. The height follows from a right triangle with the radius r as its longest side.",
+        "math": "h² = r² − x²"
+      },
+      {
+        "text": "The sign of h² decides: two points if it is positive, one if it is 0, none if it is negative. It becomes negative when the circles are too far apart, and also when one lies inside the other."
+      },
+      {
+        "text": "Go back to the original position. u is the arrow of length 1 from a to b, and `I*u` is the same arrow turned by a quarter turn.",
+        "math": "points = a + u·x ± (turned u)·h"
+      },
+      {
+        "text": "If both centres are the same, there is no direction u. Equal circles then share all their points, different ones share none. The code treats this case first."
+      }
+    ],
+    "proof": "Subtracting an equation is reversible as long as one original is kept. So the pair {circle 1, chord line} has the same solutions as {circle 1, circle 2}. The chord line fixes x, and circle 1 then allows y = ±√(r² − x²), giving zero, one or two points according to the sign of h².",
+    "cost": "One distance, one division and at most one more square root: O(1) time and O(1) space.",
+    "breaks": [
+      {
+        "if": "The centres coincide",
+        "then": "d = 0 makes the division impossible. Equal radii share all points and the code throws. Different radii share none and it returns `{}`."
+      },
+      {
+        "if": "The foot is assumed to lie between the centres",
+        "then": "For r = 5, s = 2, d = 4 it is x = (25 − 4 + 16)/8 = 4.625, beyond b. Clamping x to [0, d] would give wrong points."
+      }
+    ],
+    "traps": [
+      "Do not add a separate test for one circle inside the other: h² is already negative. With r = 5, s = 1, d = 1 we get x = 12.5 and h² = −131.25.",
+      "The offset uses `I*u`, perpendicular to the centre line. In the circle-line code it runs along `u`.",
+      "`d==0` is exact. Nearly equal centres pass it and give a huge, unstable foot."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[14,0]]",
+        "r": "13",
+        "s": "15"
+      },
+      "steps": [
+        "d = 14, u = (1, 0)",
+        "x = (169 − 225 + 196) / 28 = 140 / 28 = 5",
+        "foot = (5, 0)",
+        "h² = 169 − 25 = 144, h = 12",
+        "iu = (0, 1), points (5, 12) and (5, −12)",
+        "Check with b: (5 − 14)² + 12² = 81 + 144 = 225 = 15²"
+      ],
+      "result": "(5, 12) and (5, −12)"
+    },
+    "recall": [
+      {
+        "q": "Derive the triangle conditions for two intersections from h² > 0.",
+        "a": "4d²h² = 4d²r² − (r² − s² + d²)² = ((r + d)² − s²)(s² − (r − d)²). It is positive exactly when |r − s| < d < r + s."
+      },
+      {
+        "q": "What does the chord line mean when the circles do not meet?",
+        "a": "It still exists as the radical axis: the points with equal power |X − a|² − r² = |X − b|² − s². It meets neither circle."
+      },
+      {
+        "q": "How do you test for contact exactly with integer input?",
+        "a": "Compare D = |b − a|² with (r + s)² and (r − s)². All are integers. Equality with either means one shared point, if D > 0."
+      }
+    ],
+    "related": [
+      "circle-line",
+      "circle-tangents",
+      "minimum-circle",
+      "projection"
+    ],
+    "start": {
+      "ask": "Two radio towers each reach a certain distance. At which points do both ranges end at once? For centres (0,0) and (6,0) with radius 5 each, these points are (3,4) and (3,−4). Two different circles meet in two points, one point, or not at all.",
+      "words": [
+        {
+          "term": "Radius",
+          "means": "the distance from the centre to the edge of the circle"
+        },
+        {
+          "term": "Foot",
+          "means": "here the point of the line through both centres that lies midway between the two meeting points"
+        },
+        {
+          "term": "Perpendicular",
+          "means": "at a right angle"
+        }
+      ],
+      "slow": "You could write both circle equations and solve them together. Both contain x² and y², so you get two quadratic equations with two unknowns and roots inside of roots. Trying angles around one circle never gives exact points.",
+      "trick": "Fold the picture along the line through both centres: each circle falls onto itself. So the two meeting points mirror each other, one above and one below that line, at the same position along it. Only two numbers are missing: how far along the line they are, and how high above it. Subtracting one circle equation from the other makes all squares cancel and gives the first number. Pythagoras gives the second.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[6,0]]",
+          "r": "5",
+          "s": "5"
+        },
+        "steps": [
+          "The centres are d = 6 apart.",
+          "Position along the line: (25 − 25 + 36) / 12 = 3. The foot is (3, 0).",
+          "Height: h² = 5² − 3² = 16, so h = 4.",
+          "Go 4 up and 4 down from the foot: (3, 4) and (3, −4).",
+          "Check with the second centre: the distance from (6,0) to (3,4) is √(9 + 16) = 5."
+        ]
+      },
+      "use": "Use it to locate something from two known distances, or to find out whether two round areas overlap."
+    }
+  },
+  "circle-tangents": {
+    "idea": "What is left is to describe a tangent by one direction u, the perpendicular from a centre to the line, and to compute u from the two radii.",
+    "when": [
+      "Belt or rope around two pulleys",
+      "Shortest path around circular obstacles",
+      "Convex hull of disks"
+    ],
+    "derive": [
+      {
+        "text": "Let u be the arrow of length 1 from the first centre a straight towards the tangent. The touching point is r steps along u. From the second centre b it is k steps, with k = s for an outer and k = −s for an inner tangent.",
+        "math": "contacts: a + r·u and b + k·u"
+      },
+      {
+        "text": "Both contacts lie on a line perpendicular to u, so they are equally far along u. Compare the two and write d = b − a. The reach of d along u must equal the difference of the radii.",
+        "math": "u · d = r − k = diff"
+      },
+      {
+        "text": "So u has a known part along d. The rest of u is perpendicular to d. Its size follows from Pythagoras, because u has length 1. Here z is the squared distance of the centres.",
+        "math": "h² = z − diff²"
+      },
+      {
+        "text": "The perpendicular part can point to either side of d. That gives two tangents for each value of k.",
+        "math": "u = (d·diff ± (turned d)·√h²) / z"
+      },
+      {
+        "text": "If h² is negative, the circles are too close for this kind of tangent. If it is 0, both signs give the same line, and the code stores it only once."
+      },
+      {
+        "text": "With two values of k and two signs there are at most four common tangents."
+      }
+    ],
+    "proof": "Any common tangent has a unit normal, and we may point it from a toward the line. Then the second centre is on the same side or the opposite one, so k = s or k = −s, and the steps above force u. Conversely each computed u has length 1 and satisfies both tangency equations. Thus the loop finds every tangent once, and h² = 0 merges the two signs.",
+    "cost": "Two signed radii with at most two signs each give four lines at most: O(1) time and O(1) space.",
+    "breaks": [
+      {
+        "if": "The centres coincide",
+        "then": "z = 0. Different radii have no common tangent, equal radii have infinitely many. The code throws in both cases."
+      },
+      {
+        "if": "The `break` at h² = 0 is removed",
+        "then": "The tangent at a contact point is emitted twice. The worked input would report 4 lines instead of 3."
+      }
+    ],
+    "traps": [
+      "`h2==0` is reliable for integers. With real centres use a tolerance, or tangents merge or vanish unpredictably.",
+      "At a contact, both returned points coincide, such as (8,0) and (8,0). The tangent direction is then `I*u`, not their difference.",
+      "The second contact is `b+u*k` with the signed k. Using s breaks the internal pair."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[10,0]]",
+        "r": "8",
+        "s": "2"
+      },
+      "steps": [
+        "d = (10, 0), z = 100",
+        "External k = 2: diff = 6, h² = 100 − 36 = 64",
+        "u = ((60, 0) ± (0, 10)·8)/100 = (0.6, ±0.8)",
+        "Contacts: 8u = (4.8, ±6.4) and (10, 0) + 2u = (11.2, ±1.6)",
+        "Internal k = −2: diff = 10, h² = 100 − 100 = 0",
+        "u = (100, 0)/100 = (1, 0): 8u = (8, 0) and (10, 0) − 2u = (8, 0)"
+      ],
+      "result": "3 tangents, because the circles touch externally at (8, 0)"
+    },
+    "recall": [
+      {
+        "q": "Count the tangents for all positions with r > s.",
+        "a": "External exist when z ≥ (r − s)², internal when z ≥ (r + s)². So inside: 0, internal contact: 1, crossing: 2, external contact: 3, apart: 4."
+      },
+      {
+        "q": "What is the length of an external tangent segment between its contacts?",
+        "a": "√(z − (r − s)²) = √h². The contacts differ by d − diff·u, whose squared length is z − 2diff² + diff² = h². Here it is 8."
+      },
+      {
+        "q": "Setting s = 0 should solve which problem, and what happens to the count?",
+        "a": "Tangents from a point to a circle. Then k = 0 and k = −0 give the same lines, so each tangent is emitted twice."
+      }
+    ],
+    "related": [
+      "circle-circle",
+      "circle-line",
+      "convex-hull",
+      "line-equation"
+    ],
+    "start": {
+      "ask": "A belt runs tightly around two wheels. Its straight parts touch both wheels. Such a line is called a common tangent. For a wheel of radius 4 at (0,0) and one of radius 1 at (5,0), one of these lines touches at (2.4, 3.2) and (5.6, 0.8). There can be up to four of them.",
+      "words": [
+        {
+          "term": "Tangent",
+          "means": "a line that touches a circle in exactly one point"
+        },
+        {
+          "term": "Outer tangent",
+          "means": "both circles lie on the same side of it, like the parts of an open belt"
+        },
+        {
+          "term": "Inner tangent",
+          "means": "it passes between the circles, like a crossed belt"
+        },
+        {
+          "term": "Perpendicular",
+          "means": "at a right angle. The radius to the touching point is perpendicular to the tangent"
+        }
+      ],
+      "slow": "You could draw each case and derive its angles: outer, inner, equal wheels, touching wheels. Each picture gives another formula with sine and cosine, and it is easy to forget a case or to get one line twice.",
+      "trick": "Shrink the small wheel until it is a single point, and shrink the big one by the same amount. An outer tangent moves along and stays parallel. Now the question is easier: which lines through a point touch one circle? A right triangle answers that. Then move the line back out. For an inner tangent, grow the first wheel while the second one shrinks. In the formula this is the same step with a negative radius.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[5,0]]",
+          "r": "4",
+          "s": "1"
+        },
+        "steps": [
+          "Outer: shrink both radii by 1. The first circle has radius 3, the second is the point (5,0).",
+          "A right triangle with longest side 5 and one side 3 has h² = 25 − 9 = 16. It is positive, so there are two lines.",
+          "Moved back out, they touch at (2.4, 3.2) and (5.6, 0.8), and mirrored below at (2.4, −3.2) and (5.6, −0.8).",
+          "Inner: grow the first radius to 4 + 1 = 5. Now h² = 25 − 25 = 0, so there is one line.",
+          "It touches both circles at (4, 0), where they touch each other. In total there are 3 tangents."
+        ]
+      },
+      "use": "Use it for belts and ropes around round objects, and for shortest paths that go around circles."
+    }
+  },
+  "minimum-circle": {
+    "idea": "What is left is to compute the centre for two and for three points, and to be sure that no other kind of circle is needed.",
+    "when": [
+      "Place one facility to minimise the farthest distance",
+      "A bounding circle for collision tests",
+      "Minimise a maximum of distances"
+    ],
+    "derive": [
+      {
+        "text": "Only the points on the edge of the circle stop it from shrinking. All other points have some room."
+      },
+      {
+        "text": "Suppose all edge points lie on one half of the circle, without its two ends. Move the centre a little towards them. All of them get closer, so the circle could shrink. The smallest circle therefore has edge points on opposite sides."
+      },
+      {
+        "text": "Two exactly opposite points do this, or three points whose triangle contains the centre. More points may lie on the edge, but some two or three of them are enough. This leaves pairs and triples to test, and radius 0 for a single point."
+      },
+      {
+        "text": "For a pair the centre is the midpoint.",
+        "math": "c = (p + q) / 2, radius = |p − q| / 2"
+      },
+      {
+        "text": "For a triple the centre has the same distance to all three points. Shift p to the origin, call the other two u and v, and call the centre w. Equal distances give two equations, because |w|² cancels.",
+        "math": "2·w·u = |u|², 2·w·v = |v|²"
+      },
+      {
+        "text": "Solve them. `I` is a quarter turn, and the bottom is 0 only when the three points lie on one line. Then there is no circle through them and the code goes on.",
+        "math": "w = turned (|v|²·u − |u|²·v) / (2·(u × v))"
+      },
+      {
+        "text": "For every candidate check all points, and keep the smallest circle that covers them."
+      }
+    ],
+    "proof": "Every accepted candidate covers all points, so no answer is too small. By the argument about the edge points above, the optimum is itself one of the enumerated circles, and it passes the cover test. The smallest accepted radius is therefore optimal. The circle is unique: for two of radius R with centres c₁ ≠ c₂, the one centred midway with radius √(R² − |c₁ − c₂|²/4) also covers the points.",
+    "cost": "There are O(n³) triples and each test scans n points, so O(n⁴) time. Only the best circle is kept: O(1) extra space.",
+    "breaks": [
+      {
+        "if": "Only triples are tried",
+        "then": "(0,0), (2,0), (6,0) have cross product 0, so nothing is tested. The pair (0,0), (6,0) supplies centre (3,0), R = 3."
+      },
+      {
+        "if": "The circumcircle of a triangle is assumed optimal",
+        "then": "For (0,0), (6,0), (3,1) it has radius 5, while the diameter circle has radius 3."
+      }
+    ],
+    "traps": [
+      "Without `+eps` a support point can fail its own circle by rounding, and the best triple is rejected.",
+      "`d` already contains the factor 2. Dividing by `2*d` halves the offset.",
+      "`d==0` misses nearly collinear triples in real data. Their huge circles are harmless only since smaller ones win."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[8,0],[4,8]]"
+      },
+      "steps": [
+        "Pair (8,0),(0,0): centre (4,0), R = 4, but (4,8) is at distance 8",
+        "Pair (4,8),(0,0): centre (2,4), R = √20 ≈ 4.472, but (8,0) is at √52 ≈ 7.211",
+        "Pair (4,8),(8,0): centre (6,4), R = √20, but (0,0) is at √52",
+        "Triple from (4,8): u = (4,−8), v = (−4,−8), u×v = −32 − 32 = −64, d = −128",
+        "|u|² = |v|² = 80: 80(u − v) = (640, 0), times i = (0, 640)",
+        "w = (0, 640)/(−128) = (0, −5), centre (4, 3), R = 5",
+        "Check: 4² + 3² = 25 and 8 − 3 = 5"
+      ],
+      "result": "Centre (4, 3), radius 5"
+    },
+    "recall": [
+      {
+        "q": "Which triangles need three support points?",
+        "a": "Acute ones. The circumcentre is inside the triangle only then. For right or obtuse triangles the longest side is a diameter that already covers the third vertex."
+      },
+      {
+        "q": "Welzl's algorithm runs in expected O(n). What is its key fact?",
+        "a": "If a new point lies outside the minimum circle of the previous points, it is on the boundary of the new one. In random order this happens at step i with probability at most 3/i."
+      },
+      {
+        "q": "Can discarding points inside the convex hull change the answer?",
+        "a": "No. A disk is convex, so it covers all points exactly when it covers the hull vertices."
+      }
+    ],
+    "related": [
+      "circle-circle",
+      "convex-hull",
+      "manhattan",
+      "ternary-search"
+    ],
+    "start": {
+      "ask": "Several houses stand in a field. Where do you put one lamp so that its circle of light reaches all houses and is as small as possible? For houses at (0,0), (4,0) and (2,1), the lamp stands at (2,0) and needs radius 2. This is the smallest enclosing circle.",
+      "words": [
+        {
+          "term": "Radius",
+          "means": "the distance from the centre to the edge of the circle"
+        },
+        {
+          "term": "Diameter",
+          "means": "a line through the centre from edge to edge. It is twice the radius"
+        },
+        {
+          "term": "Candidate",
+          "means": "a circle that might be the answer and has to be checked"
+        }
+      ],
+      "slow": "The lamp can stand anywhere, so there are endless places to try. Moving it in small steps gets closer and closer, but it never gives the exact answer, and most of the tried places are far from useful.",
+      "trick": "Think of the best circle as a tight ring. If only one house touched it, or if all touching houses were on one side, you could move the ring a little and make it smaller. So the houses on the edge must hold it from opposite sides. Two or three houses are enough for that. Two hold it when they are the ends of a diameter, and three fix a circle completely. So there is only a finite list of circles to check.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[4,0],[2,1]]"
+        },
+        "steps": [
+          "Radius 0 around a single house misses the others.",
+          "Take (0,0) and (4,0) as a diameter: centre (2,0), radius 2.",
+          "The third house (2,1) is 1 away from that centre, so it is covered. Keep radius 2.",
+          "The other two pairs give smaller circles, but each one misses a house.",
+          "The circle through all three houses has radius 2.5. It covers them, but it is larger.",
+          "The answer is centre (2, 0) with radius 2."
+        ]
+      },
+      "use": "Use it to place one station, siren or lamp for many points, or to find a round boundary around an object."
+    }
+  },
+  "pick": {
+    "idea": "What is left is to count the boundary points quickly, and to explain why the correction is always exactly 1.",
+    "when": [
+      "Vertices are integers and interior or boundary points are counted",
+      "Coordinates are too large to scan the grid",
+      "Area, interior and boundary counts are linked and one is missing"
+    ],
+    "derive": [
+      {
+        "text": "Give every grid point a weight: the part of a full turn around it that lies inside the shape. An interior point has weight 1, a point inside an edge ½, and a corner its angle divided by 360°."
+      },
+      {
+        "text": "Add the weights of the boundary. Let B be the number of boundary points and n the number of corners. The other B − n points give ½ each. The angles of a shape with n corners add up to (n − 2)·180°, so the corners give (n − 2)/2.",
+        "math": "W = I + (B − n)/2 + (n − 2)/2 = I + B/2 − 1"
+      },
+      {
+        "text": "Glue two shapes together along an edge. Areas add up, and the weights add up too, because the angles at each point add up. So if weight and area agree for small pieces, they agree for everything built from them."
+      },
+      {
+        "text": "They agree for a rectangle a × b along the grid. Cutting it in half gives right triangles, and removing right triangles from rectangles gives every triangle. Every shape can be cut into triangles.",
+        "math": "I = (a−1)(b−1), B = 2(a+b), so W = a·b"
+      },
+      {
+        "text": "So the area A equals W. Solve for the interior points I. The code uses twice the area to stay with whole numbers.",
+        "math": "I = A − B/2 + 1 = (2A − B + 2) / 2"
+      },
+      {
+        "text": "Boundary points of an edge (dx, dy): the step between neighbouring grid points is (dx/g, dy/g) with g = gcd(|dx|, |dy|). So each edge has g of them if its end is left to the next edge.",
+        "math": "B = Σ gcd(|dx|, |dy|)"
+      }
+    ],
+    "proof": "W and A agree on lattice triangles and both are additive over a triangulation. Every simple lattice polygon has a triangulation with lattice vertices, so W = A for it. Counting one endpoint per edge around the cycle counts each boundary point exactly once.",
+    "cost": "Each of n edges runs Euclid in O(log C) for coordinate size C, so O(n log C) time. Only sums are stored: O(1) space.",
+    "breaks": [
+      {
+        "if": "A vertex is not a lattice point",
+        "then": "The square [0.5, 1.5]² has A = 1, I = 1, B = 0, while the formula gives A = 0."
+      },
+      {
+        "if": "The polygon has a hole",
+        "then": "A 3 × 3 square with the open central unit square removed has A = 8, B = 16, I = 0. The formula predicts 7: each hole adds 1."
+      }
+    ],
+    "traps": [
+      "`abs(area2)` is required, since clockwise input gives a negative sum.",
+      "`llround` protects the cross product computed in doubles. A plain cast truncates 23.999… to 23.",
+      "The `gcd(x,0) = x` case handles axis-parallel edges; the `while(y)` loop does this without a branch."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[6,0],[3,4]]"
+      },
+      "steps": [
+        "(0,0)→(6,0): cross 0, gcd(6,0) = 6, B = 6",
+        "(6,0)→(3,4): cross 6·4 − 0·3 = 24, gcd(3,4) = 1, B = 7",
+        "(3,4)→(0,0): cross 0, gcd(3,4) = 1, B = 8",
+        "2A = 24",
+        "I = (24 − 8 + 2)/2 = 9",
+        "Check by rows: y = 1 has 5, y = 2 has 3, y = 3 has 1, total 9"
+      ],
+      "result": "9 interior points"
+    },
+    "recall": [
+      {
+        "q": "Why is 2A − B always even?",
+        "a": "2A − B + 2 = 2I with I an integer. So the parity of twice the area equals the parity of the number of boundary points."
+      },
+      {
+        "q": "What is the area of a lattice triangle with no other lattice points on or in it?",
+        "a": "B = 3 and I = 0, so A = 0 + 3/2 − 1 = ½. Its edge vectors have determinant ±1, a basis of the lattice."
+      },
+      {
+        "q": "Is there a formula in 3D from interior and boundary counts alone?",
+        "a": "No. Reeve's tetrahedra (0,0,0), (1,0,0), (0,1,0), (1,1,r) contain only their 4 vertices, yet have volume r/6."
+      }
+    ],
+    "related": [
+      "polygon-area",
+      "gcd",
+      "lattice-scan"
+    ],
+    "start": {
+      "ask": "A shape is drawn on squared paper with all corners on grid points. How many grid points lie strictly inside? For the rectangle (0,0), (4,0), (4,3), (0,3) there are 3 columns and 2 rows inside, so 6. Pick's theorem gives this number from the area, for any such shape.",
+      "words": [
+        {
+          "term": "Grid point",
+          "means": "a point with whole numbers as coordinates, such as (2, 5)"
+        },
+        {
+          "term": "Boundary point",
+          "means": "a grid point on an edge or corner of the shape"
+        },
+        {
+          "term": "gcd",
+          "means": "the greatest common divisor: the largest number that divides both, gcd(6, 4) = 2"
+        }
+      ],
+      "slow": "You could test every grid point in the box around the shape. For a shape one million units wide and high, that is 10¹² points. Yet the shape itself may have only four corners, so all this work comes from its size and not from its form.",
+      "trick": "Give every grid point its own little square of area 1, centred on it. An interior point lies deep inside, so its square counts fully. A point on an edge has about half of its square inside. So the area is roughly interior points plus half of the boundary points. At the corners a little is missing, and going once around the shape this always adds up to exactly 1. So area and boundary points determine the interior points.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[4,0],[4,3],[0,3]]"
+        },
+        "steps": [
+          "The area is 4 · 3 = 12. The program stores twice the area: 24.",
+          "An edge of length 4 along the grid gives gcd(4, 0) = 4 boundary points, when its last point is left to the next edge.",
+          "All four edges together: 4 + 3 + 4 + 3 = 14 boundary points.",
+          "Interior = 12 − 14/2 + 1 = 6. That matches 3 columns times 2 rows."
+        ]
+      },
+      "use": "Use it when corners are whole numbers and a problem asks for the number of whole-number points inside a shape, even a huge one."
+    }
+  },
+  "convex-location": {
+    "idea": "What is left is the test for left and right, the reason why the search never throws away the correct slice, and the last check.",
+    "when": [
+      "Many point queries against one fixed convex polygon",
+      "Vertices are already in counterclockwise order",
+      "Membership in a Minkowski sum or a hull"
+    ],
+    "derive": [
+      {
+        "text": "For corner i, take the cross product of the arrow to that corner and the arrow to the query q. It is positive if q is left of the line, negative if q is right of it, and 0 on it.",
+        "math": "turn(i) = (pᵢ − p₀) × (q − p₀)"
+      },
+      {
+        "text": "The whole shape lies between the first and the last line. If q is right of the first or left of the last, it is outside.",
+        "math": "turn(1) < 0 or turn(n − 1) > 0 means outside"
+      },
+      {
+        "text": "For all other q the lines turn step by step from right to left. So the values `turn(i)` are first ≥ 0 and later negative, and they switch only once. That is what binary search needs."
+      },
+      {
+        "text": "Keep two corners l and r with q left of line l (or on it) and right of line r (or on it). Look at the middle m. If `turn(m)>=0`, then m takes the place of l, otherwise of r. The wedge between them always contains q."
+      },
+      {
+        "text": "When r = l + 1, the shape inside this wedge is one triangle. Two of its sides are the lines that were checked already. So only the outer edge remains.",
+        "math": "(pᵣ − pₗ) × (q − pₗ) ≥ 0"
+      }
+    ],
+    "proof": "Invariant: q is on or left of ray l, and on or right of ray r. The two initial tests establish it for l = 1 and r = n − 1, and each step moves the bound whose condition holds at m. At the end q is in the closed wedge between consecutive rays. The polygon restricted to this wedge is the triangle, so the last test decides membership, with the boundary included by ≥.",
+    "cost": "The gap r − l halves at each step, so a query uses at most ⌈log₂ n⌉ + 3 cross products: O(log n) time, O(1) space. The polygon needs no preprocessing.",
+    "breaks": [
+      {
+        "if": "The polygon is concave",
+        "then": "The rays are not in angular order and turn(i) can change sign several times. The search then selects an arbitrary wedge."
+      },
+      {
+        "if": "The vertices are clockwise",
+        "then": "turn(1) < 0 for interior points, so they are all rejected. Reverse the list first."
+      }
+    ],
+    "traps": [
+      "The search starts with `l=1`, not 0, because `turn(0)` is always 0.",
+      "Queries on the last ray need `r` to stay n − 1. The loop does this because `l` moves on `>=0` and `m` never equals `r`.",
+      "The initial tests use strict signs. `<=0` would reject points on edges p₀p₁ and p₀pₙ₋₁."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,1],[2,0],[5,1],[6,4],[3,6],[0,5]]",
+        "x": "3",
+        "y": "2"
+      },
+      "steps": [
+        "q − p₀ = (3, 1)",
+        "turn(1) = (2,−1)×(3,1) = 2 + 3 = 5 ≥ 0",
+        "turn(5) = (0,4)×(3,1) = 0 − 12 = −12 ≤ 0, so q is in the fan",
+        "l = 1, r = 5, m = 3: (6,3)×(3,1) = 6 − 9 = −3, r = 3",
+        "m = 2: (5,0)×(3,1) = 5 ≥ 0, l = 2",
+        "Far edge p₂p₃: (1,3)×(−2,1) = 1 + 6 = 7 ≥ 0"
+      ],
+      "result": "Inside, in the triangle p₀p₂p₃"
+    },
+    "recall": [
+      {
+        "q": "q lies on ray p₀p₁ beyond p₁. Follow the code.",
+        "a": "turn(1) = 0 passes and turn(m) < 0 for every m > 1, so r falls to 2. The edge test p₁p₂ then has q on its right, negative, so the answer is false."
+      },
+      {
+        "q": "q lies on the line p₀p₁ but behind p₀. Which test rejects it?",
+        "a": "turn(1) = 0 passes. q − p₀ = −λ(p₁ − p₀), so turn(n−1) = λ (p₁ − p₀) × (pₙ₋₁ − p₀) > 0, and the second test rejects."
+      },
+      {
+        "q": "How do you report strictly interior points only?",
+        "a": "Require turn(1) > 0, turn(n−1) < 0 and a strictly positive far-edge test. Fan diagonals stay allowed since they are interior."
+      }
+    ],
+    "related": [
+      "binary-search",
+      "orientation",
+      "minkowski",
+      "planar-location"
+    ],
+    "start": {
+      "ask": "A shape without dents is given by its corners. Does a certain point lie inside? For the corners (0,0), (4,0), (5,3), (2,5), (0,3) the point (3,3) does. If thousands of points are asked for the same shape, each answer should be fast.",
+      "words": [
+        {
+          "term": "Convex",
+          "means": "without dents: every corner bends to the same side"
+        },
+        {
+          "term": "Counterclockwise",
+          "means": "listed against the direction of a clock, with the inside on the left"
+        },
+        {
+          "term": "Ray",
+          "means": "a straight line that starts at a point and goes on in one direction"
+        },
+        {
+          "term": "Wedge",
+          "means": "the region between two rays from the same point, like a slice of cake"
+        }
+      ],
+      "slow": "Walk along the edges and check for each one that the point lies on its left. That is correct, but every question looks at all edges. With 100,000 corners and 100,000 questions, this is 10 billion checks.",
+      "trick": "Stand on corner 0 and look at all other corners. Because the shape has no dents, you see them in order from right to left. So the lines from corner 0 cut the shape into slices like a cake, sorted by angle. You find the slice with your point as you find a word in a dictionary: look at the middle line, decide left or right, and forget the other half. In the last slice only the outer edge has to be checked.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[4,0],[5,3],[2,5],[0,3]]",
+          "x": "3",
+          "y": "3"
+        },
+        "steps": [
+          "From corner 0, the point (3,3) is left of the first line to corner 1 and right of the last line to corner 4. So it can be inside.",
+          "The middle line goes to corner 2. The value 5·3 − 3·3 = 6 is positive, so the point is on its left. Keep corners 2 to 4.",
+          "The next middle is corner 3: 2·3 − 5·3 = −9 is negative, so the point is on its right. Keep corners 2 and 3.",
+          "One slice is left. Its outer edge goes from corner 2 to corner 3, and the value 4 is positive: the point is on the inner side.",
+          "The point lies inside."
+        ]
+      },
+      "use": "Use it when many points are asked for the same shape without dents. For a single point, checking every edge is good enough."
+    }
+  },
+  "closest-pair": {
+    "idea": "What is left is the exact size of the window and the reason why it never holds many points.",
+    "when": [
+      "Minimum distance among many points in the plane",
+      "A bound found so far can discard distant candidates",
+      "Points can be processed in sorted order with an ordered set"
+    ],
+    "derive": [
+      {
+        "text": "A distance is never smaller than the difference in x or the difference in y alone. So a partner q can beat `best` only if both differences are smaller than `best`.",
+        "math": "|p − q| ≥ |pₓ − q_x| and |p − q| ≥ |p_y − q_y|"
+      },
+      {
+        "text": "Process the points sorted by x. A point more than `best` behind in x is removed. This is safe for ever: later points are even further right, and `best` never grows."
+      },
+      {
+        "text": "The remaining points are kept in a `set`, sorted by y. So the ones with a suitable height stand next to each other, and the first one is found quickly.",
+        "math": "p_y − best ≤ q_y ≤ p_y + best"
+      },
+      {
+        "text": "How many can there be? Let d be the best distance before p is processed. The window is d wide and 2d high. Cut it into 8 squares with side d/2. Two points in the same square would be closer than d.",
+        "math": "diagonal of a small square = d/√2 < d"
+      },
+      {
+        "text": "But no two processed points are closer than d. So each square holds at most one point, and the window at most 8. Every new point needs only a few measurements, however many points there are."
+      }
+    ],
+    "proof": "Invariant: after each point `best` is the minimum distance among processed points. For a new p any q closer than best satisfies both box conditions, was not removed, and is in the scanned y range. So the scan finds the best partner of p. Shrinking `best` during the scan drops only points that can no longer win.",
+    "cost": "Sorting takes O(n log n). Each point is inserted and removed at most once at O(log n), and its scan sees O(1) candidates after one lower_bound. The total is O(n log n) time and O(n) space.",
+    "breaks": [
+      {
+        "if": "The set is scanned completely instead of by y window",
+        "then": "For points on one vertical line nothing leaves the strip, and the work becomes n(n − 1)/2."
+      }
+    ],
+    "traps": [
+      "The set stores `(y, index)`. A set of y alone would merge points with equal height.",
+      "Erase needs exactly the key that was inserted, so remove `{imag(p[j]),j}` with the original index, not the sorted position.",
+      "The first window uses best = 1e30. An infinite `best` works too, but an `int` maximum would overflow when added to y."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[3,4],[4,1],[5,3],[9,0]]"
+      },
+      "steps": [
+        "(3,4) with (0,0): √(9 + 16) = 5, best = 5",
+        "(4,1): 4 − 0 ≤ 5, so (0,0) stays. Distance √17 ≈ 4.123, best = 4.123",
+        "(4,1) with (3,4): √(1 + 9) ≈ 3.162, best = 3.162",
+        "(5,3): 5 − 0 > 3.162, remove (0,0)",
+        "(5,3) with (4,1): √(1 + 4) ≈ 2.236, best = 2.236. With (3,4): √5 again",
+        "(9,0): the gaps 6, 5, 4 all exceed 2.236, so the strip empties"
+      ],
+      "result": "√5 ≈ 2.236, for (4,1) and (5,3)"
+    },
+    "recall": [
+      {
+        "q": "Can the 8-candidate bound fail when points are duplicated?",
+        "a": "No. Two equal processed points would have made best 0, and the code breaks out at that moment."
+      },
+      {
+        "q": "Why is a removed point safe although best may later change?",
+        "a": "It was removed because the gap in x exceeded best. Later gaps are at least as large and later values of best at most as large."
+      },
+      {
+        "q": "Prove that Ω(n log n) comparisons are needed in the algebraic decision tree model.",
+        "a": "Reduce from element distinctness: map x to (x, 0). The minimum distance is 0 exactly when two numbers agree, and distinctness has this lower bound."
+      }
+    ],
+    "related": [
+      "segment-sweep",
+      "voronoi",
+      "delaunay",
+      "divide-conquer-dp"
+    ],
+    "start": {
+      "ask": "Many points are given. Which two are closest to each other? For (0,0), (1,3), (2,1), (6,2), (7,2) the last two are only 1 apart, and no other pair is closer. The task is to find this smallest distance without measuring all pairs.",
+      "words": [
+        {
+          "term": "Strip",
+          "means": "the part of the plane directly left of the current point, as wide as the best distance so far"
+        },
+        {
+          "term": "best",
+          "means": "the smallest distance found so far"
+        },
+        {
+          "term": "Window",
+          "means": "the piece of the strip whose height is at most best above or below the current point"
+        }
+      ],
+      "slow": "Measuring every pair takes about n²/2 distances. For 100,000 points that is 5 billion. Most of the pairs are hopeless: if two points already differ by 1000 in x and you know a pair at distance 1, you do not need to measure.",
+      "trick": "Go through the points from left to right and remember the best distance so far. A new point can only beat it with a partner that is close in x and also close in y. So keep only the points in a narrow strip behind you, sorted by height, and look only at those near your own height. This window is tiny, and the points in it are not close to each other, because best is the smallest distance among them. So only a few points fit in.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[1,3],[2,1],[6,2],[7,2]]"
+        },
+        "steps": [
+          "(0,0) and (1,3) are √10 ≈ 3.162 apart. This is the first best.",
+          "(2,1) is √5 ≈ 2.236 from (0,0) and also from (1,3). The best is now 2.236.",
+          "(6,2) is at least 4 to the right of all of them. That is more than 2.236, so all three are removed without a measurement.",
+          "(7,2) is 1 away from (6,2). The new best is 1.",
+          "The answer is 1. It took 4 measurements instead of 10."
+        ]
+      },
+      "use": "Use it to find possible collisions, duplicates or the two most similar items when they can be drawn as points."
+    }
+  },
+  "manhattan": {
+    "idea": "What is left is to show that a wrong guess about the signs can never make the answer too large.",
+    "when": [
+      "The farthest pair or a radius in taxicab distance",
+      "Costs of the form |xᵢ − xⱼ| + |yᵢ − yⱼ|",
+      "Grid movement in four directions"
+    ],
+    "derive": [
+      {
+        "text": "An absolute value is the larger one of a number and its negative. So the distance is the largest of four sums, one for each choice of signs.",
+        "math": "|dx| + |dy| = max(dx + dy, dx − dy, −dx + dy, −dx − dy)"
+      },
+      {
+        "text": "A wrong choice of signs gives a smaller number, never a larger one. So we may try all sign choices and take the maximum, without knowing which one is right."
+      },
+      {
+        "text": "With fixed signs, each part belongs to one point. For the signs plus and plus:",
+        "math": "dx + dy = (xᵢ + yᵢ) − (xⱼ + yⱼ)"
+      },
+      {
+        "text": "To make this difference as large as possible, choose the point with the largest x + y and the one with the smallest. No pairs are needed any more. The same holds for x − y."
+      },
+      {
+        "text": "The other two choices are the same with both signs turned round. They exchange the largest and the smallest value, so the difference stays the same. Two walks remain.",
+        "math": "D = max(range of x + y, range of x − y)"
+      }
+    ],
+    "proof": "Upper bound: the distance of any pair equals one of its four signed sums, which is at most the range of that projection, so at most D. Lower bound: the pair that attains the larger range has a signed sum equal to D, and its distance is at least each of its signed sums. So D is attained.",
+    "cost": "Two passes over n points with four comparisons in total per point: O(n) time. Two extremes and one record: O(1) space.",
+    "breaks": [
+      {
+        "if": "The minimum distance is wanted instead",
+        "then": "Min and max do not swap. Points (0,0), (1,−1), (5,5) have two equal values of x + y, but no pair is at distance 0."
+      },
+      {
+        "if": "Only x + y is tracked",
+        "then": "(0,1) and (1,0) both give 1, so the range is 0, although the distance is 2."
+      }
+    ],
+    "traps": [
+      "`low` and `high` must be reset for each sign. Carrying them over mixes two different projections.",
+      "The initial value 1e30 for `low` is a double. With integer coordinates use the limits of `long long`.",
+      "In k dimensions 2ᵏ⁻¹ patterns are needed, not k."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[1,5],[4,1],[6,-2]]"
+      },
+      "steps": [
+        "x + y: 0, 6, 5, 4, so the range is 6 − 0 = 6",
+        "x − y: 0, −4, 3, 8, so the range is 8 − (−4) = 12",
+        "D = max(6, 12) = 12",
+        "It comes from (6,−2) and (1,5): |6 − 1| + |−2 − 5| = 5 + 7 = 12"
+      ],
+      "result": "Diameter 12"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Manhattan",
+        "Euclidean"
+      ],
+      "rows": [
+        [
+          "Unit ball",
+          "diamond, 4 sides",
+          "circle"
+        ],
+        [
+          "Directions to test",
+          "2",
+          "unbounded number"
+        ],
+        [
+          "Farthest pair",
+          "O(n)",
+          "hull, O(n log n)"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Which map turns Manhattan distance into Chebyshev distance?",
+        "a": "(x, y) → (p, q) = (x + y, x − y). Then |dx| + |dy| = max(|dp|, |dq|), so the diameter is the larger side of the bounding box in (p, q)."
+      },
+      {
+        "q": "How can you maintain the diameter while points are only added?",
+        "a": "Store four numbers, the extremes of p and q. Each insertion updates them in O(1). Deletions need ordered multisets."
+      },
+      {
+        "q": "Why does the same trick fail for Euclidean distance?",
+        "a": "|v| is also a maximum of linear functions u·v, but over infinitely many unit directions u. No fixed finite set is exact for all inputs."
+      }
+    ],
+    "related": [
+      "closest-pair",
+      "minimum-circle",
+      "convex-hull",
+      "minkowski"
+    ],
+    "start": {
+      "ask": "In a city with a grid of streets you can only walk along x and y. The way from (0,0) to (4,1) is then 4 + 1 = 5 blocks long. Which two places are farthest apart in this way? For (0,0), (1,3), (4,1) the answer is 5. This largest distance is called the diameter.",
+      "words": [
+        {
+          "term": "Manhattan distance",
+          "means": "difference in x plus difference in y, both counted as positive: |Δx| + |Δy|"
+        },
+        {
+          "term": "Diameter",
+          "means": "the largest distance between any two of the points"
+        },
+        {
+          "term": "Absolute value",
+          "means": "|v| is the size of v without its sign: |−3| = 3"
+        }
+      ],
+      "slow": "You could compute the distance for every pair, about n²/2 of them. For a million points this takes far too long. The absolute values are the obstacle: they mix two points, so it seems that you must look at both together.",
+      "trick": "Imagine first that the second place lies to the right and above. Then both differences are positive, and the distance is (x + y) of one point minus (x + y) of the other. So each point gets one number, and the farthest pair is the largest number minus the smallest. If the second place lies to the right and below, the same works with x − y. There are no other cases, because exchanging the two points covers the rest. So two walks through the list are enough.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[1,3],[4,1]]"
+        },
+        "steps": [
+          "x + y for the three points: 0, 4, 5.",
+          "The largest minus the smallest is 5 − 0 = 5.",
+          "x − y for the three points: 0, −2, 3.",
+          "The largest minus the smallest is 3 − (−2) = 5.",
+          "The answer is the larger of the two: 5, for example from (0,0) to (4,1)."
+        ]
+      },
+      "use": "Use it whenever a problem adds |Δx| and |Δy| and asks for a maximum. The numbers x + y and x − y make it simple."
+    }
+  },
+  "minkowski": {
+    "idea": "What is left is why the border uses exactly these edges, where to start, and how to compare two directions.",
+    "when": [
+      "Can one convex shape touch or avoid another after translation",
+      "All pairwise sums or differences of two convex sets",
+      "Motion planning with a convex robot"
+    ],
+    "derive": [
+      {
+        "text": "Ask for the point of the sum that lies furthest in some direction w. The two choices are independent: take the furthest point of the first shape and the furthest point of the second.",
+        "math": "max w·(a + b) = max w·a + max w·b"
+      },
+      {
+        "text": "So each corner of the sum is a corner of the first shape plus a corner of the second, both furthest in the same direction."
+      },
+      {
+        "text": "Now turn w slowly around once. A furthest corner stays the same for a while. It moves to the next corner only when w is perpendicular to an edge. At this moment the sum moves by the same edge. So the border of the sum consists of all edges of both shapes, in the order of their directions."
+      },
+      {
+        "text": "Both lists must start at the same direction. Begin each shape at its lowest corner, and at the leftmost one if there are two. From there the edges go through all directions from 0° up to 360°."
+      },
+      {
+        "text": "The cross product of the two current edges tells which direction comes first. If it is positive, take the edge of the first shape. If negative, the edge of the second. If it is 0, they are parallel, so take both at once.",
+        "math": "d = (aᵢ₊₁ − aᵢ) × (bⱼ₊₁ − bⱼ)"
+      },
+      {
+        "text": "When one list is finished, the rest of the other one follows. The guards `i==n` and `j==m` do this."
+      }
+    ],
+    "proof": "The cross product orders two angles correctly only if they differ by less than 180°. Suppose A's current edge has angle α and B's has β ≥ α + 180°. B's first edge is below 180°, so β has a predecessor, and strict convexity makes it greater than β − 180° ≥ α. The merge would have taken α before that predecessor, a contradiction. So the merge outputs the edges in sorted order, which closes the boundary described above.",
+    "cost": "Finding the starts takes O(n + m). Each round advances at least one index, so at most n + m vertices are output: O(n + m) time and space.",
+    "breaks": [
+      {
+        "if": "A polygon is not convex",
+        "then": "Its edges are not sorted by angle, so the merge order is meaningless. Split it into convex parts and unite the sums."
+      },
+      {
+        "if": "The rotation to the lowest vertex is skipped",
+        "then": "The two lists start at different angles, and comparisons can involve angles more than 180° apart."
+      }
+    ],
+    "traps": [
+      "`v.push_back(v.front())` makes `a[i+1]` valid for the last edge. The sizes `n`, `m` subtract this copy.",
+      "The guards `i==n` and `j==m` choose d = −1 or 1. Without them the finished polygon is read out of bounds.",
+      "Exact zero is tested. With real coordinates parallel edges can produce an extra, nearly flat vertex."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[2,0],[2,2],[0,2]]",
+        "other": "[[0,0],[1,0],[0,1]]"
+      },
+      "steps": [
+        "A edges: (2,0), (0,2), (−2,0), (0,−2). B edges: (1,0), (−1,1), (0,−1)",
+        "Output (0,0). (2,0)×(1,0) = 0, advance both",
+        "Output (2,0) + (1,0) = (3,0). (0,2)×(−1,1) = 2, advance A",
+        "Output (2,2) + (1,0) = (3,2). (−2,0)×(−1,1) = −2, advance B",
+        "Output (2,2) + (0,1) = (2,3). (−2,0)×(0,−1) = 2, advance A",
+        "Output (0,2) + (0,1) = (0,3). (0,−2)×(0,−1) = 0, advance both"
+      ],
+      "result": "(0,0), (3,0), (3,2), (2,3), (0,3): 7 edges minus 2 merged pairs"
+    },
+    "recall": [
+      {
+        "q": "How does the sum decide whether convex A and B intersect?",
+        "a": "They share a point exactly when a − b = 0 for some a, b, so when the origin lies in A ⊕ (−B). Test it with point in convex polygon."
+      },
+      {
+        "q": "What is the perimeter of A ⊕ B? Is there a similar rule for area?",
+        "a": "Perimeters add, because each edge is used once. Areas do not: here 4 + ½ = 4.5, but the sum has 8.5. The rest is the mixed area term."
+      },
+      {
+        "q": "Must −B be reversed to stay counterclockwise?",
+        "a": "No. Negating both coordinates is a rotation by 180°, which preserves orientation. Only the starting vertex changes, and the code finds it again."
+      }
+    ],
+    "related": [
+      "convex-hull",
+      "convex-location",
+      "orientation",
+      "merge"
+    ],
+    "start": {
+      "ask": "Take two shapes without dents and add every point of the first to every point of the second. Which shape do all these sums form? A 2 by 2 square and a small triangle (0,0), (1,0), (0,1) give a shape with the five corners (0,0), (3,0), (3,2), (2,3), (0,3). It is called the Minkowski sum.",
+      "words": [
+        {
+          "term": "Adding points",
+          "means": "add x to x and y to y: (2,2) + (0,1) = (2,3)"
+        },
+        {
+          "term": "Convex",
+          "means": "without dents: walking around it counterclockwise, you only turn left"
+        },
+        {
+          "term": "Edge",
+          "means": "a side of the shape, written as an arrow from corner to corner"
+        },
+        {
+          "term": "Merge",
+          "means": "to combine two sorted lists into one, always taking the smaller first item"
+        }
+      ],
+      "slow": "You could add every corner of the first shape to every corner of the second and wrap a rubber band around the results. With 100,000 corners each that is 10 billion sums, and nearly all of them end up in the middle, where they do not matter.",
+      "trick": "Think of sliding the second shape along the border of the first one. The outer border of everything it covers consists of edges from both shapes, each used once. Walking around a shape without dents, the edges turn steadily to the left, so in both lists they are sorted by direction already. So merge the two lists: at each corner take the edge whose direction comes first. Laying all edges end to end draws the sum.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[2,0],[2,2],[0,2]]",
+          "other": "[[0,0],[1,0],[0,1]]"
+        },
+        "steps": [
+          "Both lowest corners are (0,0), so the sum starts at (0,0).",
+          "The first edges (2,0) and (1,0) have the same direction. Take both: next corner (3,0).",
+          "(0,2) comes before (−1,1): next corner (3,2).",
+          "(−1,1) comes before (−2,0): next corner (2,3).",
+          "(−2,0) comes before (0,−1): next corner (0,3).",
+          "(0,−2) and (0,−1) have the same direction. Take both and we are back at the start. The sum has 5 corners."
+        ]
+      },
+      "use": "Use it to plan the way of a moving object: enlarge the obstacles by its shape and move a single point instead. It also helps to compute the distance between two shapes."
+    }
+  },
+  "half-planes": {
+    "idea": "What is left is one number per corner that tells the side, and the exact place where an edge crosses the line.",
+    "when": [
+      "Feasible region of linear constraints in two variables",
+      "The kernel of a polygon: points that see everything",
+      "Voronoi cells and visibility regions"
+    ],
+    "derive": [
+      {
+        "text": "Turn the walking direction by a quarter turn to the right. This arrow n points to the forbidden side.",
+        "math": "n = −I·(q − p)"
+      },
+      {
+        "text": "The dot product with n grows evenly in that direction. Subtract its value on the line. The result is negative on the allowed side, 0 on the line and positive on the forbidden side.",
+        "math": "f(X) = n·X − n·p"
+      },
+      {
+        "text": "Go through the corners in order. Keep a corner if its value is ≤ 0. The code allows `eps` for rounding."
+      },
+      {
+        "text": "If one end of an edge is allowed and the other forbidden, the edge crosses the line. Let u and v be the values at its ends a and b. Along the edge the value changes evenly from u to v, so it is 0 after this part of the way.",
+        "math": "t = u / (u − v), new corner = a + t·(b − a)"
+      },
+      {
+        "text": "The kept corners and the new ones, in walking order, are the corners of the smaller region. Repeat this for every line."
+      },
+      {
+        "text": "The large square at the start is needed because a region could be endless, and a list of corners cannot describe that. If the true region reaches beyond it, the answer is cut off at the square."
+      }
+    ],
+    "proof": "Invariant: `box` is the box intersected with the half-planes seen so far. In one clip, points of a convex polygon with f ≤ 0 form a convex polygon. Its vertices are old vertices with f ≤ 0 or points where the boundary crosses f = 0. The loop emits exactly these in boundary order, so the invariant holds after the clip.",
+    "cost": "Every clip adds at most one vertex net, so the polygon has at most 4 + k vertices after k cuts. Scanning it n times costs Σ(4 + k) = O(n²) time, and one polygon takes O(n) space.",
+    "breaks": [
+      {
+        "if": "The true region leaves the starting box",
+        "then": "The answer has edges of the box [−10,10]² that belong to no constraint. An unbounded region always looks bounded."
+      },
+      {
+        "if": "A line is entered in the opposite direction",
+        "then": "The complementary half-plane is kept. The triangle below becomes empty or a different region."
+      }
+    ],
+    "traps": [
+      "The value u is a distance multiplied by |n|, so `eps` is a tighter distance for longer direction vectors.",
+      "A vertex with |u| ≤ eps is kept and makes no crossing. Using `u*v<=0` instead would emit it twice.",
+      "The region may shrink to a segment or a point, so a nonempty result does not guarantee positive area."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[-6,-4],[6,-4],[4,-4],[0,6],[0,6],[-4,-4]]"
+      },
+      "steps": [
+        "Line 1: n = (0,−12), limit 48, keeps y ≥ −4: (−10,−4), (10,−4), (10,10), (−10,10)",
+        "Line 2: n = (10, 4), limit 40 − 16 = 24. Values: −140, 60, 116, −84",
+        "Cut on y = −4: t = 140/200 = 0.7, x = −10 + 14 = 4. Cut on y = 10: t = 116/200 = 0.58, x = 10 − 11.6 = −1.6",
+        "Region: (−10,−4), (4,−4), (−1.6,10), (−10,10)",
+        "Line 3: n = (−10, 4), limit 24. Values: 60, −80, 32, 116",
+        "Cut 1: t = 60/140 = 3/7, x = −10 + 14·3/7 = −4, point (−4,−4)",
+        "Cut 2: t = 80/112 = 5/7, point (4 − 5.6·5/7, −4 + 14·5/7) = (0, 6)"
+      ],
+      "result": "Triangle (−4,−4), (4,−4), (0,6)"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Clipping",
+        "Sort and deque"
+      ],
+      "rows": [
+        [
+          "Time",
+          "O(n²)",
+          "O(n log n)"
+        ],
+        [
+          "Online",
+          "yes, cut by cut",
+          "no"
+        ],
+        [
+          "Parallel lines",
+          "no special case",
+          "must be filtered"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Why can one clip add at most one vertex net?",
+        "a": "The line crosses a convex boundary at most twice. Two new vertices appear only if at least one old vertex between them is removed."
+      },
+      {
+        "q": "How would you find the largest disk that fits in the region?",
+        "a": "Binary search the radius r: move each half-plane inward by r|n| in its limit and test whether the intersection is nonempty."
+      },
+      {
+        "q": "Does the order of the half-planes affect the result?",
+        "a": "Not the region, since intersection is commutative. It affects intermediate sizes and the starting vertex of the output."
+      }
+    ],
+    "related": [
+      "voronoi",
+      "line-equation",
+      "convex-hull-trick",
+      "convex-location"
+    ],
+    "start": {
+      "ask": "Several straight fences are given, and for each one you must stay on its left side. Which region is still allowed? With one fence along the ground, walking right, and one along the y axis, walking down, the region is the upper right quarter: x ≥ 0 and y ≥ 0. Such a region is called an intersection of half-planes.",
+      "words": [
+        {
+          "term": "Half-plane",
+          "means": "everything on one side of a straight line, with the line itself"
+        },
+        {
+          "term": "Directed line",
+          "means": "a line with a walking direction, so that left and right have a meaning"
+        },
+        {
+          "term": "Intersection",
+          "means": "what all the regions have in common"
+        },
+        {
+          "term": "Convex",
+          "means": "without dents"
+        }
+      ],
+      "slow": "The corners of the region are crossing points of fences. You could compute all crossings, about n²/2 of them, and test each one against all n fences. That is n³ steps, and most crossings lie far outside of the allowed region.",
+      "trick": "Work with paper and scissors. Start with a large sheet, here the square from −10 to 10. For each fence cut along the line and throw away the right side. The rest is always one piece without dents. To cut, walk around the current corners: keep a corner on the left side, drop one on the right, and where an edge changes sides, put a new corner exactly on the line. After the last cut the remaining sheet is the answer.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[5,0],[0,5],[0,0]]"
+        },
+        "steps": [
+          "The first line walks to the right along y = 0. Its left side is above it.",
+          "The corners (−10,−10) and (10,−10) are below and are dropped. (10,10) and (−10,10) stay.",
+          "Two edges change sides. They cross the line at (10,0) and (−10,0): new corners.",
+          "The second line walks down along x = 0. Its left side is the side with positive x.",
+          "(−10,10) and (−10,0) are dropped. The new corners are (0,10) and (0,0).",
+          "The square (0,0), (10,0), (10,10), (0,10) remains."
+        ]
+      },
+      "use": "Use it for conditions such as \"at least\" and \"at most\" with two unknowns, or to find the places in a room from which all walls can be seen."
+    }
+  },
+  "voronoi": {
+    "idea": "What is left is to show that the border between two sites is really a straight line, and to write its equation for the cutting step.",
+    "when": [
+      "Assign every location to its nearest facility",
+      "The place farthest from all sites is wanted",
+      "Natural neighbours of scattered points"
+    ],
+    "derive": [
+      {
+        "text": "A place X belongs to a rather than to b if it is not farther from a. Comparing squared distances gives the same answer and avoids roots.",
+        "math": "|X − a|² ≤ |X − b|²"
+      },
+      {
+        "text": "Multiply out. Both sides contain |X|², so it cancels. No square of X is left, and that is why the border is a straight line.",
+        "math": "−2·a·X + |a|² ≤ −2·b·X + |b|²"
+      },
+      {
+        "text": "Collect the terms with X. This is the form that the cutting function `clip` needs: a direction and a limit.",
+        "math": "(b − a)·X ≤ (|b|² − |a|²) / 2"
+      },
+      {
+        "text": "The direction b − a points from a to b, so the forbidden side is the side of b. That fits the picture."
+      },
+      {
+        "text": "Site a must win against every other site. So cut the starting square with one such line for each b. After all cuts, every remaining place has a as a nearest site."
+      },
+      {
+        "text": "Each cell is cut out separately with the same steps. Cells at the outside would be endless, so there the edges of the square close them."
+      }
+    ],
+    "proof": "Every step in the derivation is an equivalence, so each clip removes exactly the points nearer to b than to a. After all clips the remaining points have a as a nearest site. Each point of the box has some nearest site, so the cells cover the box. Two cells share only points equidistant from both sites, which lie on a bisector.",
+    "cost": "One cell makes n − 1 clips on a polygon of O(n) vertices, O(n²). For n sites this gives O(n³) time. The stored cells are bounded by n polygons of O(n) vertices, O(n²).",
+    "breaks": [
+      {
+        "if": "Distances are weighted, such as |X − a|/w",
+        "then": "|X|² no longer cancels and the borders become circular arcs, so half-plane clipping is wrong. Subtracting a weight from the squared distance keeps lines."
+      },
+      {
+        "if": "Two sites are equal",
+        "then": "`a!=b` skips the duplicate, so both receive the same cell and the regions overlap."
+      }
+    ],
+    "traps": [
+      "`norm` is already the squared length. Squaring it again breaks the limit.",
+      "The factor ½ belongs to the limit only, because the normal is b − a and not 2(b − a).",
+      "Cells of hull sites are unbounded. The box edges in their output are not Voronoi edges."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[-4,0],[4,0],[0,4]]"
+      },
+      "steps": [
+        "Cell of (−4,0) against (4,0): n = (8, 0), limit (16 − 16)/2 = 0, so x ≤ 0",
+        "Box becomes (−10,−10), (0,−10), (0,10), (−10,10)",
+        "Against (0,4): n = (4, 4), limit 0. Values: −80, −40, 40, 0",
+        "Cut from (0,−10) to (0,10): t = 40/80 = ½, point (0, 0)",
+        "Drop (0,10), keep (−10,10): cell (−10,−10), (0,−10), (0,0), (−10,10)",
+        "Its area is 100 + 50 = 150. By symmetry the second cell has 150 and the third 100, total 400 = 20²"
+      ],
+      "result": "Three cells that meet at (0, 0), at distance 4 from every site"
+    },
+    "recall": [
+      {
+        "q": "Why is a finite Voronoi vertex an empty-circle centre?",
+        "a": "It is equidistant from at least three sites and no site is nearer, so the circle through them contains no site inside. This is the Delaunay condition."
+      },
+      {
+        "q": "Show that all cells together have only O(n) edges.",
+        "a": "Delaunay edges are dual to Voronoi edges and form a planar graph on n sites, so there are at most 3n − 6 of them for n ≥ 3. The O(n²) bound for storage is therefore loose, up to box edges."
+      },
+      {
+        "q": "Where is the largest empty circle centred, within the hull of the sites?",
+        "a": "At a Voronoi vertex, or where a Voronoi edge meets the hull. In the interior of a cell or edge you can still move away from the nearest sites."
+      }
+    ],
+    "related": [
+      "delaunay",
+      "half-planes",
+      "closest-pair",
+      "convex-location"
+    ],
+    "start": {
+      "ask": "A city has several fire stations. Every house belongs to the station that is nearest. Which area belongs to which station? With stations at (−4,0) and (4,0), the border is the y axis: everything left of it belongs to the first. These areas are called Voronoi cells.",
+      "words": [
+        {
+          "term": "Site",
+          "means": "one of the given points, for example a fire station"
+        },
+        {
+          "term": "Cell",
+          "means": "all places whose nearest site is this one"
+        },
+        {
+          "term": "Perpendicular bisector",
+          "means": "the line of all places equally far from two points. It crosses the middle between them at a right angle"
+        },
+        {
+          "term": "Half-plane",
+          "means": "everything on one side of a straight line"
+        }
+      ],
+      "slow": "You could colour a fine grid: for every small square measure the distance to every site and take the nearest. This takes squares times sites measurements, and the borders are only as exact as the grid.",
+      "trick": "Look at only two sites first. The places closer to the first one are exactly one side of a straight line, the perpendicular bisector. Now add the other sites one after the other. A place belongs to site A only if A wins against every other site. So start with the whole map and cut it once for each other site, always keeping the side of A. What remains is the cell of A. Do the same for each site.",
+      "walk": {
+        "inputs": {
+          "xy": "[[-4,0],[4,0]]"
+        },
+        "steps": [
+          "The map is the square from −10 to 10. Start with the cell of site 0 at (−4,0).",
+          "Corner (−10,−10): squared distance 136 to site 0 and 296 to site 1. Site 0 is closer, keep it.",
+          "Corner (10,−10): 296 and 136. Site 1 is closer, drop it.",
+          "The edge between them is cut at (0,−10). In the same way the upper edge is cut at (0,10).",
+          "The cell of site 0 is the left half of the map, and the cell of site 1 is the right half."
+        ]
+      },
+      "use": "Use it for questions about the nearest shop, tower or hospital, and to find the place that is as far as possible from all sites."
+    }
+  },
+  "delaunay": {
+    "idea": "What is left is to compute the centre of the circle through three sites, and to compare distances without roots.",
+    "when": [
+      "Build a mesh or a terrain from scattered points",
+      "Reduce candidate edges for the Euclidean minimum spanning tree",
+      "Avoid small angles in a triangulation"
+    ],
+    "derive": [
+      {
+        "text": "The centre c has the same distance to the three sites. Shift site i to the origin and call the other two u and v. Let w be the arrow to the centre. Equal distance to 0 and u gives the first equation, because |w|² cancels. The second one works the same way.",
+        "math": "2·w·u = |u|², 2·w·v = |v|²"
+      },
+      {
+        "text": "These are two equations for the two parts of w. Written with a quarter turn `I`, the solution is short. The bottom is not 0 as long as the three sites do not lie on one line.",
+        "math": "w = I·(|v|²·u − |u|²·v) / (2·(u × v)), c = pᵢ + w"
+      },
+      {
+        "text": "For every other site l compare squared distances. That gives the same answer as comparing distances and needs no root.",
+        "math": "inside if |pₗ − c|² < |pᵢ − c|²"
+      },
+      {
+        "text": "One site inside is enough to refuse the triangle. If none is inside, store the three indices."
+      },
+      {
+        "text": "Test every group of three sites once. The loops use i > j > k, so no group is repeated in another order."
+      },
+      {
+        "text": "The centre of an empty circle has three nearest sites. So it is a point where three Voronoi cells meet, and the triangle joins the sites of these cells."
+      }
+    ],
+    "proof": "No overlap: take two kept triangles with different circles. If the circles cross, each triangle's vertices are on its own circle and not inside the other, so the common chord line separates the triangles. If they do not cross, emptiness makes the disks disjoint. No gaps: push the centre of a kept triangle across a non-hull edge while the circle passes through its ends. The first site touched beyond the edge completes another empty triangle. So kept triangles continue until the hull.",
+    "cost": "There are n(n−1)(n−2)/6 triples and up to n − 3 tests for each, O(n⁴) time. By Euler's formula h hull vertices give 2n − 2 − h triangles, so the output is O(n).",
+    "breaks": [
+      {
+        "if": "Four sites are cocircular",
+        "then": "For the unit square all 4 triples pass the test, so both diagonals appear and the triangles overlap. The lesson rejects this input."
+      },
+      {
+        "if": "Three sites are collinear",
+        "then": "u × v = 0 for that triple, and the code divides by zero."
+      }
+    ],
+    "traps": [
+      "`empty=false` does not stop the inner loop. Adding a `break` keeps the result and saves time.",
+      "`-eps` treats sites on the circle as outside. Reversing its sign rejects valid nearly cocircular triangles.",
+      "The index triple (i, j, k) has no fixed orientation. Sort it by cross product before using a determinant test."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[4,0],[5,3],[0,4]]"
+      },
+      "steps": [
+        "{0,1,2}: c = (2, 7/3), r² = 4 + 49/9 ≈ 9.44. Site 3 is at 4 + 25/9 ≈ 6.78, inside, reject",
+        "{0,1,3}: c = (2, 2), r² = 8. Site 2 is at 9 + 1 = 10, outside, keep",
+        "{0,2,3}: c = (2.2, 2), r² = 8.84. Site 1 is at 3.24 + 4 = 7.24, inside, reject",
+        "{1,2,3}: c = (2.25, 2.25), r² = 3.0625 + 5.0625 = 8.125. Site 0 is at 10.125, outside, keep",
+        "Count: 2·4 − 2 − 4 = 2 triangles"
+      ],
+      "result": "{3,1,0} and {3,2,1}, joined by the diagonal from (4,0) to (0,4)"
+    },
+    "recall": [
+      {
+        "q": "The angles opposite the shared edge decide a flip. State the rule and check the example.",
+        "a": "The edge is Delaunay when the two opposite angles sum to at most 180°. At (0,0) it is 90°. At (5,3) the vectors (−1,−3), (−5,1) have dot 2 > 0, so the angle is below 90°."
+      },
+      {
+        "q": "Why does the triangulation contain the edge between the closest pair?",
+        "a": "The circle with this edge as diameter is empty, as any site inside would be closer to an end. An edge with an empty circle belongs to the triangulation."
+      },
+      {
+        "q": "What does lifting (x, y) to (x, y, x² + y²) achieve?",
+        "a": "A circle becomes a plane section of the paraboloid, and inside becomes below the plane. So empty circles are lower faces of a 3D convex hull, which gives O(n log n)."
+      }
+    ],
+    "related": [
+      "voronoi",
+      "minimum-circle",
+      "closest-pair",
+      "convex-hull"
+    ],
+    "start": {
+      "ask": "Measuring points are spread over a landscape. How do you connect them to triangles, so that every triangle joins real neighbours and thin splinters are avoided? For (0,0), (4,0), (0,4), (5,5) the good choice is two triangles that share the edge from (4,0) to (0,4). This choice is called the Delaunay triangulation.",
+      "words": [
+        {
+          "term": "Triangulation",
+          "means": "the area around all points, cut into triangles with corners at the points"
+        },
+        {
+          "term": "Site",
+          "means": "one of the given points"
+        },
+        {
+          "term": "Circumcircle",
+          "means": "the one circle that passes through all three corners of a triangle"
+        },
+        {
+          "term": "Empty",
+          "means": "no other site lies inside the circle"
+        }
+      ],
+      "slow": "There are very many ways to cut the area into triangles. Trying all of them and comparing how thin the triangles are becomes impossible with a few dozen points. Most ways differ in only one edge, so nearly the same triangles would be judged again and again.",
+      "trick": "Judge each triangle alone. Draw the circle through its three corners. If another site lies inside, this site is closer to the centre than the corners are, so the triangle jumps over a real neighbour: refuse it. If the circle is empty, keep the triangle. The surprising fact is that the kept triangles fit together without gaps or overlaps, as long as no four sites lie on one empty circle. So no triangle has to know about the others.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[4,0],[0,4],[5,5]]"
+        },
+        "steps": [
+          "Sites 0, 1, 2: the circle has centre (2, 2) and squared radius 8. Site 3 has squared distance 18, so it is outside. Keep.",
+          "Sites 0, 1, 3: centre (2, 3), squared radius 13. Site 2 has squared distance 5, so it is inside. Refuse.",
+          "Sites 0, 2, 3: centre (3, 2), squared radius 13. Site 1 has squared distance 5. Refuse.",
+          "Sites 1, 2, 3: site 0 has squared distance about 16.06, more than 9.39. Keep.",
+          "Two triangles remain. They share the edge between sites 1 and 2."
+        ]
+      },
+      "use": "Use it to build a surface from measured heights, to find natural neighbours, and as a first step for nearest pairs and shortest connections."
+    }
+  },
+  "segment-overlap": {
+    "idea": "What is left is to make sure that each case can only have the answer we give it, and to order points on a line, also on a vertical one.",
+    "when": [
+      "The shared part itself is needed, not only its existence",
+      "Input contains collinear or touching segments",
+      "Boolean operations or edge splitting in a planar map"
+    ],
+    "derive": [
+      {
+        "text": "Run the exact test `hit` first. If it says no, return an empty list. After that we may rely on one fact: a shared point exists."
+      },
+      {
+        "text": "Let u and v be the two directions. If u × v is not 0, the two lines have only one common point. The shared point must be this one, so the usual formula gives it.",
+        "math": "t = ((c − a) × v) / (u × v), point = a + t·u"
+      },
+      {
+        "text": "If u × v is 0, the segments are parallel, or one of them is a single point. Because they share a point, all ends lie on one line."
+      },
+      {
+        "text": "Order points by x, and by y if x is equal. Along any line this order never jumps back: either x changes all the time, or the line is vertical and y changes. So points on the line can be compared like numbers."
+      },
+      {
+        "text": "Turn both segments so that the start comes first. A point is shared if it is behind both starts and before both ends.",
+        "math": "l = later start, r = earlier end"
+      },
+      {
+        "text": "If l and r are equal, the segments only touch, and one point is returned. Otherwise the answer is the piece from l to r."
+      }
+    ],
+    "proof": "In the first case two distinct non-parallel lines meet once, and `hit` guarantees a common point, so the formula returns it. In the second case the lexicographic order is a total order that matches position along the line. Then a point lies in both segments exactly when it is ≥ both starts and ≤ both ends, so the shared set is [l, r]. It is nonempty by `hit`, so l ≤ r.",
+    "cost": "A fixed number of comparisons, cross products and at most one division: O(1) time and O(1) space.",
+    "breaks": [
+      {
+        "if": "The call to `hit` is omitted",
+        "then": "Collinear (0,0)-(1,0) and (3,0)-(4,0) give l = (3,0), r = (1,0), and a reversed segment that is not shared is returned."
+      },
+      {
+        "if": "Only x is compared",
+        "then": "On a vertical line all points tie, so the order of (2,0) and (2,5) is lost and `l`, `r` are arbitrary."
+      }
+    ],
+    "traps": [
+      "The result size carries the meaning: 0, 1 or 2 points. Callers must not index `[1]` without checking.",
+      "`den!=0` is exact for integers only. With doubles, near-parallel input can choose the wrong branch.",
+      "`max` and `min` need `lessXY` as third argument, since complex numbers have no `<`."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[6,3],[8,4],[2,1]]"
+      },
+      "steps": [
+        "Boxes: x [0,6] and [2,8], y [0,3] and [1,4], both overlap",
+        "u = (6,3), c − a = (8,4), d − a = (2,1): 6·4 − 3·8 = 0 and 6·1 − 3·2 = 0, so `hit` is true",
+        "v = (−6,−3), den = 6·(−3) − 3·(−6) = 0",
+        "Order: a = (0,0), b = (6,3), and c, d swap to (2,1), (8,4)",
+        "l = max((0,0), (2,1)) = (2,1)",
+        "r = min((6,3), (8,4)) = (6,3)"
+      ],
+      "result": "The shared segment from (2,1) to (6,3)"
+    },
+    "recall": [
+      {
+        "q": "What does the code return if a = b lies in the middle of cd?",
+        "a": "u = 0, so den = 0. After ordering, l = max(a, c) = a and r = min(a, d) = a. They are equal and one point is returned."
+      },
+      {
+        "q": "Parallel but distinct lines also have den = 0. Why do they never reach the interval step?",
+        "a": "c and d are strictly on the same side of ab, so x·y > 0 and `hit` returns false."
+      },
+      {
+        "q": "When is the comparison `l==r` true with two proper segments?",
+        "a": "When collinear segments touch end to end, such as (0,0)-(1,1) and (1,1)-(2,2). The result is one point, not a segment of length 0."
+      }
+    ],
+    "related": [
+      "segment-intersection",
+      "line-intersection",
+      "segment-sweep",
+      "merge-intervals"
+    ],
+    "start": {
+      "ask": "Two pieces of tape lie on a table. Which part do they share? The tape from (0,0) to (4,4) and the tape from (6,6) to (2,2) lie on the same line and share everything from (2,2) to (4,4). Other tapes share a single point or nothing. We want the exact shared part.",
+      "words": [
+        {
+          "term": "Segment",
+          "means": "a straight line with two ends"
+        },
+        {
+          "term": "Parallel",
+          "means": "having the same or the opposite direction"
+        },
+        {
+          "term": "Cross product",
+          "means": "for (a,b) and (c,d) the number a·d − b·c. It is 0 exactly for parallel arrows"
+        }
+      ],
+      "slow": "The usual formula for the crossing of two lines divides by a number that is 0 for parallel lines. So it fails exactly when a whole piece could be shared. Catching the failure afterwards leads to many special cases: vertical lines, touching ends, reversed segments.",
+      "trick": "First ask the exact yes or no question: do they meet at all? If not, we are done. If yes, look at the directions. Different directions mean that there is one shared point, and now the division is safe. The same direction, together with a shared point, means that everything lies on one line. On a line, points stand in a row like numbers. So the shared part starts at the later start and ends at the earlier end.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[4,4],[6,6],[2,2]]"
+        },
+        "steps": [
+          "The segments meet: all four ends lie on one line and the ranges overlap.",
+          "The directions (4,4) and (−4,−4) have the cross product 4·(−4) − 4·(−4) = 0. So they are parallel.",
+          "Order each segment from left to right: (0,0) to (4,4), and (2,2) to (6,6).",
+          "The later start is (2,2). The earlier end is (4,4).",
+          "The shared part goes from (2,2) to (4,4)."
+        ]
+      },
+      "use": "Use it when yes or no is not enough, for example to find the common border of two shapes that touch along an edge."
+    }
+  },
+  "lattice-scan": {
+    "idea": "What is left is to count crossings correctly when the ray runs exactly through a corner, and to find out whether an edge lies to the right of the point.",
+    "when": [
+      "Vertices are rational and the grid range is small",
+      "The polygon may be concave",
+      "A reference answer to check a faster counter"
+    ],
+    "derive": [
+      {
+        "text": "An edge from a to b matters only if one end is above the height y of the ray and the other is not. A corner exactly at height y counts as not above. So where two edges meet, the crossing is counted once and not twice.",
+        "math": "(a_y > y) ≠ (b_y > y)"
+      },
+      {
+        "text": "The edge must also cross to the right of q. For an edge going up, this means that q is on its left. For an edge going down, q is on its right. The cross product tells the side, so the crossing point never has to be computed.",
+        "math": "d = (b − a) × (q − a), (d > 0) = (b_y > a_y)"
+      },
+      {
+        "text": "Each such edge switches `inside` between true and false. After all edges, true means an odd number of crossings."
+      },
+      {
+        "text": "A point on the boundary is checked separately. It lies on the edge if d is 0 and the arrows to both ends do not point the same way.",
+        "math": "d = 0 and (a − q)·(b − q) ≤ 0"
+      },
+      {
+        "text": "Count the point if one of the two checks says yes. Repeat this for all 21 · 21 points of the grid from −10 to 10."
+      }
+    ],
+    "proof": "For q off the boundary, treat the ray as shifted up by a tiny amount. The half-open rule then counts exactly the edges that the shifted ray crosses, and it meets no vertex. A small shift does not leave the region that contains q, so by the Jordan curve theorem odd parity means inside. Boundary points are caught by `on`, whatever their parity.",
+    "cost": "A grid of W × H points tests n edges each, so O(W·H·n) time. Here W = H = 21. Beyond the scaled copy of the vertices only counters are kept: O(1) auxiliary space.",
+    "breaks": [
+      {
+        "if": "Both comparisons use `>=` on one end and `>` on the other",
+        "then": "A vertex at the height of q can be counted twice or never, and the parity is wrong on that row."
+      },
+      {
+        "if": "The polygon reaches beyond [−10, 10]²",
+        "then": "Points outside the scanned grid are missing from the count without any warning."
+      }
+    ],
+    "traps": [
+      "`a/=den` modifies the vector, which is safe only because `p` is passed by value.",
+      "Is eps = 1e−8 safe? Before rounding d is a multiple of 1/den² ≥ 0.01, so a nonzero value cannot be mistaken for 0.",
+      "The collinearity test accepts the whole line. The dot product limits it to the segment."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[5,0],[0,5]]",
+        "den": "2"
+      },
+      "steps": [
+        "Vertices: (0,0), (2.5,0), (0,2.5)",
+        "q = (1,1): the edge (2.5,0)→(0,2.5) straddles y = 1, d = (−2.5)·1 − 2.5·(−1.5) = 1.25 > 0 and it goes up, toggle",
+        "(0,2.5)→(0,0) straddles, d = 0·(−1.5) − (−2.5)·1 = 2.5 > 0 but it goes down, no toggle: inside",
+        "q = (2,1): d = (−2.5)·1 − 2.5·(−0.5) = −1.25, no toggle: outside",
+        "q = (0,1): d = 0 on the left edge, (0,1.5)·(0,−1) = −1.5 ≤ 0: on the boundary",
+        "Row y = 0 has x = 0, 1, 2. Row 1 has 0, 1. Row 2 has 0"
+      ],
+      "result": "3 + 2 + 1 = 6 points"
+    },
+    "recall": [
+      {
+        "q": "Can you count one row faster than point by point?",
+        "a": "Yes. Intersect the row with the edges, sort the crossings, and add ⌊r⌋ − ⌈l⌉ + 1 per inside interval, with care for horizontal edges. Cost O(H·n log n)."
+      },
+      {
+        "q": "Horizontal edges never pass the straddle test. Why is no crossing lost?",
+        "a": "The shifted ray is parallel to them and does not meet them. The neighbouring edges account for the change of side, and points on the edge are found by `on`."
+      },
+      {
+        "q": "Parity against winding number: when do they differ?",
+        "a": "On self-intersecting polygons. The centre of a pentagram has winding number 2 but even parity, so parity calls it outside."
+      }
+    ],
+    "related": [
+      "pick",
+      "convex-location",
+      "polygon-area",
+      "vertical-decomposition"
+    ],
+    "start": {
+      "ask": "A shape has corners between the grid points of squared paper. How many grid points does it cover? The square from (0.5, 0.5) to (2.5, 2.5) covers (1,1), (2,1), (1,2), (2,2), so 4. This lesson looks at every grid point and decides whether it is inside, with a method called ray casting.",
+      "words": [
+        {
+          "term": "Grid point",
+          "means": "a point with whole numbers as coordinates"
+        },
+        {
+          "term": "Ray",
+          "means": "a straight line that starts at a point and goes on without end, here to the right"
+        },
+        {
+          "term": "Boundary",
+          "means": "the edges of the shape. Points on it count as covered"
+        },
+        {
+          "term": "Odd",
+          "means": "1, 3, 5, …: not divisible by 2"
+        }
+      ],
+      "slow": "There is a fast formula (Pick's theorem), but it only works if all corners are grid points. Here they are not. Cutting the shape into rows by hand works for simple shapes, but a shape with dents has several pieces in one row, and they are easy to mix up.",
+      "trick": "Stand on a grid point and walk to the right until you are far outside. Each time you cross the boundary, you change between inside and outside. At the end you are outside for sure. So if you crossed an odd number of times, you started inside. If the number was even, you started outside. Only points exactly on the boundary need their own check. It does not matter how strange the shape is.",
+      "walk": {
+        "inputs": {
+          "xy": "[[1,1],[5,1],[5,5],[1,5]]",
+          "den": "2"
+        },
+        "steps": [
+          "All corners are divided by 2. The square now goes from 0.5 to 2.5 in both directions.",
+          "Row y = 0 lies below the square and contributes nothing.",
+          "Row y = 1: from (1,1) the ray crosses the boundary once, on the right side. One is odd, so the point is inside. (2,1) is inside as well.",
+          "The ray from (0,1) crosses the left and the right side. Two is even, so that point is outside.",
+          "Row y = 2 also gives 2 points. The total is 4."
+        ]
+      },
+      "use": "Use it for small grids, for shapes with fractional corners, and as a test for one point in any shape without crossings."
+    }
+  },
+  "vertical-decomposition": {
+    "idea": "What is left is the height of an edge at the middle line, and the reason why the crossings can be paired from the bottom up.",
+    "when": [
+      "Integrate a function over a concave polygon",
+      "Union area of polygons, where slabs still work",
+      "Preparation for point location by slabs"
+    ],
+    "derive": [
+      {
+        "text": "Sort all different x values of the corners. Between two neighbours l and r no corner lies. So each edge passes through the whole slab or does not touch its inside."
+      },
+      {
+        "text": "Look at the middle line. An edge crosses it if its ends are on different sides. Its height there lies on the straight line between its ends.",
+        "math": "x = (l + r)/2, y = a_y + (x − aₓ)·(b_y − a_y)/(bₓ − aₓ)"
+      },
+      {
+        "text": "Edges of the shape do not cross each other. So their order from bottom to top is the same everywhere in the slab, and the middle line shows the right order."
+      },
+      {
+        "text": "Sort the heights. Far below you are outside. Each crossing switches between outside and inside. So the shape lies between the 1st and 2nd crossing, between the 3rd and 4th, and so on."
+      },
+      {
+        "text": "The height of a piece grows or shrinks evenly along the slab. What is missing on one side of the middle is too much on the other side. So middle height times width is the exact area.",
+        "math": "area = (r − l)·(y₂ − y₁)"
+      },
+      {
+        "text": "Add the areas of all pieces in all slabs."
+      }
+    ],
+    "proof": "The slabs partition the polygon up to vertical lines of zero area. In a slab the parity argument identifies the trapezoids, and the constant order keeps the pairing valid for all x. For h(x) = px + q the integral over [l, r] is p(r² − l²)/2 + q(r − l) = (r − l)·h((l + r)/2). So every term is exact.",
+    "cost": "There are at most n − 1 slabs. Each scans n edges and sorts up to n heights in O(n log n), so O(n² log n) time. The x values and one list of heights use O(n) space.",
+    "breaks": [
+      {
+        "if": "The polygon crosses itself inside a slab",
+        "then": "Edges swap order. For the bow tie (0,0),(2,2),(2,0),(0,2) both diagonals have height 1 at x = 1, so the area is 0 instead of 2."
+      },
+      {
+        "if": "The integrand is not linear, such as the second moment ∫y²",
+        "then": "The midpoint rule is no longer exact. Use Simpson's rule, which is exact up to degree 3."
+      }
+    ],
+    "traps": [
+      "Vertical edges have bₓ = aₓ, but `(real(a)<x)!=(real(b)<x)` is false for them, so the division is never reached.",
+      "`ys[j+1]` relies on an even number of crossings. This holds for a closed polygon and midpoints that avoid vertices.",
+      "Nearly equal doubles in `xs` create slabs of tiny width. They are harmless for area but cost time."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[6,0],[6,2],[2,2],[2,4],[5,4],[5,6],[0,6]]"
+      },
+      "steps": [
+        "Distinct x: 0, 2, 5, 6",
+        "Slab [0,2], x = 1: heights 0, 6, area 2·6 = 12",
+        "Slab [2,5], x = 3.5: heights 0, 2, 4, 6",
+        "Pairs (0,2) and (4,6): 3·2 + 3·2 = 12, total 24",
+        "Slab [5,6], x = 5.5: heights 0, 2, area 1·2 = 2, total 26"
+      ],
+      "result": "26. Check: the 6 × 6 square minus the notch 4·2 = 8 and the corner 1·2 = 2"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Slabs",
+        "Shoelace"
+      ],
+      "rows": [
+        [
+          "Time",
+          "O(n² log n)",
+          "O(n)"
+        ],
+        [
+          "Exact integers",
+          "no",
+          "yes"
+        ],
+        [
+          "Gives trapezoids",
+          "yes",
+          "no"
+        ],
+        [
+          "Unions",
+          "extends",
+          "does not"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "In slab [2,5], what goes wrong if the lowest and highest crossing are paired?",
+        "a": "It adds 3·6 = 18 and fills the notch between y = 2 and y = 4, where the polygon is absent. Only odd-even pairs are inside."
+      },
+      {
+        "q": "How can the total be reduced to O(n log n) for this problem?",
+        "a": "Sweep and keep the spanning edges in a balanced tree. Between events only edges at the current vertex change, and area can be added per trapezoid when it closes."
+      },
+      {
+        "q": "How would you adapt it to the area of a union of polygons?",
+        "a": "Also cut at all crossings of edges. In each slab sort the edges, keep a cover counter, and add the height while the counter is positive."
+      }
+    ],
+    "related": [
+      "polygon-area",
+      "planar-location",
+      "simpson",
+      "lattice-scan"
+    ],
+    "start": {
+      "ask": "What is the area of a shape with dents? Cut it with vertical lines at every corner. Then only simple pieces with straight sides remain. The shape (0,0), (4,0), (4,3), (2,1), (0,3) is cut at x = 2 into two equal pieces of area 4, so its area is 8. This is called vertical decomposition.",
+      "words": [
+        {
+          "term": "Slab",
+          "means": "the vertical stripe between two neighbouring cuts"
+        },
+        {
+          "term": "Trapezoid",
+          "means": "a piece with two vertical sides and a straight top and bottom"
+        },
+        {
+          "term": "Crossing",
+          "means": "a place where a vertical line meets an edge of the shape"
+        }
+      ],
+      "slow": "You could add up very thin vertical stripes. For a slanted edge this is only close to the truth, and more precision needs more stripes. All this effort is spent on places where nothing special happens: between two corners the border is a straight line.",
+      "trick": "Cut only at the corners. Inside one slab no edge starts, ends or bends. So the pieces are trapezoids, and their height changes evenly from left to right. The average height is then exactly the height in the middle. One look at the middle of the slab is enough. If the shape has dents, this middle line crosses several pieces. Going up, you enter at the first crossing, leave at the second, enter at the third, and so on.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[4,0],[4,3],[2,1],[0,3]]"
+        },
+        "steps": [
+          "The corners have x = 0, 2 and 4. So there are two slabs.",
+          "Slab 0 to 2, middle x = 1: the line crosses the bottom at 0 and the slanted top at 2.",
+          "The piece is 2 wide and 2 high in the middle: area 4.",
+          "Slab 2 to 4, middle x = 3: the crossings are again 0 and 2, area 4.",
+          "The total area is 8."
+        ]
+      },
+      "use": "Use it when more than the area is needed: the pieces themselves, the area of several overlapping shapes, or a search that asks what lies above a point."
+    }
+  },
+  "convex-hull-trick": {
+    "idea": "What is left is the exact test for a useless line, written without fractions, and the reason why binary search works on the list.",
+    "when": [
+      "A DP of the form dp[i] = min over j of (mⱼ·xᵢ + bⱼ)",
+      "A cost with a product of one i term and one j term",
+      "All lines are known before the queries"
+    ],
+    "derive": [
+      {
+        "text": "Take two lines with m₁ > m₂. Line 2 falls faster, so it is lower to the right of their crossing. On the lower border the slopes therefore go down from left to right.",
+        "math": "crossing at x = (b₂ − b₁)/(m₁ − m₂)"
+      },
+      {
+        "text": "Let u, v, f be three lines in this order. Line v is below u only to the right of their crossing, and it is below f only to the left of the other one. So v can be the only winner only between these two places.",
+        "math": "x(u,v) < x < x(v,f)"
+      },
+      {
+        "text": "If the first crossing is not left of the second, this gap is empty. Then v is never needed, and we remove it. The line before v is tested in the same way."
+      },
+      {
+        "text": "Comparing two fractions can be done by multiplying with both bottoms. They are positive because the slopes fall, so the comparison keeps its direction. The code keeps v if this is true.",
+        "math": "(b_v − b_u)·(m_v − m_f) < (b_f − b_v)·(m_u − m_v)"
+      },
+      {
+        "text": "Of several lines with the same slope only the lowest is useful. Sorting puts it first, and the others are skipped."
+      },
+      {
+        "text": "For a question x compare a line with its right neighbour in the list. Left of their crossing the first is better, right of it the second. The crossings are sorted, so this tells which half of the list to drop."
+      }
+    ],
+    "proof": "Every popped v is matched or beaten at each x by u or f, so the minimum never changes. At the end the consecutive crossings increase strictly. Take a query x: line j is better than or equal to line j + 1 exactly when x ≤ xⱼ,ⱼ₊₁. This predicate is false and then true along the list, so the binary search finds its first true index, the minimiser.",
+    "cost": "Sorting costs O(n log n). Every line is pushed once and popped at most once, O(n). A query needs O(log n) evaluations. The hull and the copy use O(n) space.",
+    "breaks": [
+      {
+        "if": "Lines are not sorted by slope",
+        "then": "A denominator can be negative and cross-multiplying flips the inequality, so necessary lines are popped."
+      },
+      {
+        "if": "Equal slopes are not filtered",
+        "then": "m_v − m_f = 0 reduces the test to 0 < (b_f − b_v)(m_u − m_v). It is true for b_f > b_v, so a useless parallel line enters the hull."
+      }
+    ],
+    "traps": [
+      "The products in the pop test are `int`. With slopes and intercepts near 10⁵ they reach 4·10¹⁰ and overflow, so cast to `long long`.",
+      "For maximum queries negate m and b and negate the answer. Changing only one comparison is not enough."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[1,3],[-2,7],[2,-1],[0,2],[-1,-1]]",
+        "x": "2"
+      },
+      "steps": [
+        "Sorted: (2,−1), (1,3), (0,2), (−1,−1), (−2,7)",
+        "f = (0,2): (3+1)(1−0) = 4 < (2−3)(2−1) = −1 is false, pop (1,3)",
+        "f = (−1,−1): (2+1)(0+1) = 3 < (−1−2)(2−0) = −6 is false, pop (0,2)",
+        "f = (−2,7): (−1+1)(−1+2) = 0 < (7+1)(2+1) = 24 is true, keep",
+        "Hull: (2,−1), (−1,−1), (−2,7) with crossings x = 0 and x = 8",
+        "x = 2, m = 1: −3 ≤ 3, r = 1",
+        "m = 0: 3 ≤ −3 is false, l = 1, value −1·2 − 1 = −3"
+      ],
+      "result": "−3, from y = −x − 1"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Hull trick",
+        "Li Chao tree"
+      ],
+      "rows": [
+        [
+          "Insert order",
+          "sorted slopes",
+          "any"
+        ],
+        [
+          "Query",
+          "O(log n)",
+          "O(log W)"
+        ],
+        [
+          "Query domain",
+          "any x",
+          "fixed range"
+        ],
+        [
+          "Arithmetic",
+          "products of differences",
+          "evaluations only"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "If queries arrive in increasing x, how can the log factor be removed?",
+        "a": "The minimiser index never moves left, since crossings increase. Keep a pointer and advance it while the next line is at least as good: O(n + q) after sorting."
+      },
+      {
+        "q": "Why does the binary search need strictly increasing crossings?",
+        "a": "The predicate x ≤ xⱼ,ⱼ₊₁ is monotone in j only when the crossings are ordered. A useless line in the list can create a second valley."
+      },
+      {
+        "q": "Relate this to an actual convex hull.",
+        "a": "Map a line to the point (m, b). Minimising mx + b is minimising a linear functional over points, so only lower hull vertices can win. The pop test is the turn test."
+      }
+    ],
+    "related": [
+      "li-chao",
+      "convex-hull",
+      "divide-conquer-dp",
+      "half-planes"
+    ],
+    "start": {
+      "ask": "Several taxi companies have a price per kilometre and a starting fee. Which one is cheapest for x kilometres? Each price is a line y = m·x + b. For the lines x, 3 and −x + 2 the cheapest at x = 3 is −3 + 2 = −1. The convex hull trick answers many such questions fast.",
+      "words": [
+        {
+          "term": "Slope m",
+          "means": "how much y changes when x grows by 1"
+        },
+        {
+          "term": "Intercept b",
+          "means": "the value of the line at x = 0"
+        },
+        {
+          "term": "Lower border",
+          "means": "the lowest line at every x, drawn as one bent path"
+        },
+        {
+          "term": "Binary search",
+          "means": "looking at the middle of a sorted list and dropping the wrong half"
+        }
+      ],
+      "slow": "For each question you could compute the value of every line and take the smallest. With 100,000 lines and 100,000 questions this is 10 billion values. Many lines are above others everywhere and never win, but they are computed every time.",
+      "trick": "Draw all lines and look from below. You see one bent path made of pieces of some lines. Far to the left the steeply rising lines are lowest, far to the right the falling ones. So the winners appear in the order of their slopes. Lines that you cannot see from below can be thrown away for ever. The rest forms a sorted list, and a binary search finds the winner for any x.",
+      "walk": {
+        "inputs": {
+          "xy": "[[1,0],[0,3],[-1,2]]",
+          "x": "3"
+        },
+        "steps": [
+          "Sorted by slope, falling: line 0 (y = x), line 1 (y = 3), line 2 (y = −x + 2).",
+          "Line 1 gets below line 0 only to the right of x = 3.",
+          "But line 2 is below line 1 already to the right of x = −1. So line 1 is never the lowest: remove it.",
+          "Lines 0 and 2 remain. They cross at x = 1.",
+          "At x = 3 line 0 gives 3 and line 2 gives −1. The minimum is −1."
+        ]
+      },
+      "use": "Use it when a problem computes the smallest (or largest) value of m·x + b over many earlier choices, which happens often in dynamic programming."
+    }
+  },
+  "li-chao": {
+    "idea": "What is left is to see that a dropped line is really useless, and that the minimum over one path is the minimum over all lines.",
+    "when": [
+      "Lines and queries arrive interleaved",
+      "Slopes come unsorted and x values lie in a known range",
+      "Functions that cross pairwise at most once"
+    ],
+    "derive": [
+      {
+        "text": "Every node stands for a range l to r with a middle m. A question at x visits all nodes whose range contains x. So a line helps with this question if it is stored anywhere on that path."
+      },
+      {
+        "text": "Insert a line f at a node. Compute both lines at m. The lower one stays in the node, so swap if f is lower. From now on f means the loser."
+      },
+      {
+        "text": "Look at the difference between the loser and the winner. For two lines it changes evenly, so it can switch its sign only once. At m it is not negative. So it cannot be negative at l and also at r.",
+        "math": "g(x) = f(x) − t(x), g(m) ≥ 0"
+      },
+      {
+        "text": "If the loser is lower at l, it can only matter in the left half, so insert it there. If it is lower at r, use the right half."
+      },
+      {
+        "text": "If it is lower at neither end, it is lower nowhere in this range. Then it is dropped, because the winner answers every question at least as well."
+      },
+      {
+        "text": "Each step halves the range. A range with W values allows about log₂ W halvings, so inserting and asking both take only a few steps."
+      }
+    ],
+    "proof": "Invariant: for each x, the minimum over the lines on its path equals the minimum over all inserted lines and the default. Insertion compares two lines at a node. The kept one stays on the path of every x in the interval. The other is sent to the half that contains every x where it is strictly better, so nothing useful is lost. By induction on depth the invariant holds.",
+    "cost": "An insertion follows one path and a query another, each of length O(log W). The array has 4W nodes, here 4·21 = 84, so O(W) space.",
+    "breaks": [
+      {
+        "if": "Functions may cross twice",
+        "then": "Stored x² against the constant 50 on [−10, 10]: the constant loses at 0 but wins at both ends. The `else if` sends it left only, so x = 10 returns 100 instead of 50."
+      },
+      {
+        "if": "A query lies outside the built range",
+        "then": "The walk ends in the leaf nearest to that side and may miss the winning line, because lines were compared only inside the range."
+      }
+    ],
+    "traps": [
+      "The midpoint is `l+(r-l)/2`. For negative bounds `(l+r)/2` rounds toward zero, and [−2,−1] recurses into itself.",
+      "The query must take the minimum at every node on the path, not only at the leaf."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[1,3],[-2,7],[2,-1],[0,2],[-1,-1]]",
+        "x": "2"
+      },
+      "steps": [
+        "(1,3) takes the root [−10,10], m = 0",
+        "(−2,7): 7 ≥ 3 at 0, better at 10 (−13 < 13), stored in [1,10]",
+        "(2,−1): −1 < 3 at 0, takes the root. (1,3) goes right: at m = 5, 8 ≥ −3, better at 1 (4 < 5), stored in [1,5]",
+        "(0,2): goes right, then left, and at m = 3 beats (1,3) by 2 < 6. (1,3) is dropped",
+        "(−1,−1): ties at 0, goes right, at m = 5 wins −6 < −3. (−2,7) moves to [6,10]",
+        "Query 2: root 2·2 − 1 = 3, [1,10] gives −2 − 1 = −3, [1,5] gives 2, deeper nodes hold the default"
+      ],
+      "result": "min(3, −3, 2) = −3"
+    },
+    "recall": [
+      {
+        "q": "What happens when both lines tie at the midpoint?",
+        "a": "No swap, and the newcomer descends to the side where its slope makes it better. (−1,−1) against (2,−1) at x = 0 shows this."
+      },
+      {
+        "q": "How do you add a line that is valid only on a segment [L, R]?",
+        "a": "Split [L, R] into O(log W) canonical nodes and run an insertion in each. Every insertion costs O(log W), so O(log² W)."
+      },
+      {
+        "q": "Why is deletion hard here?",
+        "a": "A dropped line leaves no trace, so removing the line that beat it cannot restore it. Use rollback of recorded changes with offline processing."
+      }
+    ],
+    "related": [
+      "convex-hull-trick",
+      "segment-tree",
+      "offline-deletion",
+      "dynamic-segment-tree"
+    ],
+    "start": {
+      "ask": "You get lines y = m·x + b one after the other, in any order. In between you are asked: which line is lowest at x? For y = x and y = −x + 2 the lowest value at x = 3 is −1. The Li Chao tree answers this without sorting the lines first.",
+      "words": [
+        {
+          "term": "Slope m",
+          "means": "how much y changes when x grows by 1"
+        },
+        {
+          "term": "Tree node",
+          "means": "here a box for one range of x values, such as −10 to 10. It stores at most one line"
+        },
+        {
+          "term": "Children",
+          "means": "the two nodes for the left and the right half of a range"
+        },
+        {
+          "term": "Path",
+          "means": "all nodes whose range contains a certain x, from the top down to x alone"
+        }
+      ],
+      "slow": "You could store all lines and compute each of them for every question. With 100,000 lines and questions that is 10 billion values. The convex hull trick is faster because it keeps only the useful lines in a sorted list, but it wants the lines ordered by slope.",
+      "trick": "Two straight lines cross at most once. Compare them in the middle of the range. One is lower there and wins the node. The loser can still be lower at one end, but not at both, otherwise the lines would cross twice. So the loser goes down to only one half, where the same comparison happens again. Nothing is lost, because a question looks at every node on the path to its x.",
+      "walk": {
+        "inputs": {
+          "xy": "[[1,0],[-1,2]]",
+          "x": "3"
+        },
+        "steps": [
+          "Line 0 (y = x) comes first. The node −10 to 10 is empty and stores it.",
+          "Line 1 (y = −x + 2): in the middle, x = 0, it gives 2 and line 0 gives 0. Line 0 stays.",
+          "At x = 10 line 1 gives −8 and line 0 gives 10. So line 1 can win on the right and goes to the node 1 to 10, which is empty.",
+          "Question x = 3: the top node gives 3, the node 1 to 10 gives −1. The nodes further down are empty.",
+          "The minimum is −1."
+        ]
+      },
+      "use": "Use it like the convex hull trick, when lines arrive in no special order and the possible x values lie in a known range."
+    }
+  },
+  "planar-faces": {
+    "idea": "What is left is how a program finds the sharpest left turn, and how the sign of the area tells inside from outside.",
+    "when": [
+      "Regions of a planar map from vertices and edges",
+      "Areas enclosed by a network of segments",
+      "The dual graph, or face labels for point location"
+    ],
+    "derive": [
+      {
+        "text": "Split every edge into two directed edges, one for each direction. Each one has exactly one region on its left. So we have to find, for each directed edge, the next one along the same region."
+      },
+      {
+        "text": "Sort the neighbours of each point by their angle, counterclockwise. Suppose you arrive at v from u. Look back towards u and turn clockwise until you meet the next edge. No other edge lies between, so both edges border the same region. This is the sharpest left turn."
+      },
+      {
+        "text": "Clockwise is one step back in the sorted list. Before the first entry comes the last one, which is why the code uses the remainder `%n`.",
+        "math": "next of (u → v) is v → w, where w stands just before u in the list of v"
+      },
+      {
+        "text": "Each directed edge has exactly one next edge and exactly one edge before it. So following them can never run into a walk that was used before. It must come back to its first edge."
+      },
+      {
+        "text": "During the walk add the cross products of neighbouring points. This is the shoelace formula for the signed area. It is positive for a counterclockwise walk.",
+        "math": "twice the area = Σ p[u] × p[v]"
+      },
+      {
+        "text": "With the region on the left, a face is walked counterclockwise, the outside clockwise. So a positive sum gets a new face number, and any other sum gets 0 for the outside. For a graph without closed regions the only sum is 0."
+      }
+    ],
+    "proof": "A bijection on a finite set consists of cycles, so every walk returns to its first directed edge and no edge is in two walks. Consecutive edges bound a common corner, so a whole walk borders one face. In a connected plane graph each face has a connected boundary, hence one walk. The interior lies to the left, so bounded faces get positive area and only the outer face does not.",
+    "cost": "Sorting neighbours costs Σ deg log deg = O(E log V). Map operations on 2E directed edges cost O(log E) each. Total: O((V + E) log V). All tables are linear: O(V + E) space.",
+    "breaks": [
+      {
+        "if": "The graph is disconnected",
+        "then": "For a square inside a larger one, the ring between them has two boundary walks. The inner square's outer walk is negative and gets id 0, so it is labelled as the outside."
+      },
+      {
+        "if": "Edges cross without a vertex",
+        "then": "The corners no longer bound real regions, and the walks jump through crossings. Insert the crossing as a vertex first."
+      }
+    ],
+    "traps": [
+      "The loop ends when the directed edge (a, b) returns, not the vertex a. A cut vertex is visited several times by one walk.",
+      "`(i+n-1)%n` avoids a negative index. With i + 1 the walk would keep the face on the right instead."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[6,0],[6,4],[0,4]]",
+        "edges": "[[0,1],[1,2],[2,3],[3,0],[0,2]]"
+      },
+      "steps": [
+        "Angles at 0: 1 at 0°, 2 at 33.7°, 3 at 90°. At 2: 0 at −146.3°, 1 at −90°, 3 at 180°",
+        "0→1, then at 1 the predecessor of 0 is 2: 1→2. At 2 the predecessor of 1 is 0: 2→0. At 0 that of 2 is 1, closed",
+        "Face 0,1,2: 0 + (6·4 − 0·6) + 0 = 24, area 12",
+        "0→2, at 2 the predecessor of 0 is 3 (cyclic): 2→3→0, closed",
+        "Face 0,2,3: 0 + (6·4 − 4·0) + 0 = 24, area 12",
+        "0→3→2→1→0: 0 − 24 − 24 + 0 = −48, the outer walk"
+      ],
+      "result": "2 bounded faces: [0,1,2] and [0,2,3]"
+    },
+    "recall": [
+      {
+        "q": "Check the example with Euler's formula, and say what it assumes.",
+        "a": "V − E + F = 4 − 5 + F = 2 gives F = 3: two bounded and one outer. It assumes connectivity. With c components it is V − E + F = 1 + c."
+      },
+      {
+        "q": "Why do all shoelace sums together add to 0?",
+        "a": "Every edge appears once in each direction, and p×q + q×p = 0. In the example 24 + 24 − 48 = 0."
+      },
+      {
+        "q": "What does the code report for a tree?",
+        "a": "One walk of length 2E with sum 0. The test `area>0` fails, so it becomes region 0 and there are no bounded faces."
+      }
+    ],
+    "related": [
+      "planar-location",
+      "polygon-area",
+      "orientation",
+      "euler-tour"
+    ],
+    "start": {
+      "ask": "A map is drawn with straight borders between corner points. The computer only knows the points and which ones are connected. Which regions do the borders enclose? For the triangle (0,0), (4,0), (2,3) with its three borders there is one region inside, and one outside. Such a region is called a face.",
+      "words": [
+        {
+          "term": "Graph",
+          "means": "points together with connections between them"
+        },
+        {
+          "term": "Edge",
+          "means": "a connection between two points"
+        },
+        {
+          "term": "Face",
+          "means": "a region that is enclosed by edges and not divided further"
+        },
+        {
+          "term": "Neighbours",
+          "means": "all points connected directly to a point"
+        },
+        {
+          "term": "Counterclockwise",
+          "means": "against the direction of a clock"
+        }
+      ],
+      "slow": "You could list all closed round trips along the edges and look for the ones with nothing inside. The number of round trips grows extremely fast. In a grid of streets there are millions of them, and nearly all enclose several blocks instead of one.",
+      "trick": "Walk along an edge and keep your left hand on the region next to it. At every point turn left as sharply as possible. Then your hand never leaves the region, and at some time you are back at the start: you have walked around one face. Every edge has two sides, so it is used twice, once in each direction. When all directions are used, all faces are found. The outside is also walked around, but in the other sense, so it can be recognised.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[4,0],[2,3]]",
+          "edges": "[[0,1],[1,2],[2,0]]"
+        },
+        "steps": [
+          "Start with 0 → 1. At point 1 the sharpest left turn leads to 2, and from there back to 0.",
+          "The walk 0, 1, 2 went counterclockwise. Its signed area is 12 / 2 = 6, a plus. So it is a face.",
+          "The direction 0 → 2 is still unused. This walk goes 0 → 2 → 1 → 0.",
+          "Its value is −12. The minus shows that we went around the outside.",
+          "The answer is one face: 0, 1, 2."
+        ]
+      },
+      "use": "Use it to turn a drawing of lines into regions: countries on a map, blocks between streets, or rooms in a floor plan."
+    }
+  },
+  "planar-location": {
+    "idea": "What is left is why one order is enough for a whole slab, how the edge below gives the region, and what happens exactly on a border.",
+    "when": [
+      "Many point queries in a fixed planar map",
+      "Which region of a map contains a location",
+      "Quadratic memory is acceptable for a short query time"
+    ],
+    "derive": [
+      {
+        "text": "First find all faces. For every directed edge `faces` stores the region on its left."
+      },
+      {
+        "text": "Sort the different x values of the corners. Between two neighbours no corner lies. So an edge that is not vertical passes through the whole slab or misses it."
+      },
+      {
+        "text": "Edges do not cross. So the order from bottom to top is the same in the whole slab, and it can be read off at its middle. Sort the edges of each slab by their height there.",
+        "math": "height(e, x) = a_y + (x − aₓ)·(b_y − a_y)/(bₓ − aₓ)"
+      },
+      {
+        "text": "For a question (x, y) find the slab. At this x the edge heights are sorted as well. Binary search counts how many edges lie below y. If a height equals y, the point is on a border and the answer is −1."
+      },
+      {
+        "text": "Go straight down from the point to the nearest edge. No other edge is in between, so the region directly above that edge is the one we want. The edge is stored from left to right, and so its left side is its upper side. If there is no edge below, the point is outside."
+      },
+      {
+        "text": "Corners and vertical edges belong to no slab. The code checks them before the search and reports the border."
+      }
+    ],
+    "proof": "After the vertex and vertical tests, a query on a slab border is safe to treat with the slab to its right: heights at x are still in weak order by continuity. Row edges with height below y form a prefix, so `lo` is the number of them, unless a height equals y and −1 is returned. The vertical segment from edge lo − 1 up to q meets no other edge, so both lie in one face. If lo = 0 nothing is below, and this is the outer face.",
+    "cost": "There are up to n − 1 slabs. Each filters and sorts O(n) edges, since E ≤ 3n − 6, giving O(n² log n) build time and O(n²) stored entries. A query makes a constant number of binary searches, O(log n).",
+    "breaks": [
+      {
+        "if": "The graph has separate components",
+        "then": "The face walks label the ring around an inner component wrongly, so a correct search returns a wrong id."
+      },
+      {
+        "if": "Edges cross inside a slab",
+        "then": "The order at mid differs from the order at x, the heights are not sorted, and the binary search can miss the right gap."
+      }
+    ],
+    "traps": [
+      "`minmax` stores each vertical span as (low, high). The test with `upper_bound` works because spans at one x can touch but not overlap.",
+      "The edge is swapped so that its first end has smaller x. Without this, `left` would return the face below."
+    ],
+    "worked": {
+      "inputs": {
+        "xy": "[[0,0],[6,0],[6,4],[0,4]]",
+        "edges": "[[0,1],[1,2],[2,3],[3,0],[0,2]]",
+        "x": "2",
+        "y": "3"
+      },
+      "steps": [
+        "Faces: 1 = [0,1,2], 2 = [0,2,3]. Vertical edges at x = 0 and x = 6",
+        "One slab [0, 6], mid = 3: heights 0 for 0→1, 2 for 0→2, 4 for 3→2",
+        "Query x = 2 is no vertex and no vertical line",
+        "lo = 0, hi = 3, m = 1: height 2·4/6 = 1.333, d = −1.667 < 0, lo = 2",
+        "m = 2: height 4, d = 1 > 0, hi = 2",
+        "lo = 2: the edge below is row[1] = 0→2, and its left face is 2"
+      ],
+      "result": "Face 2, the triangle 0, 2, 3"
+    },
+    "compare": {
+      "head": [
+        "",
+        "Slabs",
+        "Persistent sweep"
+      ],
+      "rows": [
+        [
+          "Space",
+          "O(n²)",
+          "O(n)"
+        ],
+        [
+          "Build",
+          "O(n² log n)",
+          "O(n log n)"
+        ],
+        [
+          "Query",
+          "O(log n)",
+          "O(log n)"
+        ]
+      ]
+    },
+    "recall": [
+      {
+        "q": "Which input makes the space quadratic?",
+        "a": "About n/2 long, nearly horizontal edges that span about n/2 slabs created by other vertices."
+      },
+      {
+        "q": "How does persistence save this space?",
+        "a": "Adjacent slabs differ only by edges that end or start at one vertex. A persistent balanced tree stores just these O(n) changes, with a version per slab."
+      },
+      {
+        "q": "Why sort at mid rather than at the left border?",
+        "a": "Edges that start at the same vertex have equal height there, so their order would be undefined. At the midpoint all heights are distinct."
+      }
+    ],
+    "related": [
+      "planar-faces",
+      "vertical-decomposition",
+      "convex-location",
+      "persistent-tree"
+    ],
+    "start": {
+      "ask": "A map is divided into regions. You touch a point on the screen: which region is it in? In the square (0,0), (4,0), (4,4), (0,4) with a diagonal from (0,0) to (4,4), the point (3,1) lies in the lower triangle. For many touches the answer should come fast.",
+      "words": [
+        {
+          "term": "Face",
+          "means": "one region of the map, enclosed by edges"
+        },
+        {
+          "term": "Slab",
+          "means": "the vertical stripe between two neighbouring x values of corners"
+        },
+        {
+          "term": "Edge",
+          "means": "a straight border between two corners"
+        },
+        {
+          "term": "Binary search",
+          "means": "looking at the middle of a sorted list and dropping the wrong half"
+        }
+      ],
+      "slow": "You could test the point against every region, one after the other. Every question then looks at all edges of the map. With 100,000 edges and as many questions, that is 10 billion steps, although only the edges near the point matter.",
+      "trick": "Cut the map with a vertical line through every corner. Inside one slab no edge begins or ends, and edges never cross. So they lie above each other like shelves, always in the same order. Sort the shelves once. For a question search twice, as in a dictionary: first for the slab with the right x, then for the gap between two shelves with the right height. The edge directly below the point tells the region.",
+      "walk": {
+        "inputs": {
+          "xy": "[[0,0],[4,0],[4,4],[0,4]]",
+          "edges": "[[0,1],[1,2],[2,3],[3,0],[0,2]]",
+          "x": "3",
+          "y": "1"
+        },
+        "steps": [
+          "The corners have x = 0 and 4, so there is one slab.",
+          "From bottom to top it holds the lower side, the diagonal and the upper side.",
+          "Look at the middle one: at x = 3 the diagonal has height 3. The point has height 1, so it is below. Keep only the lower part.",
+          "The lower side has height 0, so the point is above it.",
+          "The edge directly below is the lower side 0 → 1. The region above it is face 1, the triangle 0, 1, 2."
+        ]
+      },
+      "use": "Use it when one fixed map gets very many questions of the kind \"where am I?\". For a few questions, test the regions one by one."
+    }
+  }
+}

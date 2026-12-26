@@ -1,0 +1,486 @@
+{
+  "name": "dsa-cockpit",
+  "displayName": "DSA Cockpit (MAGI-01)",
+  "description": "LeetCode browsing, local tests and stress tests in Java, C++ and Python, a review queue, contests, a mistake journal, Claude prompts, DSA notes and an algorithm visualizer.",
+  "version": "1.2.0",
+  "publisher": "local",
+  "private": true,
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Themes",
+    "Snippets",
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Runs the code in problem folders."
+    }
+  },
+  "contributes": {
+    "snippets": [
+      {
+        "language": "java",
+        "path": "./snippets/java.json"
+      },
+      {
+        "language": "cpp",
+        "path": "./snippets/cpp.json"
+      },
+      {
+        "language": "python",
+        "path": "./snippets/python.json"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "dsa",
+          "title": "DSA Cockpit",
+          "icon": "media/hex.svg"
+        }
+      ]
+    },
+    "views": {
+      "dsa": [
+        {
+          "id": "dsa.problems",
+          "name": "Problems"
+        },
+        {
+          "id": "dsa.notes",
+          "name": "Notes"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "dsa.home",
+        "title": "Home Screen",
+        "category": "DSA",
+        "icon": "$(home)"
+      },
+      {
+        "command": "dsa.homePicture",
+        "title": "Change Home Picture",
+        "category": "DSA"
+      },
+      {
+        "command": "dsa.open",
+        "title": "Open Problem (number, name or link)",
+        "category": "DSA",
+        "icon": "$(search)"
+      },
+      {
+        "command": "dsa.daily",
+        "title": "Open Today's LeetCode Problem",
+        "category": "DSA",
+        "icon": "$(calendar)"
+      },
+      {
+        "command": "dsa.run",
+        "title": "Run Test Cases",
+        "category": "DSA",
+        "icon": "$(play)"
+      },
+      {
+        "command": "dsa.debug",
+        "title": "Debug First Failing Case",
+        "category": "DSA",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "dsa.submit",
+        "title": "Submit on LeetCode (copies code, opens page)",
+        "category": "DSA",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "dsa.signIn",
+        "title": "Sign In to LeetCode",
+        "category": "DSA"
+      },
+      {
+        "command": "dsa.statement",
+        "title": "Show Problem Statement",
+        "category": "DSA",
+        "icon": "$(book)"
+      },
+      {
+        "command": "dsa.tests",
+        "title": "Edit Test Cases",
+        "category": "DSA",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "dsa.language",
+        "title": "Solve in Another Language",
+        "category": "DSA"
+      },
+      {
+        "command": "dsa.solved",
+        "title": "Mark as Solved",
+        "category": "DSA",
+        "icon": "$(check)"
+      },
+      {
+        "command": "dsa.ask",
+        "title": "Ask Claude about This Problem",
+        "category": "DSA",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "dsa.ask.hint",
+        "title": "Claude: Hint Only",
+        "category": "DSA"
+      },
+      {
+        "command": "dsa.ask.explain",
+        "title": "Claude: Explain",
+        "category": "DSA"
+      },
+      {
+        "command": "dsa.ask.bug",
+        "title": "Claude: Find the Bug",
+        "category": "DSA"
+      },
+      {
+        "command": "dsa.ask.complexity",
+        "title": "Claude: Complexity",
+        "category": "DSA"
+      },
+      {
+        "command": "dsa.ask.edge",
+        "title": "Claude: Generate Edge Cases",
+        "category": "DSA"
+      },
+      {
+        "command": "dsa.note",
+        "title": "Open or Create Note for This Problem",
+        "category": "DSA",
+        "icon": "$(notebook)"
+      },
+      {
+        "command": "dsa.searchNotes",
+        "title": "Search DSA Notes",
+        "category": "DSA",
+        "icon": "$(search)"
+      },
+      {
+        "command": "dsa.relatedNotes",
+        "title": "Notes Related to This Problem",
+        "category": "DSA"
+      },
+      {
+        "command": "dsa.obsidian",
+        "title": "Open This Note in Obsidian",
+        "category": "DSA"
+      },
+      {
+        "command": "dsa.visualize",
+        "title": "Visualize Test Case or Algorithm",
+        "category": "DSA",
+        "icon": "$(graph)"
+      },
+      {
+        "command": "dsa.cheatsheet",
+        "title": "Shortcut Cheat Sheet",
+        "category": "DSA",
+        "icon": "$(question)"
+      },
+      {
+        "command": "dsa.refresh",
+        "title": "Refresh",
+        "category": "DSA",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "dsa.stress",
+        "title": "Stress Test against a Reference Solution",
+        "category": "DSA",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "dsa.stressReference",
+        "title": "Create or Open the Reference Solution",
+        "category": "DSA",
+        "icon": "$(file-code)"
+      },
+      {
+        "command": "dsa.review",
+        "title": "Review Queue",
+        "category": "DSA",
+        "icon": "$(history)"
+      },
+      {
+        "command": "dsa.reviewNext",
+        "title": "Open the Next Problem to Review",
+        "category": "DSA",
+        "icon": "$(debug-step-over)"
+      },
+      {
+        "command": "dsa.contest",
+        "title": "Contest Mode",
+        "category": "DSA",
+        "icon": "$(watch)"
+      },
+      {
+        "command": "dsa.contestEnd",
+        "title": "End the Contest",
+        "category": "DSA"
+      },
+      {
+        "command": "dsa.journal",
+        "title": "Mistake Journal",
+        "category": "DSA",
+        "icon": "$(bookmark)"
+      },
+      {
+        "command": "dsa.journalAdd",
+        "title": "Log a Mistake for This Problem",
+        "category": "DSA",
+        "icon": "$(add)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "dsa.open",
+          "when": "view == dsa.problems",
+          "group": "navigation@1"
+        },
+        {
+          "command": "dsa.review",
+          "when": "view == dsa.problems",
+          "group": "navigation@0"
+        },
+        {
+          "command": "dsa.daily",
+          "when": "view == dsa.problems",
+          "group": "navigation@2"
+        },
+        {
+          "command": "dsa.refresh",
+          "when": "view == dsa.problems",
+          "group": "navigation@3"
+        },
+        {
+          "command": "dsa.searchNotes",
+          "when": "view == dsa.notes",
+          "group": "navigation@1"
+        },
+        {
+          "command": "dsa.contest",
+          "when": "view == dsa.problems",
+          "group": "practice@1"
+        },
+        {
+          "command": "dsa.journal",
+          "when": "view == dsa.problems",
+          "group": "practice@2"
+        },
+        {
+          "command": "dsa.stress",
+          "when": "view == dsa.problems",
+          "group": "practice@3"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "dsa.run",
+          "when": "dsa.inProblem",
+          "group": "navigation@1"
+        },
+        {
+          "command": "dsa.ask",
+          "when": "dsa.inProblem",
+          "group": "navigation@2"
+        },
+        {
+          "command": "dsa.submit",
+          "when": "dsa.inProblem",
+          "group": "navigation@3"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "dsa.ask",
+          "when": "dsa.inProblem",
+          "group": "0_dsa@1"
+        },
+        {
+          "command": "dsa.run",
+          "when": "dsa.inProblem",
+          "group": "0_dsa@2"
+        },
+        {
+          "command": "dsa.stress",
+          "when": "dsa.inProblem",
+          "group": "0_dsa@3"
+        },
+        {
+          "command": "dsa.journalAdd",
+          "when": "dsa.inProblem",
+          "group": "0_dsa@4"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "dsa.ask",
+        "key": "alt+a",
+        "when": "!terminalFocus"
+      },
+      {
+        "command": "dsa.home",
+        "key": "alt+d m"
+      },
+      {
+        "command": "dsa.open",
+        "key": "alt+d o"
+      },
+      {
+        "command": "dsa.daily",
+        "key": "alt+d d"
+      },
+      {
+        "command": "dsa.run",
+        "key": "alt+d r"
+      },
+      {
+        "command": "dsa.debug",
+        "key": "alt+d g"
+      },
+      {
+        "command": "dsa.submit",
+        "key": "alt+d s"
+      },
+      {
+        "command": "dsa.statement",
+        "key": "alt+d p"
+      },
+      {
+        "command": "dsa.tests",
+        "key": "alt+d t"
+      },
+      {
+        "command": "dsa.language",
+        "key": "alt+d l"
+      },
+      {
+        "command": "dsa.ask.hint",
+        "key": "alt+d h"
+      },
+      {
+        "command": "dsa.ask.explain",
+        "key": "alt+d e"
+      },
+      {
+        "command": "dsa.ask.bug",
+        "key": "alt+d b"
+      },
+      {
+        "command": "dsa.ask.complexity",
+        "key": "alt+d c"
+      },
+      {
+        "command": "dsa.ask.edge",
+        "key": "alt+d x"
+      },
+      {
+        "command": "dsa.note",
+        "key": "alt+d n"
+      },
+      {
+        "command": "dsa.searchNotes",
+        "key": "alt+d f"
+      },
+      {
+        "command": "dsa.visualize",
+        "key": "alt+d v"
+      },
+      {
+        "command": "dsa.cheatsheet",
+        "key": "alt+d k"
+      },
+      {
+        "command": "dsa.stress",
+        "key": "alt+d u"
+      },
+      {
+        "command": "dsa.review",
+        "key": "alt+d q"
+      },
+      {
+        "command": "dsa.contest",
+        "key": "alt+d i"
+      },
+      {
+        "command": "dsa.journal",
+        "key": "alt+d j"
+      }
+    ],
+    "configuration": {
+      "title": "DSA Cockpit",
+      "properties": {
+        "dsa.problemsFolder": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Where problem folders are created."
+        },
+        "dsa.notesFolder": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Your DSA notes. Existing notes are only read; new notes go in a LeetCode subfolder."
+        },
+        "dsa.language": {
+          "type": "string",
+          "enum": [
+            "java",
+            "cpp",
+            "python"
+          ],
+          "default": "java",
+          "description": "Language for newly opened problems."
+        },
+        "dsa.cppCompiler": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Path to g++. Empty: use the one bundled with CLion, then PATH."
+        },
+        "dsa.gdb": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Path to gdb. Empty: use the one bundled with CLion, then PATH."
+        },
+        "dsa.timeLimitMs": {
+          "type": "number",
+          "default": 10000,
+          "description": "Time limit for one local run of all cases."
+        },
+        "dsa.statsFile": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Optional stats.js file read by the wallpaper."
+        },
+        "dsa.homePicture": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Picture on the DSA home screen, shown unaltered. Empty: the built-in artwork."
+        }
+      }
+    }
+  }
+}

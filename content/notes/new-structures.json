@@ -1,0 +1,1827 @@
+{
+ "euler-tour": {
+  "idea": "The row turns \"everything below v\" into \"everything between two positions\". What remains is to compute both positions during one DFS and to sum a block quickly.",
+  "when": [
+   "Many queries over whole subtrees: sum, minimum, count",
+   "Subtree updates that should become range updates",
+   "Testing whether u is an ancestor of v in O(1)"
+  ],
+  "derive": [
+   {
+    "text": "Count the vertices entered so far. When DFS enters v, this count is the position of v.",
+    "math": "tin[v] = number of vertices before v"
+   },
+   {
+    "text": "Until DFS leaves v, it enters exactly the other vertices of the subtree. So on leaving, the count has grown by the size of the subtree.",
+    "math": "tout[v] = tin[v] + size(v)"
+   },
+   {
+    "text": "The subtree therefore fills the positions from tin[v] up to, but not including, tout[v]. Leaving out the end avoids every +1 and −1 later."
+   },
+   {
+    "text": "Let pre[k] be the sum of the first k values in the row. The block is what remains of the first tout[v] values after removing the first tin[v].",
+    "math": "sum(v) = pre[tout[v]] − pre[tin[v]]"
+   }
+  ],
+  "proof": "Go from small subtrees to large ones. A leaf fills one position, which is a block. For v, the children are visited one after another. Their subtrees are smaller, so each fills an unbroken block that starts where the previous one ended. Together with v at the front they form one block with no gap and no outsider.",
+  "cost": "DFS enters each vertex once and scans each child link once, so the build is O(n). A query is one subtraction, O(1). The arrays hold O(n) numbers.",
+  "breaks": [
+   {
+    "if": "a value changes after the build",
+    "then": "Every prefix after its position is stale. One update costs O(n) here, or O(log n) with a Fenwick tree over the same order."
+   },
+   {
+    "if": "the query is a path instead of a subtree",
+    "then": "A root path is not contiguous: in a root with children 1 and 2, order is 0, 1, 2 and the path 0 to 2 skips position 1."
+   }
+  ],
+  "traps": [
+   "Values must be appended in DFS order, `value[order[k]]`. Prefix sums over vertex ids give wrong answers silently.",
+   "The recursion depth equals the tree height, so a path of 10⁶ vertices can overflow the call stack.",
+   "`pre` starts with one zero. Without it `pre[tin[root]]` is not zero."
+  ],
+  "worked": {
+   "inputs": {
+    "parent": "-1 0 0 1 2 1",
+    "value": "4 -2 7 3 10 6",
+    "q": "1"
+   },
+   "steps": [
+    "Children: 0 has 1 and 2, 1 has 3 and 5, 2 has 4",
+    "DFS order: 0, 1, 3, 5, 2, 4",
+    "Values in that order: 4, −2, 3, 6, 7, 10",
+    "Prefix sums: 0, 4, 2, 5, 11, 18, 28",
+    "Vertex 1 enters at 1 and its subtree has 3 vertices, so tout = 4",
+    "pre[4] − pre[1] = 11 − 4 = 7"
+   ],
+   "result": "7, which matches −2 + 3 + 6"
+  },
+  "recall": [
+   {
+    "q": "How do you test that u is an ancestor of v with these arrays?",
+    "a": "Check tin[u] ≤ tin[v] < tout[u]. Blocks are either nested or disjoint, and v lies in u's block exactly when v is in u's subtree."
+   },
+   {
+    "q": "Does the method survive visiting the children in random order?",
+    "a": "Yes. The block positions change but each subtree is still finished before DFS leaves it, which is all the proof uses."
+   },
+   {
+    "q": "How would you add x to a whole subtree and read single vertices?",
+    "a": "Keep a difference array in a Fenwick tree: add x at tin[v] and −x at tout[v]. A vertex value is the prefix sum up to its own tin."
+   }
+  ],
+  "related": [
+   "fenwick",
+   "heavy-light",
+   "tree-preorder",
+   "lca"
+  ],
+  "start": {
+   "ask": "Every vertex of a tree has a value. How large is the sum of a vertex together with everything below it? This question comes many times, for many different vertices. Example: 0 has the children 1 and 2, and 1 has the children 3 and 4. What is the sum of 1, 3 and 4?",
+   "words": [
+    {
+     "term": "Subtree of v",
+     "means": "the vertex v together with everything below it"
+    },
+    {
+     "term": "DFS",
+     "means": "depth-first search: enter a vertex, finish everything below its first child, then the next child, then leave"
+    },
+    {
+     "term": "tin and tout",
+     "means": "the position a vertex gets when DFS enters it, and the first position after its subtree"
+    },
+    {
+     "term": "Prefix sum",
+     "means": "the sum of all entries before a certain position in a row"
+    }
+   ],
+   "slow": "You could walk through the subtree for every question and add up the values. For the root this visits the whole tree. With 100 000 vertices and 100 000 questions, that can mean 10 billion visits.",
+   "trick": "Write the vertices in a row, in the order in which DFS enters them. DFS never leaves a vertex before everything below it is done. So between entering and leaving v, it writes down exactly the vertices below v and nobody else. Every subtree becomes one unbroken block of the row. Now the tree is no longer needed. The sum of a block is easy: take everything before its end and remove everything before its start.",
+   "walk": {
+    "inputs": {
+     "parent": "-1 0 0 1 1",
+     "value": "4 2 7 1 5",
+     "q": "1"
+    },
+    "steps": [
+     "DFS enters 0, then 1, then 3 and 4 below it, and last 2. The row is 0, 1, 3, 4, 2.",
+     "Vertex 1 enters at position 1. Its subtree has three vertices, so it fills the positions 1 to 3, and tout is 4.",
+     "The values in the same order are 4, 2, 1, 5, 7.",
+     "Adding them up from the left gives the prefix sums 0, 4, 6, 7, 12, 19. The entry with number 4 holds the first four values.",
+     "The sum for vertex 1 is the first four values without the first one: 12 − 4 = 8. Check: 2 + 1 + 5 = 8."
+    ]
+   },
+   "use": "When many questions or changes concern whole subtrees. The tree turns into an array, and every tool for ranges of an array works on it."
+  }
+ },
+ "small-to-large": {
+  "idea": "Only the smaller set is ever moved. What remains is an order in which each vertex is complete before it gives its set away, and a count of the moves.",
+  "when": [
+   "An answer for every subtree needs a set or map of its contents",
+   "Sets are merged and never split again",
+   "Offline queries, so child sets may be destroyed"
+  ],
+  "derive": [
+   {
+    "text": "The set of v is its own colour together with the sets of its children. Children have larger numbers here, so going from the last vertex to the first completes them first."
+   },
+   {
+    "text": "Pouring costs one insertion for each value of the poured set. The joined set is the same either way, so pour the smaller one.",
+    "math": "cost = min(|A|, |B|)"
+   },
+   {
+    "text": "`swap` exchanges two sets in one step, because only their internal addresses change places. So the larger set reaches the parent without copying."
+   },
+   {
+    "text": "Exchanging and pouring destroy the set of v. So its size has to be written down before."
+   }
+  ],
+  "proof": "When the loop reaches v, every child c > v has already been merged into v, so bag[v] holds exactly the subtree's colours. Swapping changes which container is poured, never the union, so the parent still receives A ∪ B.",
+  "cost": "Pour A into B with a = |A| ≤ |B|, and let d items be duplicates. If d ≥ a/2, count the a moves against the deleted duplicates: a ≤ 2d, and at most n copies can ever be deleted, so all these moves together are at most 2n. Otherwise the union has at least 1.5a items, so each survivor's set grew by a factor 1.5, which can happen only O(log n) times per value. The total is O(n log n) expected hash operations and O(n) memory.",
+  "breaks": [
+   {
+    "if": "the larger set is poured",
+    "then": "On a path with distinct colours the moves are 1 + 2 + … + (n − 1), which is Θ(n²)."
+   },
+   {
+    "if": "a child set is needed later",
+    "then": "It has been emptied or swapped away. Only the stored `answer` survives."
+   }
+  ],
+  "traps": [
+   "Write `swap(bag[p], bag[v])`, not a copy into a temporary: a copy restores the quadratic cost.",
+   "Record `answer[v]` before the swap. Afterwards `bag[v]` holds the parent's old set.",
+   "The reverse loop relies on parent[v] < v. With other numberings use a postorder."
+  ],
+  "worked": {
+   "inputs": {
+    "parent": "-1 0 1 1",
+    "colour": "1 2 3 2"
+   },
+   "steps": [
+    "Start: {1}, {2}, {3}, {2}",
+    "v = 3: answer 1. Pour {2} into #1, a duplicate, so #1 stays {2}. Moves 1",
+    "v = 2: answer 1. Pour {3} into #1, giving {2, 3}. Moves 2",
+    "v = 1: answer 2. #0 has size 1 < 2, so swap, then pour {1}. Moves 3",
+    "v = 0: {1, 2, 3}, answer 3"
+   ],
+   "result": "[3, 2, 1, 1] after 3 insertions"
+  },
+  "recall": [
+   {
+    "q": "Is it true that a surviving item always lands in a set at least twice its old size?",
+    "a": "No. Pour {1, 2, 3} into {1, 2, 4}: item 3 survives in a set of size 4, not 6. The bound needs the duplicate charging argument, or sizes that count multiplicity."
+   },
+   {
+    "q": "What changes if you need how often each colour occurs?",
+    "a": "Use a map from colour to count and add counts while pouring. Map size still decides which side moves, so the bound is unchanged."
+   },
+   {
+    "q": "Why does union by size in a union-find use the same idea?",
+    "a": "There a relabelled item always joins a component at least twice as big, with no duplicates, so it is relabelled at most log₂ n times."
+   }
+  ],
+  "related": [
+   "union-find",
+   "euler-tour",
+   "centroid-decomposition",
+   "mos-algorithm"
+  ],
+  "start": {
+   "ask": "Every vertex of a tree has a colour. For each vertex, how many different colours are there in its subtree, meaning the vertex and everything below it? The answer is wanted for all vertices at once.",
+   "words": [
+    {
+     "term": "Set",
+     "means": "a collection in which every value appears only once. Adding a value that is already there changes nothing"
+    },
+    {
+     "term": "Pour A into B",
+     "means": "put every value of A into B, one by one"
+    },
+    {
+     "term": "Leaf",
+     "means": "a vertex with nothing below it"
+    },
+    {
+     "term": "Hash set",
+     "means": "a set that finds or inserts a value in about one step"
+    }
+   ],
+   "slow": "Each vertex can collect the colours of its children in a new set. In a tree that is one long chain, the set at the bottom is copied at every level: 1 value, then 2, then 3, and so on up to n. For n = 100 000 vertices that makes about 5 billion copies.",
+   "trick": "Do not make a new set. When the sets of a child and its parent are joined, leave the larger one where it is and pour the smaller one into it. If the child has the larger one, the two vertices first exchange their sets, which takes one step however large they are. So a value is only moved when it is in the smaller set. There it either vanishes as a duplicate or ends up in a larger set, and neither can happen often.",
+   "walk": {
+    "inputs": {
+     "parent": "-1 0 1 1 0",
+     "colour": "1 2 3 2 1"
+    },
+    "steps": [
+     "0 has the children 1 and 4, and 1 has the children 2 and 3. The colours of 0 to 4 are 1, 2, 3, 2, 1. Work from the last vertex to the first, so children come before parents.",
+     "Vertex 4 has 1 colour. Its set {1} goes into the set {1} of 0 and changes nothing.",
+     "Vertices 3 and 2 have 1 colour each. Their sets {2} and {3} go into the set of 1, which becomes {2, 3}.",
+     "Vertex 1 is complete with 2 colours. Its set is larger than the set {1} of 0, so the two exchange sets.",
+     "Now only the single value 1 has to be poured. Vertex 0 gets {1, 2, 3}, which are 3 colours.",
+     "The answers for 0 to 4 are 3, 2, 1, 1, 1, after 4 insertions."
+    ]
+   },
+   "use": "When every subtree, or every group that is joined step by step, needs a set or a table of its contents."
+  }
+ },
+ "dynamic-segment-tree": {
+  "idea": "A missing node means the sum 0. What remains is to see which nodes one change needs, and that a question can answer from the nodes that exist.",
+  "when": [
+   "Coordinates up to 10⁹ or more with few updates",
+   "Queries arrive online, so coordinates cannot be compressed first",
+   "Many trees over one range that are later merged"
+  ],
+  "derive": [
+   {
+    "text": "A node stands for the positions lo to hi and stores their sum. The way from the root already tells lo and hi, so only the sum and the two children are saved."
+   },
+   {
+    "text": "Adding x at one position changes exactly the ranges that contain it. On each level only one range does, so they form a single way from the root to a leaf."
+   },
+   {
+    "text": "With C positions, halving until one is left takes about log₂ C steps. So q changes create at most that many nodes each.",
+    "math": "nodes ≤ 1 + q·⌈log₂ C⌉"
+   },
+   {
+    "text": "A question stops at a node outside the range (0), at a node completely inside (its stored sum) and at a missing node (0). Only in the other cases does it ask both halves."
+   }
+  ],
+  "proof": "At every moment, each stored node holds the sum of all updates inside its interval, and an absent node means there were none. An update adds x to every containing interval and creates the absent ones, so both parts persist. The query splits [l, r] into disjoint pieces whose sums are therefore right.",
+  "cost": "An update visits ⌈log₂ C⌉ + 1 nodes. A query expands at most two nodes per level, those holding the ends l and r, so it is O(log C). Memory is O(q log C).",
+  "breaks": [
+   {
+    "if": "coordinates may be negative",
+    "then": "The root covers [0, C − 1], so shift all coordinates. With negative bounds, (lo + hi) / 2 also rounds towards zero and can recurse forever."
+   },
+   {
+    "if": "range updates are added",
+    "then": "A pushed tag needs children to exist. Create both on push, or keep permanent tags that are never pushed."
+   }
+  ],
+  "traps": [
+   "`t.push_back` may move the vector. Hold indices, never a `Node&`, across it.",
+   "Use −1 or a reserved index for a missing child. Here index 0 is the root.",
+   "`lo + (hi - lo) / 2` avoids the overflow of `lo + hi` for large C."
+  ],
+  "worked": {
+   "inputs": {
+    "size": "16",
+    "positions": "3 12 3",
+    "amounts": "5 4 -2",
+    "l": "2",
+    "r": "12"
+   },
+   "steps": [
+    "Add 5 at 3: root, [0,7], [0,3], [2,3], [3]. That is 5 nodes",
+    "Add 4 at 12: root plus [8,15], [12,15], [12,13], [12]. Now 9 nodes",
+    "Add −2 at 3: no new nodes, and [2,3] becomes 5 − 2 = 3",
+    "Query [2,12]: [2,3] is covered and gives 3",
+    "[4,7] and [8,11] are missing and give 0",
+    "Leaf [12] gives 4, so 3 + 0 + 0 + 4 = 7"
+   ],
+   "result": "7, using 9 nodes instead of 31"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Dynamic tree",
+    "Compress, then Fenwick"
+   ],
+   "rows": [
+    [
+     "Needs all coordinates first",
+     "No",
+     "Yes"
+    ],
+    [
+     "Memory",
+     "O(q log C)",
+     "O(q)"
+    ],
+    [
+     "Update",
+     "O(log C)",
+     "O(log q)"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "Give a tighter node bound for q updates.",
+    "a": "The top levels are shared. Level j has at most min(2ʲ, q) nodes, so the total is about 2q + q·log₂(C/q)."
+   },
+   {
+    "q": "Why may a query never create nodes?",
+    "a": "It would be correct but would spend memory on zeros. Queries alone could then grow the tree by O(log C) nodes each."
+   },
+   {
+    "q": "Position 3 returns to value 0 after updates 5 and −5. Is the tree still right?",
+    "a": "Yes. Its nodes hold sum 0, the same as a missing node. The structure only wastes the memory."
+   }
+  ],
+  "related": [
+   "segment-tree",
+   "persistent-tree",
+   "compression",
+   "li-chao"
+  ],
+  "start": {
+   "ask": "There is a row of a billion positions, and at first every position holds 0. Some amounts are added at a few positions. In between comes the question: what is the sum from position l to position r?",
+   "words": [
+    {
+     "term": "Segment tree",
+     "means": "a tree in which each node stores the sum of one stretch. Its two children stand for the left and the right half"
+    },
+    {
+     "term": "Root",
+     "means": "the node at the top, which stands for all positions"
+    },
+    {
+     "term": "Leaf",
+     "means": "a node that stands for a single position"
+    },
+    {
+     "term": "Range 0–7",
+     "means": "the positions 0, 1, 2 and so on up to 7"
+    }
+   ],
+   "slow": "An array with a billion entries takes several gigabytes, and a full segment tree takes even twice as much. But if only 1000 positions are ever used, almost all of this memory holds zeros.",
+   "trick": "Build only what is needed. At first the tree has nothing but its root. An added amount concerns only the nodes on the way from the root to its position, so walk down and create a node only where one is missing. If a question later reaches a missing node, nothing was ever added there, so its sum is 0. For a billion positions the way down has about 30 steps. So 1000 changes need at most about 30 000 nodes instead of two billion.",
+   "walk": {
+    "inputs": {
+     "size": "8",
+     "positions": "5 1",
+     "amounts": "4 3",
+     "l": "0",
+     "r": "5"
+    },
+    "steps": [
+     "There are 8 positions. Add 4 at position 5. The way leads through the ranges 0–7, 4–7, 4–5 and 5. Three nodes are created, and each on this way now has the sum 4.",
+     "Add 3 at position 1. The way is 0–7, 0–3, 0–1, 1. The root rises to 7, and three more nodes are created.",
+     "Question: what is the sum of 0–5? The root 0–7 covers more than that, so ask both halves.",
+     "0–3 lies completely inside. Take its stored sum 3 without going deeper.",
+     "4–7 is only partly inside. Its left half 4–5 gives 4, and its right half 6–7 lies outside.",
+     "The sum is 3 + 4 = 7. The tree has 7 nodes, a full one would have 15."
+    ]
+   },
+   "use": "When the positions can be huge numbers, such as times or coordinates, but only few of them are used and you do not know them in advance."
+  }
+ },
+ "merge-sort-tree": {
+  "idea": "Sorted pieces make counting quick. What remains is that every range needs only few pieces, and that all pieces together are not too large.",
+  "when": [
+   "Count values ≤ x, or between two bounds, inside [l, r]",
+   "Queries must be answered online",
+   "The array does not change"
+  ],
+  "derive": [
+   {
+    "text": "In one sorted list, the number of values ≤ x equals the position of the first value larger than x.",
+    "math": "count = upper_bound(x) − begin"
+   },
+   {
+    "text": "If a range is cut into pieces that do not overlap, the counts of the pieces add up to the count of the range."
+   },
+   {
+    "text": "Walk down from the root. A segment outside the range counts 0, and a segment completely inside is searched as a whole. Only a segment that crosses an end of the range asks both children."
+   },
+   {
+    "text": "A range has only two ends. So on every level at most two segments are searched.",
+    "math": "pieces ≤ 2·log₂ n"
+   },
+   {
+    "text": "The sorted list of a segment is the merge of the lists of its two halves. That takes one step per number."
+   }
+  ],
+  "proof": "A single number is sorted, and `merge` of two sorted lists is sorted and holds exactly the segment's values. A query returns 0 on disjoint nodes, an exact count on covered ones, and otherwise adds two halves that partition the segment. Every index of [l, r] is counted once.",
+  "cost": "Each value appears once per level over ⌈log₂ n⌉ + 1 levels, so building and memory are O(n log n). A query does O(log n) binary searches of O(log n) each, O(log² n).",
+  "breaks": [
+   {
+    "if": "one value is updated",
+    "then": "It sits in log n sorted lists, and erasing from a vector is linear, so the root alone costs O(n)."
+   },
+   {
+    "if": "you need the k-th smallest instead",
+    "then": "Counts per piece do not reveal it. You must binary search on x around the query, O(log³ n). A wavelet tree does it in O(log C)."
+   }
+  ],
+  "traps": [
+   "Use `upper_bound` for ≤ x. `lower_bound` drops every value equal to x.",
+   "`back_inserter` needs an empty target list. Building twice into the same tree doubles it.",
+   "An empty array calls build(1, 0, −1), which goes on to read a[0] of an empty vector. Guard n = 0."
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "4 1 3 2",
+    "l": "1",
+    "r": "3",
+    "x": "2"
+   },
+   "steps": [
+    "Lists: [0,1] holds {1, 4}, [2,3] holds {2, 3}, the root holds {1, 2, 3, 4}",
+    "Query [1,3] splits into leaf [1,1] = {1} and node [2,3]",
+    "Leaf {1}: values ≤ 2 number 1",
+    "Node {2, 3}: upper_bound(2) is position 1, so 1",
+    "1 + 1 = 2"
+   ],
+   "result": "2, namely the values 1 and 2"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Merge sort tree",
+    "Offline Fenwick",
+    "Wavelet tree"
+   ],
+   "rows": [
+    [
+     "Query",
+     "O(log² n)",
+     "O(log n)",
+     "O(log C)"
+    ],
+    [
+     "Online",
+     "Yes",
+     "No",
+     "Yes"
+    ],
+    [
+     "k-th smallest",
+     "O(log³ n)",
+     "No direct way",
+     "O(log C)"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "How do you count values in [a, b] with this structure?",
+    "a": "Compute atMost(b) − atMost(a − 1). Both counts use the same pieces, so the bound stays O(log² n)."
+   },
+   {
+    "q": "How does fractional cascading remove one log factor?",
+    "a": "Store for each position in a node's list where it falls in each child list. One binary search at the root is enough, then every step down is O(1)."
+   },
+   {
+    "q": "Why is the total memory n log n and not 4n lists of length n?",
+    "a": "The lists on one level partition the array, so each level stores exactly n values however many nodes it has."
+   }
+  ],
+  "related": [
+   "merge",
+   "segment-tree",
+   "wavelet-tree",
+   "persistent-tree"
+  ],
+  "start": {
+   "ask": "A list of numbers never changes. Many questions of this form come in: how many numbers between the indexes l and r are at most x? For 4, 1, 3, 2, how many of the last three numbers are at most 2?",
+   "words": [
+    {
+     "term": "Segment",
+     "means": "a stretch of neighbouring entries, such as the indexes 2 to 3"
+    },
+    {
+     "term": "Merge",
+     "means": "combine two sorted lists into one sorted list"
+    },
+    {
+     "term": "Binary search",
+     "means": "find a place in a sorted list by halving it again and again"
+    },
+    {
+     "term": "Leaf",
+     "means": "a node of the tree that stands for a single entry"
+    }
+   ],
+   "slow": "You could go through the range for every question and compare each number with x. With 100 000 numbers and as many questions, that is up to 10 billion comparisons.",
+   "trick": "In a sorted list the question is easy: all numbers up to x stand in front, so a binary search finds how many there are. We cannot keep a sorted copy of every possible range, because there are far too many. But halves, quarters, eighths and so on are enough. Any range can be put together from a few such pieces. Merge sort produces exactly these sorted pieces on its way, so keep them all instead of throwing them away. Then search each piece and add the counts.",
+   "walk": {
+    "inputs": {
+     "nums": "4 1 3 2",
+     "l": "1",
+     "r": "3",
+     "x": "2"
+    },
+    "steps": [
+     "The list is 4, 1, 3, 2. Each single number is already sorted.",
+     "Merging gives the sorted halves 1 4 and 2 3, and then the whole list 1 2 3 4. All of them are kept.",
+     "How many numbers at the indexes 1 to 3 are at most 2? The range consists of index 1 alone and the right half 2–3.",
+     "Index 1 holds 1, which is at most 2. That gives 1.",
+     "The right half is sorted as 2 3. One of its numbers is at most 2. That gives 1 more.",
+     "Together there are 1 + 1 = 2 such numbers."
+    ]
+   },
+   "use": "When you must count numbers below a limit inside many different ranges, and the list itself stays unchanged."
+  }
+ },
+ "wavelet-tree": {
+  "idea": "At each node the question becomes the same question for half of the values. What remains is to find where the range lies in the chosen part, using only two counts.",
+  "when": [
+   "k-th smallest inside many ranges [l, r]",
+   "Counting or ranking inside a range on a static array",
+   "The value range is small or can be compressed"
+  ],
+  "derive": [
+   {
+    "text": "A node is responsible for the values lo to hi. Values up to the middle go left and the others right, both in their old order."
+   },
+   {
+    "text": "Store how many of the first i numbers went left.",
+    "math": "toLeft[i] = #{ j < i : a[j] ≤ mid }"
+   },
+   {
+    "text": "The old order is kept, so the numbers of the range stand side by side in the left part as well. In front of them are only those that went left before l. From here on, r is the first index after the range.",
+    "math": "left range = [toLeft[l], toLeft[r])"
+   },
+   {
+    "text": "All other numbers went right. So subtract what went left.",
+    "math": "right range = [l − toLeft[l], r − toLeft[r])"
+   },
+   {
+    "text": "Let c = toLeft[r] − toLeft[l] be the small numbers of the range. If k ≤ c, look for number k on the left. If not, skip these c smaller ones and look for number k − c on the right."
+   }
+  ],
+  "proof": "At every step the answer is the k-th smallest among elements [l, r) of the current node. Every left value is smaller than every right value, so the choice by c preserves it, and stability makes the mapped range exact. At lo = hi all remaining values equal lo.",
+  "cost": "Each level halves the value range, so the depth is ⌈log₂ C⌉. Every element is stored once per level: O(n log C) time and memory. A query does two lookups per level, O(log C).",
+  "breaks": [
+   {
+    "if": "the partition is unstable",
+    "then": "The range is no longer contiguous in the child. The counts stay right but point at the wrong elements."
+   },
+   {
+    "if": "k exceeds r − l + 1",
+    "then": "The code has no check. It walks outside the range and returns a value that may not be in it."
+   }
+  ],
+  "traps": [
+   "`toLeft` has length n + 1 and starts with 0. That is what makes the half-open lookup work.",
+   "`++r` converts the inclusive input. Forgetting it drops the last element.",
+   "`t[id]` is written after the recursive calls, because `push_back` can move the vector."
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "3 1 4 1 5",
+    "l": "1",
+    "r": "4",
+    "k": "3"
+   },
+   "steps": [
+    "Root covers [1, 5] with mid 3. Left gets 3, 1, 1 and right gets 4, 5",
+    "toLeft = 0, 1, 2, 2, 3, 3",
+    "Range [1, 5): a = toLeft[1] = 1, b = toLeft[5] = 3, so 2 values are left",
+    "k = 3 > 2: go right with k = 1, l = 1 − 1 = 0, r = 5 − 3 = 2",
+    "Node [4, 5] with mid 4: toLeft = 0, 1, 1, so 1 value is left",
+    "k = 1 ≤ 1: go left to the leaf for value 4"
+   ],
+   "result": "4, since 1, 4, 1, 5 sorts to 1, 1, 4, 5"
+  },
+  "recall": [
+   {
+    "q": "How would you count the values ≤ x in [l, r]?",
+    "a": "Descend towards x. When x > mid, add the left count and go right. Otherwise go left. At the leaf add the remaining range length. That is O(log C)."
+   },
+   {
+    "q": "Why must equal values never be split between children?",
+    "a": "The descent compares only with mid. All copies of a value follow the same path, so a leaf holds exactly one value and lo is the answer."
+   },
+   {
+    "q": "How does compressing values to ranks change the bounds?",
+    "a": "C becomes at most n, so the bounds turn into O(n log n) and O(log n). Order is preserved, so the k-th rank maps back to the k-th value."
+   }
+  ],
+  "related": [
+   "merge-sort-tree",
+   "quickselect",
+   "persistent-tree",
+   "compression"
+  ],
+  "start": {
+   "ask": "A list of numbers never changes. Many questions of this form come in: if you sorted only the numbers between the indexes l and r, which one would stand at place k? For 3, 1, 4, 2, what is the second smallest of the last three numbers?",
+   "words": [
+    {
+     "term": "k-th smallest",
+     "means": "the number at place k after sorting, so k = 1 is the smallest"
+    },
+    {
+     "term": "Border",
+     "means": "the value in the middle: smaller or equal numbers go left, larger ones go right"
+    },
+    {
+     "term": "Leaf",
+     "means": "a node in which only one value is possible"
+    },
+    {
+     "term": "Range",
+     "means": "the entries between two indexes of a list"
+    }
+   ],
+   "slow": "You could copy the range and sort it for every question. For a range of 100 000 numbers that is well over a million steps, and with thousands of questions it takes far too long.",
+   "trick": "Ask by value, not by position: is the answer one of the small or one of the large numbers? For this, split the whole list once at a border value, and keep the order inside both parts. Also write down, for each position, how many numbers before it went left. Two of these counts tell at once how many numbers of the range are small. If there are at least k, the answer is among them. Otherwise it is among the large ones. Then do the same again in that part, until only one value is possible.",
+   "walk": {
+    "inputs": {
+     "nums": "3 1 4 2",
+     "l": "1",
+     "r": "3",
+     "k": "2"
+    },
+    "steps": [
+     "The values go from 1 to 4, and the border is 2. So 1 and 2 go left, 3 and 4 go right.",
+     "The counts of numbers that went left are 0, 0, 1, 1, 2: before index 1 there were 0, and up to index 3 there are 2.",
+     "The range is 1, 4, 2. Of these, 2 − 0 = 2 numbers went left. We want number 2, so the answer is on the left.",
+     "The left part is the list 1, 2, and its border is 1. Only 1 number of the range goes left there.",
+     "2 is more than 1, so the answer is on the right. One smaller number is skipped, so look for number 2 − 1 = 1 there.",
+     "Only the value 2 is possible in that node. The answer is 2."
+    ]
+   },
+   "use": "When you need the median or the k-th smallest number of many different ranges of a fixed list."
+  }
+ },
+ "splay-tree": {
+  "idea": "Every use moves the reached node to the root. What remains is which rotations to choose, so that the whole way becomes shorter and not only the way to one node.",
+  "when": [
+   "Accesses cluster on a few keys that change over time",
+   "Sequences that need split and join",
+   "A total bound over many operations is enough"
+  ],
+  "derive": [
+   {
+    "text": "One rotation lifts x above its parent. Only the subtree between the two changes sides, so the sorted order stays."
+   },
+   {
+    "text": "Lifting only x, one rotation at a time, does not help in a long chain. All other nodes stay about as deep as before."
+   },
+   {
+    "text": "If x and its parent p lean to the same side (zig-zig), rotate p above the grandparent g first, then x above p. What hangs below x rises by two levels as well."
+   },
+   {
+    "text": "If they lean to different sides (zig-zag), rotate x twice. If p is already the root (zig), one rotation finishes the work."
+   },
+   {
+    "text": "To measure how well shaped the tree is, let s(v) be the number of nodes in the subtree of v. The sum below is large for chains and small for flat trees. A slow access makes it fall.",
+    "math": "r(v) = log₂ s(v),  Φ = Σ r(v)"
+   }
+  ],
+  "proof": "Rotations preserve inorder, so the search order always holds. For zig-zig, writing r′ for new ranks, the cost (two rotations plus the change of Φ) is 2 + r′(p) + r′(g) − r(x) − r(p) ≤ 2 + r′(x) + r′(g) − 2r(x). As s(x) + s′(g) ≤ s′(x), the shape of the logarithm gives r(x) + r′(g) ≤ 2r′(x) − 2. Hence the cost is at most 3(r′(x) − r(x)).",
+  "cost": "The zig-zag step has the same bound and the final zig adds 1. Added over the whole way, everything between start and end cancels, and 3·log₂ n + 1 remains. So over many accesses the average is O(log n) each. One access can still take O(n). Memory is O(n).",
+  "breaks": [
+   {
+    "if": "zig-zig rotates x twice instead",
+    "then": "The 2 is no longer paid for. Cyclic access to n keys in order then costs Θ(n) each."
+   },
+   {
+    "if": "a failed find does not splay the last node",
+    "then": "A deep miss costs O(n) and can be repeated for ever without improving the tree."
+   }
+  ],
+  "traps": [
+   "`find` changes the tree, so it cannot be const and concurrent readers need a lock.",
+   "Update the parent of the moved middle subtree, `t[t[x].r].p = p`, only if it exists.",
+   "In zig-zig, `rotate(p)` comes first. The reversed order still sorts correctly, so tests on output miss it."
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "10 20 30",
+    "x": "10"
+   },
+   "steps": [
+    "Insert 10: root 10",
+    "Insert 20 to the right of 10, zig: root 20 with left child 10",
+    "Insert 30 to the right of 20, zig: root 30, left 20, left 10. A path",
+    "Find 10: compare 30, 20, 10. Both links lean left, so zig-zig",
+    "Rotate 20 over 30: root 20 with children 10 and 30",
+    "Rotate 10 over 20: root 10, right 20, right 30"
+   ],
+   "result": "Found, and 10 is the root"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Splay",
+    "Red-black"
+   ],
+   "rows": [
+    [
+     "Worst single access",
+     "O(n)",
+     "O(log n)"
+    ],
+    [
+     "Extra data per node",
+     "None",
+     "One colour bit"
+    ],
+    [
+     "Read changes the tree",
+     "Yes",
+     "No"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "Sorted insertion builds a path here. Why does that not break the bound?",
+    "a": "Each of those insertions costs O(1), while the potential rises. The first deep access pays from that stored potential."
+   },
+   {
+    "q": "Where exactly is the inequality r(x) + r′(g) ≤ 2r′(x) − 2 used?",
+    "a": "It turns the constant 2 (two rotations) into rank difference. Without it each step would add a constant and long paths would cost their length."
+   },
+   {
+    "q": "How do you split the tree at key k?",
+    "a": "Splay the last node reached when searching for k. The root then separates the keys, and cutting one child link finishes in O(1)."
+   }
+  ],
+  "related": [
+   "avl",
+   "treap",
+   "red-black-tree",
+   "bst-insert"
+  ],
+  "start": {
+   "ask": "How can you store numbers so that each one is found quickly, and those you use often are found fastest? The tree may rearrange itself while it is used.",
+   "words": [
+    {
+     "term": "Search tree",
+     "means": "a tree in which everything left of a node is smaller and everything right of it is larger"
+    },
+    {
+     "term": "Rotation",
+     "means": "lift a node above its parent. The sorted order stays as it was"
+    },
+    {
+     "term": "Splay",
+     "means": "move a node to the root by a series of rotations"
+    },
+    {
+     "term": "Grandparent",
+     "means": "the parent of the parent"
+    }
+   ],
+   "slow": "If you insert sorted numbers into a plain search tree, each one lands to the right of the last. The tree becomes a chain. Finding a number deep in it takes up to n steps, and asking for it again takes just as many, because nothing has improved.",
+   "trick": "After every search or insertion, move the node you reached to the root. The next search for it takes one step. The important part is how it is moved: always look at the node, its parent and its grandparent together. If both links lean to the same side, rotate the parent up first and then the node. This also brings the other nodes of the long way closer to the root. So one slow search repairs the tree for the following ones.",
+   "walk": {
+    "inputs": {
+     "nums": "3 5 8",
+     "x": "3"
+    },
+    "steps": [
+     "Insert 3, then 5. The 5 is larger and goes to the right of 3. One rotation makes it the root, with 3 on its left.",
+     "Insert 8. It goes to the right of 5, and one rotation makes it the root. Now 8, 5, 3 form a chain to the left.",
+     "Search 3: it is smaller than 8 and smaller than 5, so it is found at the end of the chain.",
+     "Both links lean to the left. So first rotate the parent 5 above 8. Now 5 has the children 3 and 8.",
+     "Then rotate 3 above 5. The number 3 is the root, and the next search for it takes a single step."
+    ]
+   },
+   "use": "When a few keys are used again and again, or when a sorted sequence must often be cut and joined."
+  }
+ },
+ "red-black-tree": {
+  "idea": "The two rules keep the tree flat. What remains is to prove that they are enough, and to repair two reds in a row without breaking the first rule.",
+  "when": [
+   "An ordered map or set with guaranteed O(log n) updates",
+   "Many inserts and deletes relative to lookups",
+   "Explaining what `std::map` promises"
+  ],
+  "derive": [
+   {
+    "text": "Rules: the root is black, a red node has only black children, and every way down from a node has the same number of black nodes. This number is called the black height."
+   },
+   {
+    "text": "A subtree with black height b has at least 2ᵇ − 1 nodes, because each child has black height at least b − 1.",
+    "math": "n ≥ 2·(2ᵇ⁻¹ − 1) + 1 = 2ᵇ − 1"
+   },
+   {
+    "text": "On any way down, at least half of the nodes are black. So the height h is at most 2b.",
+    "math": "h ≤ 2·log₂(n + 1)"
+   },
+   {
+    "text": "A new node x is red. The black heights stay equal, so only a red parent can be a problem."
+   },
+   {
+    "text": "Red uncle: make parent and uncle black and the grandparent red. Each way below still has the same number of black nodes. The problem can only appear again two levels higher."
+   },
+   {
+    "text": "Black or missing uncle: if x is on the inner side, rotate it above its parent first. Then rotate the parent above the grandparent and exchange their colours. The top is black again, so the repair ends."
+   }
+  ],
+  "proof": "At every moment black heights are equal and the only possible violation is x red with a red parent. A red parent is not the root, so the grandparent exists and is black. Each case keeps black heights. Recolouring moves x closer to the root and rotation removes the violation, so the loop ends with a valid tree.",
+  "cost": "Descent takes at most 2·log₂(n + 1) steps, recolouring climbs two levels at a time, and at most two rotations occur. That is O(log n) per insert with O(n) nodes.",
+  "breaks": [
+   {
+    "if": "a new node is inserted black",
+    "then": "One path gains a black node and all others do not. This is harder to repair than red-red, which is local."
+   },
+   {
+    "if": "recolouring is used with a black uncle",
+    "then": "Blackening only the parent adds a black node on one side: black heights below g differ by one."
+   }
+  ],
+  "traps": [
+   "Null children count as black. `isRed(-1)` must return false.",
+   "After the bent case, set `p = x`, or the second rotation lifts the wrong node.",
+   "Finish with `t[root].red = false`: recolouring can redden the root."
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "1 2 3 4 5"
+   },
+   "steps": [
+    "1: becomes the black root. 2: red right child",
+    "3: red under red 2, uncle null. Rotate 2 over 1: root 2 black, 1 and 3 red",
+    "4: red under red 3, uncle 1 red. Blacken 1 and 3, redden 2, then the root goes black",
+    "5: red under red 4, uncle null. Rotate 4 over 3 and swap colours: 4 black, 3 and 5 red",
+    "Black height: every path from 2 has 2 black nodes"
+   ],
+   "result": "Root 2 with children 1 and 4, and 4 has red children 3 and 5"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Red-black",
+    "AVL"
+   ],
+   "rows": [
+    [
+     "Height bound",
+     "2·log₂ n",
+     "1.44·log₂ n"
+    ],
+    [
+     "Rotations per insert",
+     "≤ 2",
+     "≤ 2"
+    ],
+    [
+     "Rotations per delete",
+     "≤ 3",
+     "O(log n)"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "Why can the conflict not continue after a rotation?",
+    "a": "The subtree's new top is black and its black height is what it was. The node above sees no change."
+   },
+   {
+    "q": "How does this tree relate to a B-tree of minimum degree 2?",
+    "a": "Merge each red node into its black parent. Nodes then hold 1 to 3 keys and all leaves have equal depth, and the recolouring case is a node split."
+   },
+   {
+    "q": "When does the black height of the whole tree grow?",
+    "a": "Only when recolouring reddens the root and it is blackened at the end. All paths gain one black node at once."
+   }
+  ],
+  "related": [
+   "avl",
+   "b-tree",
+   "splay-tree",
+   "treap"
+  ],
+  "start": {
+   "ask": "How can you keep numbers sorted in a tree while new ones keep arriving, so that every search stays fast? This must hold for every order of arrival, even if the numbers come already sorted.",
+   "words": [
+    {
+     "term": "Search tree",
+     "means": "a tree in which everything left of a node is smaller and everything right of it is larger"
+    },
+    {
+     "term": "Uncle",
+     "means": "the other child of the grandparent, so the brother or sister of the parent"
+    },
+    {
+     "term": "Rotation",
+     "means": "lift a node above its parent. The sorted order stays as it was"
+    },
+    {
+     "term": "Way down",
+     "means": "a path from the root to an empty place"
+    }
+   ],
+   "slow": "A plain search tree puts each new number at the bottom and never repairs anything. If the numbers come sorted, each lands below the last. The tree is then a chain, and a search among a million numbers takes up to a million steps instead of about 20 to 40.",
+   "trick": "Colour every node red or black and keep two rules. First: every way down passes the same number of black nodes. Second: a red node never has a red child. Then the shortest way is all black, and the longest one alternates between black and red. So no way is more than about twice as long as another. A new node is red, so the first rule stays true by itself. Only two reds in a row can appear, and that is repaired nearby with new colours or a rotation.",
+   "walk": {
+    "inputs": {
+     "nums": "10 20 30 40"
+    },
+    "steps": [
+     "10 becomes the root, and the root is made black. 20 goes to its right as a red node. No rule is broken.",
+     "30 goes below 20 as a red node. Now two reds follow each other, and there is no uncle.",
+     "Rotate 20 above 10 and exchange their colours. The black 20 is on top, with the red nodes 10 and 30 below it.",
+     "40 goes below 30. Again two reds follow each other, but this time the uncle 10 is red too.",
+     "Make 30 and 10 black and 20 red. All ways still have equally many black nodes. The root is made black again at the end.",
+     "Four numbers are stored, and the longest way has three nodes: 20, 30, 40. A plain tree would be a chain of four."
+    ]
+   },
+   "use": "When data must stay sorted while it changes all the time. In most C++ libraries `std::map` and `std::set` work this way."
+  }
+ },
+ "b-tree": {
+  "idea": "Full nodes are split, and only a new root makes the tree higher. What remains is to choose the limits, so that both halves are allowed and there is always room above.",
+  "when": [
+   "Data larger than memory, read in pages",
+   "Database or file system index with range scans",
+   "Cache misses dominate the running time"
+  ],
+  "derive": [
+   {
+    "text": "Fix the minimum degree t. Every node except the root holds between t − 1 and 2t − 1 keys. A node with k keys has k + 1 children, one for each gap."
+   },
+   {
+    "text": "The upper limit fits a split exactly: a full node gives two smallest allowed nodes and one key in the middle.",
+    "math": "2t − 1 = (t − 1) + 1 + (t − 1)"
+   },
+   {
+    "text": "The middle key goes up into the parent, so the parent must have room. Therefore split every full child on the way down, before entering it."
+   },
+   {
+    "text": "A full root has no parent. Put an empty node above it first. Only here does the height grow, for all leaves together."
+   },
+   {
+    "text": "Below the root there are at least 2 nodes, and each further level has at least t times as many. This limits the height h.",
+    "math": "n ≥ 2tʰ − 1, so h ≤ logₜ((n + 1) / 2)"
+   }
+  ],
+  "proof": "The node being visited is never full. It holds for the root after the first check and for each child after a split. So the promoted key fits, the leaf has room for x, and split halves have the legal t − 1 keys. Splits never change a leaf's depth relative to other leaves.",
+  "cost": "There are O(logₜ n) levels. A split or an insertion shifts O(t) keys, so CPU time is O(t·logₜ n), with only O(logₜ n) page accesses. Memory is O(n) since nodes are at least about half full.",
+  "breaks": [
+   {
+    "if": "a node may hold at most 2t − 2 keys",
+    "then": "Splitting leaves 2t − 3 keys for two halves that need 2t − 2. One half is too small."
+   },
+   {
+    "if": "t = 1",
+    "then": "The minimum is 0 keys, so empty nodes are legal and the height bound disappears."
+   }
+  ],
+  "traps": [
+   "After a split compare x with the promoted key: it may equal x or send x to the new right child.",
+   "Take the references `a` and `c` after `push_back`, which can move all nodes.",
+   "A leaf has no `kids`. Resizing them unconditionally would create children numbered 0."
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "1 2 3 4 5 6",
+    "degree": "2"
+   },
+   "steps": [
+    "Limit is 2·2 − 1 = 3 keys. After 1, 2, 3 the root leaf is full",
+    "Insert 4: new root, middle key 2 moves up, leaves [1] and [3], then [3 4]",
+    "Insert 5: the leaf becomes [3 4 5], now full",
+    "Insert 6: split that leaf first, 4 moves up, root [2 4], leaves [1] [3] [5]",
+    "6 > 4, so it enters the last leaf: [5 6]"
+   ],
+   "result": "Root [2 4] over leaves [1], [3] and [5 6]"
+  },
+  "recall": [
+   {
+    "q": "How many keys at most fit in height h?",
+    "a": "Every node full gives (2t)ʰ⁺¹ − 1 keys, from 2t − 1 keys times the geometric sum of (2t)ⁱ."
+   },
+   {
+    "q": "What does splitting on the way down cost compared with splitting on the way back up?",
+    "a": "It may split a node that did not need it, but one downward pass suffices. No parent pages must be revisited or kept locked."
+   },
+   {
+    "q": "Why do databases usually store records only in the leaves (B+ trees)?",
+    "a": "Inner nodes then hold only keys, so more fit per page and the tree is lower. Linked leaves make a range scan sequential."
+   }
+  ],
+  "related": [
+   "red-black-tree",
+   "avl",
+   "skip-list",
+   "binary-search"
+  ],
+  "start": {
+   "ask": "How can you find one of a billion sorted keys on a disk with only a few reads? New keys must also be easy to add.",
+   "words": [
+    {
+     "term": "Key",
+     "means": "a number by which data is found"
+    },
+    {
+     "term": "Node",
+     "means": "here a block that holds several sorted keys and is read from the disk as a whole"
+    },
+    {
+     "term": "Leaf",
+     "means": "a node without children. New keys are always put into a leaf"
+    },
+    {
+     "term": "Minimum degree t",
+     "means": "the number that sets the size of a node: it may hold up to 2t − 1 keys"
+    },
+    {
+     "term": "Split",
+     "means": "cut a full node into two halves and move its middle key up"
+    }
+   ],
+   "slow": "A binary tree has one key per node, so a billion keys need about 30 levels. Every level is another read from the disk. Reading takes far longer than comparing, so almost the whole time is spent waiting for 30 reads.",
+   "trick": "Put many keys into one node, as many as one read brings anyway. If a node has hundreds of children, about four levels are enough for a billion keys. To keep the tree balanced, it grows at the top and not at the bottom. A full node is split: its middle key moves up into the parent, and the two halves become neighbours. If the root is full, a new root is placed above it. This is the only moment when the tree becomes higher, and it happens to all leaves together.",
+   "walk": {
+    "inputs": {
+     "nums": "3 7 5 9 6",
+     "degree": "2"
+    },
+    "steps": [
+     "The degree is 2, so a node holds up to 3 keys. The keys 3, 7 and 5 fit into the first leaf: 3 5 7.",
+     "Now 9 arrives, but the node is full. The middle key 5 moves up and becomes the new root. 3 stays left, 7 goes right.",
+     "9 is larger than 5, so it goes into the right leaf: 7 9.",
+     "6 is larger than 5 too. The right leaf still has room: 6 7 9.",
+     "The tree has 3 nodes: the root 5 above the leaves 3 and 6 7 9. Both leaves are on the same level."
+    ]
+   },
+   "use": "When data lies on a disk or another slow memory. Databases and file systems find their entries this way."
+  }
+ },
+ "skip-list": {
+  "idea": "The coin gives about half as many numbers on each higher level. What remains is how many links this costs, and how a search also finds the place for a new number.",
+  "when": [
+   "Ordered set with simple code and no rotations",
+   "Concurrent ordered maps, where local link changes help",
+   "Range scans after a search"
+  ],
+  "derive": [
+   {
+    "text": "A number reaches level i only if the coin shows heads i times in a row.",
+    "math": "P(height > i) = 2⁻ⁱ"
+   },
+   {
+    "text": "So the average number of links per number is small, and the memory stays proportional to n.",
+    "math": "1 + 1/2 + 1/4 + … < 2"
+   },
+   {
+    "text": "A search goes right while the next number is smaller than the target, and then down. On each level it stops at the last number before the target."
+   },
+   {
+    "text": "Those stopping places are exactly the nodes after which a new tower has to be linked in, one on each of its levels. So remember them during the search."
+   }
+  ],
+  "proof": "The current node's key is always below the target. When a level is finished, the next key on it is not below the target. On level 0 all nodes are present, so the next node is the smallest key ≥ target. It equals the target exactly when the target is stored.",
+  "cost": "Read the search path backwards: at each node it climbs with probability 1/2 or steps left. So about 2 steps are expected per level, and log₂ n levels give O(log n). If no tower grows, everything is on level 0: O(n) worst. Expected space is O(n).",
+  "breaks": [
+   {
+    "if": "LEVELS stays 4 while n grows",
+    "then": "The top lane still has about n/8 nodes, so search is Θ(n). The O(log n) bound needs about log₂ n levels."
+   },
+   {
+    "if": "heights depend on the keys",
+    "then": "Somebody can choose keys that all get height 1, which is a plain linked list."
+   }
+  ],
+  "traps": [
+   "The coin uses the top bit, `state >> 31`. The lowest bit of this generator just alternates.",
+   "Look for duplicates before drawing the height, or repeated keys change the random sequence.",
+   "Link the new node to its successor first. Reversing the two lines makes it point to itself."
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "30 10 50 20 40 60",
+    "x": "40",
+    "seed": "7"
+   },
+   "steps": [
+    "Heights drawn: 30 → 2, 10 → 1, 50 → 1, 20 → 2, 40 → 4, 60 → 1",
+    "Level 3: next is 40, not below 40. Drop. Level 2: the same",
+    "Level 1: 20 < 40, move. 30 < 40, move. Next is 40, drop",
+    "Level 0: the next key after 30 is 40, stop",
+    "The next node on level 0 has key 40"
+   ],
+   "result": "Found after 2 moves right; the bottom list alone needs 3 (10, 20, 30)"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Skip list",
+    "Balanced tree"
+   ],
+   "rows": [
+    [
+     "Search",
+     "O(log n) expected",
+     "O(log n) worst"
+    ],
+    [
+     "Links per node",
+     "2 expected",
+     "2, often plus parent"
+    ],
+    [
+     "Repair on insert",
+     "None",
+     "Rotations"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "Does sorted input hurt a skip list?",
+    "a": "No. Heights are independent of keys and of insertion order, so the shape has the same distribution for every order."
+   },
+   {
+    "q": "With promotion probability p, what are the expected costs?",
+    "a": "Links per node are 1/(1 − p). The search takes about log base 1/p of n levels with 1/p steps each. p = 1/4 saves memory at similar speed."
+   },
+   {
+    "q": "How do you delete a key?",
+    "a": "Run `before(key)` and, on each level where the saved node points to the key's node, bypass it. Levels above its height are untouched."
+   }
+  ],
+  "related": [
+   "treap",
+   "red-black-tree",
+   "binary-search",
+   "hash-probing"
+  ],
+  "start": {
+   "ask": "How can you keep numbers in sorted order so that finding one and adding one are both fast? And can it be done without the complicated repairs of a balanced tree?",
+   "words": [
+    {
+     "term": "Linked list",
+     "means": "nodes in a row, where each node knows only the next one"
+    },
+    {
+     "term": "Level",
+     "means": "one of several lists on top of each other. Level 0 at the bottom holds all numbers"
+    },
+    {
+     "term": "Tower",
+     "means": "one number together with all the levels on which it appears"
+    },
+    {
+     "term": "Head",
+     "means": "a start node in front of all numbers"
+    }
+   ],
+   "slow": "In a sorted linked list you can only go from one node to the next. You cannot jump into the middle. So to find a number among a million you pass half a million others on average.",
+   "trick": "Build fast lanes above the list, like an express train above a local train. The lane on level 1 holds only about half of the numbers, level 2 a quarter, and so on. Start on the top lane. Go right as long as the next number is still too small, and go down when it is not. One move on a high lane passes many numbers at once. To decide how high a new number reaches, flip a coin: as long as it shows heads, it gets one more level. So nothing has to be rebalanced.",
+   "walk": {
+    "inputs": {
+     "nums": "30 10 40",
+     "x": "40",
+     "seed": "7"
+    },
+    "steps": [
+     "Insert 30, 10 and 40. Here the coin gives 30 a tower with two levels, and 10 and 40 only one.",
+     "Level 0 now holds 10, 30, 40. Level 1 holds only 30. The two highest levels are empty.",
+     "Search 40. Levels 3 and 2 have no numbers, so go down.",
+     "On level 1 the next number is 30, which is smaller. Move right to 30. This passes the 10 without looking at it.",
+     "After 30, level 1 ends. Go down to level 0. The next number there is 40, which is not smaller, so stop.",
+     "The next number on level 0 is 40, so it is found. Only one move to the right was needed."
+    ]
+   },
+   "use": "When you need a sorted collection with simple code, or when several threads change it at the same time."
+  }
+ },
+ "lru-cache": {
+  "idea": "The row knows the oldest entry, and the map knows the place of each key. What remains is to keep both in step at every operation.",
+  "when": [
+   "Fixed capacity with eviction of the least recently used item",
+   "Both lookup and reordering must be O(1)",
+   "Recent use predicts near-future use"
+  ],
+  "derive": [
+   {
+    "text": "Keep the entries in order of their last use, newest first. Then the last entry is the one that has to leave."
+   },
+   {
+    "text": "Every use moves one entry from somewhere in the row to the front. In an array this would shift many others. In a list with links in both directions, only a few links change."
+   },
+   {
+    "text": "To take an entry out, you need its node. Walking through the list would be slow, so the map stores for each key an iterator, which is a pointer to its node."
+   },
+   {
+    "text": "When the last entry leaves, its key must also be removed from the map. That is why each node stores its key together with the value."
+   }
+  ],
+  "proof": "After every operation the list and the map hold the same keys, each map entry points to its node, and the list is sorted by last use. `get` and an update move the used key to the front, an insertion adds it there, and eviction removes the same key from both. So the last node is always the least recently used.",
+  "cost": "Each operation does a constant number of map operations and link changes: O(1) expected, because hashing may collide. Both structures hold at most `capacity` entries.",
+  "breaks": [
+   {
+    "if": "the list is replaced by a vector",
+    "then": "Moving an element shifts others, so stored iterators point at the wrong entries."
+   },
+   {
+    "if": "a loop scans capacity + 1 keys cyclically",
+    "then": "LRU evicts each key just before it is needed again. The hit rate is 0, though other policies would hit often."
+   }
+  ],
+  "traps": [
+   "Updating an existing key counts as a use. Move it to the front.",
+   "Erase from the map before `pop_back`. Afterwards `order.back()` is another key.",
+   "With capacity 0 the code calls `back()` on an empty list, which is undefined behaviour."
+  ],
+  "worked": {
+   "inputs": {
+    "capacity": "2",
+    "ops": "put 1 5, put 2 6, put 1 7, put 3 8, get 2, get 1"
+   },
+   "steps": [
+    "put 1 5, put 2 6: order 2, 1",
+    "put 1 7: key 1 exists, value 7, order 1, 2",
+    "put 3 8: full, evict 2 from the back, order 3, 1",
+    "get 2: not in the map, −1",
+    "get 1: 7, order 1, 3"
+   ],
+   "result": "Outputs −1, 7. The final order is 1, 3"
+  },
+  "compare": {
+   "head": [
+    "",
+    "LRU",
+    "LFU"
+   ],
+   "rows": [
+    [
+     "Evicts",
+     "Oldest use",
+     "Fewest uses"
+    ],
+    [
+     "Weak against",
+     "Long scans",
+     "Keys popular only in the past"
+    ],
+    [
+     "Structure",
+     "One list",
+     "One list per count"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "Why does `splice` keep the map valid?",
+    "a": "It relinks the existing node instead of creating a new one. List iterators refer to nodes, so they stay valid when neighbours change."
+   },
+   {
+    "q": "Would a singly linked list do?",
+    "a": "Unlinking needs the predecessor. You could map each key to its predecessor node, but every move then changes the entries of neighbouring keys too."
+   },
+   {
+    "q": "A missed `get` changes nothing. What would go wrong if it inserted the key?",
+    "a": "It would evict a real entry for a key with no value, so a run of misses could empty the cache."
+   }
+  ],
+  "related": [
+   "lfu-cache",
+   "doubly-linked-list",
+   "hash-probing",
+   "queue"
+  ],
+  "start": {
+   "ask": "A small fast memory can hold only a few entries. When it is full and a new entry arrives, which one should leave? The rule here is: the one that was used longest ago. How can this be done without searching?",
+   "words": [
+    {
+     "term": "Cache",
+     "means": "a small fast memory for results that are needed again"
+    },
+    {
+     "term": "Key and value",
+     "means": "the name of an entry and what is stored under that name"
+    },
+    {
+     "term": "LRU",
+     "means": "least recently used: the entry whose last use is longest ago"
+    },
+    {
+     "term": "Hash map",
+     "means": "a table that finds the entry of a key in about one step"
+    },
+    {
+     "term": "Linked list",
+     "means": "a row in which each entry knows its neighbours, so one can be moved by changing a few links"
+    }
+   ],
+   "slow": "You could store the time of the last use with every entry. Then finding the oldest one means looking at all of them. With 100 000 entries, that is 100 000 steps for each new entry.",
+   "trick": "Keep the entries in a row, sorted by their last use, newest in front. Whenever an entry is used, move it to the front. Then nothing has to be sorted, and the last one in the row is always the one used longest ago. The only slow part would be to find an entry in the row. So a hash map stores for each key where its entry is. It leads straight there, and moving the entry changes only a few links.",
+   "walk": {
+    "inputs": {
+     "capacity": "2",
+     "ops": "put 1 10, put 2 20, get 1, put 3 30, get 2"
+    },
+    "steps": [
+     "There is room for 2 entries. put 1 10 stores the value 10 under the key 1, and put 2 20 the value 20 under the key 2. The row is 2, 1.",
+     "get 1 returns 10. Key 1 was used, so it moves to the front: 1, 2.",
+     "put 3 30 finds no room. Key 2 is last in the row, so it leaves. Then 3 goes to the front: 3, 1.",
+     "get 2 finds nothing and returns −1. The row does not change.",
+     "At the end the cache holds the keys 3 and 1."
+    ]
+   },
+   "use": "When a limited memory should keep what was used recently, for example web pages, pictures or results of a database."
+  }
+ },
+ "lfu-cache": {
+  "idea": "Buckets replace the search for the smallest count. What remains is to see that one remembered number, `minimum`, always points to the right bucket.",
+  "when": [
+   "Eviction by use count with ties broken by age",
+   "Popularity is stable over a long time",
+   "Counters that change by one and need their minimum"
+  ],
+  "derive": [
+   {
+    "text": "A use moves a key from bucket c to bucket c + 1. The buckets are linked lists, and the place of each key is stored, so this takes a fixed number of steps."
+   },
+   {
+    "text": "A key enters its bucket at the front, at the moment of its latest use. So each bucket is sorted by last use, and its last key is the right one to leave when several have the same count."
+   },
+   {
+    "text": "A new key has count 1, and no count can be lower. So `minimum` becomes 1."
+   },
+   {
+    "text": "If the last key of the lowest bucket is used, its count is now one higher, and all other keys have at least that many uses.",
+    "math": "minimum ← minimum + 1"
+   }
+  ],
+  "proof": "After every operation each key is in the bucket of its count, each bucket is newest first, and `minimum` is the lowest nonempty count whenever the cache is nonempty. A use keeps this true, as shown above. An eviction may empty the bucket, but an insertion follows at once and sets `minimum` to 1.",
+  "cost": "Every operation makes a constant number of hash operations and list changes: O(1) expected. Each key is in one bucket, so space is O(capacity).",
+  "breaks": [
+   {
+    "if": "counts can drop, for example by ageing",
+    "then": "The new minimum may be any value and must be searched, so the +1 argument fails."
+   },
+   {
+    "if": "popularity shifts",
+    "then": "A key used 1000 times last week outlives every new key. New keys enter with count 1 and evict each other."
+   }
+  ],
+  "traps": [
+   "`put` on an existing key also counts as a use.",
+   "Do not fix `minimum` after an eviction by searching. The insertion resets it.",
+   "Update `e.at` after the move: the old iterator was erased.",
+   "Capacity 0 makes `bucket[minimum].back()` undefined."
+  ],
+  "worked": {
+   "inputs": {
+    "capacity": "2",
+    "ops": "put 1 5, get 1, put 2 6, put 3 7, get 2, get 1"
+   },
+   "steps": [
+    "put 1 5: count 1, minimum 1",
+    "get 1: returns 5. Bucket 1 empties, so key 1 has count 2 and minimum is 2",
+    "put 2 6: count 1, minimum back to 1",
+    "put 3 7: full. Bucket 1 holds only 2, so evict 2 and store 3",
+    "get 2: −1",
+    "get 1: returns 5, count 3. Key 3 keeps minimum at 1"
+   ],
+   "result": "Outputs 5, −1, 5. Key 1 has count 3 and key 3 has count 1"
+  },
+  "recall": [
+   {
+    "q": "What would LRU have evicted at put 3 7 in the worked example?",
+    "a": "Key 1, whose last use was before key 2 was inserted. LFU keeps it because it was used twice."
+   },
+   {
+    "q": "Why must `minimum` be compared before the count is raised?",
+    "a": "The test asks whether the emptied bucket was the minimum one, so it needs the old count. After the increment it would compare the wrong bucket."
+   },
+   {
+    "q": "Can empty buckets above the minimum cause wrong evictions?",
+    "a": "No. Eviction reads only `bucket[minimum]`, which is never empty then. Erasing empty buckets only bounds the memory."
+   }
+  ],
+  "related": [
+   "lru-cache",
+   "doubly-linked-list",
+   "frequency",
+   "hash-probing"
+  ],
+  "start": {
+   "ask": "A small fast memory can hold only a few entries. When it is full, which one should leave? The rule here is: the one that was used least often. If several are equal, the one used longest ago leaves. Can this be done without searching?",
+   "words": [
+    {
+     "term": "Cache",
+     "means": "a small fast memory for results that are needed again"
+    },
+    {
+     "term": "Count of a key",
+     "means": "how often it was used. Storing it, reading it and changing it are one use each"
+    },
+    {
+     "term": "LFU",
+     "means": "least frequently used: the entry with the smallest count"
+    },
+    {
+     "term": "Bucket",
+     "means": "all keys that have the same count, newest use in front"
+    },
+    {
+     "term": "Hash map",
+     "means": "a table that finds the entry of a key in about one step"
+    }
+   ],
+   "slow": "You could store a count with every entry and look for the smallest one when the memory is full. With 100 000 entries that is 100 000 steps for each new entry. A priority queue is faster, but it has to be repaired after every single use.",
+   "trick": "A use raises a count by exactly 1. So put the keys into buckets: all keys with 1 use, all with 2 uses, and so on. A used key moves only one bucket further. Also remember the lowest count that exists. A new key has 1 use, so then the lowest count is 1. If the last key leaves the lowest bucket, it went one bucket up, so the lowest count goes up by 1 as well. It never has to be searched.",
+   "walk": {
+    "inputs": {
+     "capacity": "2",
+     "ops": "put 1 10, put 2 20, get 1, put 3 30, get 2, get 1"
+    },
+    "steps": [
+     "There is room for 2 entries. put 1 10 and put 2 20 store the keys 1 and 2. Both have 1 use.",
+     "get 1 returns 10. Key 1 moves to the bucket with 2 uses. Key 2 stays behind, so the lowest count is still 1.",
+     "put 3 30 finds no room. In the lowest bucket stands only key 2, so it leaves. Key 3 enters with 1 use.",
+     "get 2 finds nothing and returns −1.",
+     "get 1 returns 10, and key 1 now has 3 uses. Key 3 still has 1."
+    ]
+   },
+   "use": "When some entries stay popular for a long time and should not be pushed out by entries that are needed only once."
+  }
+ },
+ "bloom-filter": {
+  "idea": "One clear bit proves that a key is absent. What remains is how often \"maybe\" is wrong, and how many hash functions k make this rarest.",
+  "when": [
+   "A cheap test in front of an expensive lookup",
+   "Absent keys are common and false alarms are harmless",
+   "Keys are too large or too many to store"
+  ],
+  "derive": [
+   {
+    "text": "Adding a key sets k bits, and no bit is ever cleared. So all k bits of an added key stay 1, and a bit that is 0 proves absence."
+   },
+   {
+    "text": "With m bits and n keys, a bit was missed kn times. If the hash functions spread evenly, it is still 0 with the probability p.",
+    "math": "p = (1 − 1/m)^(kn) ≈ e^(−kn/m)"
+   },
+   {
+    "text": "The answer \"maybe\" is wrong for an absent key if all its k bits happen to be 1. This is the error rate f.",
+    "math": "f ≈ (1 − p)ᵏ"
+   },
+   {
+    "text": "Few hash functions check too little, many fill the row too quickly. Written with p, the exponent of f contains ln p · ln(1 − p). It treats p and 1 − p alike, and f is smallest exactly in the middle, at p = 1/2.",
+    "math": "k = (m/n)·ln 2,  f = 2⁻ᵏ ≈ 0.6185^(m/n)"
+   }
+  ],
+  "proof": "No false negatives: `add(x)` sets hash(x, i) for every i, no operation clears a bit, and `mayContain(x)` checks the same positions. A positive answer proves nothing, because the bits may come from several other keys.",
+  "cost": "Each operation computes k hashes: O(k), independent of n. The filter uses m bits. Ten bits per key give f ≈ 0.6185¹⁰ ≈ 0.8%.",
+  "breaks": [
+   {
+    "if": "a key is deleted by clearing its bits",
+    "then": "Keys sharing a bit vanish too, which creates false negatives. Counting filters use small counters instead."
+   },
+   {
+    "if": "n grows far past the plan",
+    "then": "Almost all bits are set, f tends to 1 and the filter accepts everything. It cannot be resized without the original keys."
+   }
+  ],
+  "traps": [
+   "Return true only after all k checks. Returning at the first set bit turns the test into k = 1.",
+   "The step 1 + x mod (m − 1) is never 0, but if it shares a factor with m, two hashes of one key can coincide once k ≥ 3.",
+   "Keys that agree in both hash parts collide in every bit. More rounds do not separate them."
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "5 9",
+    "x": "13",
+    "m": "8",
+    "k": "2"
+   },
+   "steps": [
+    "5: first bit 5 mod 8 = 5, step 1 + 5 mod 7 = 6, second bit 11 mod 8 = 3",
+    "9: first bit 1, step 1 + 2 = 3, second bit 4",
+    "Bits set: 1, 3, 4, 5",
+    "13: first bit 5, set by key 5",
+    "13: step 1 + 13 mod 7 = 7, second bit 12 mod 8 = 4, set by key 9",
+    "Both are set although 13 was never added"
+   ],
+   "result": "true, a false positive"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Bloom filter",
+    "Hash set"
+   ],
+   "rows": [
+    [
+     "Space",
+     "About 10 bits per key for 1%",
+     "The keys plus overhead"
+    ],
+    [
+     "False positives",
+     "Yes",
+     "No"
+    ],
+    [
+     "Delete, list keys",
+     "No",
+     "Yes"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "Why does adding more hash functions eventually hurt?",
+    "a": "Each query needs more bits set, but each insertion also fills more bits. Past k = (m/n)·ln 2 more than half the bits are set and the filling wins."
+   },
+   {
+    "q": "How can you combine two filters into one for the union?",
+    "a": "OR their bits, given equal m and hashes. The result is the filter that would arise from inserting both sets."
+   },
+   {
+    "q": "How many bits per key does a 0.1% rate need?",
+    "a": "log₂(1/f)/ln 2 = 9.97/0.693 ≈ 14.4 bits, with k ≈ 10."
+   }
+  ],
+  "related": [
+   "hash-probing",
+   "rabin-karp",
+   "frequency"
+  ],
+  "start": {
+   "ask": "Was this key added before? You have very many keys, but too little memory to store them. A quick answer is wanted that is either \"certainly not\" or \"maybe\".",
+   "words": [
+    {
+     "term": "Bit",
+     "means": "the smallest piece of memory, either 0 or 1"
+    },
+    {
+     "term": "Hash function",
+     "means": "a rule that turns a key into a position. The same key always gives the same position"
+    },
+    {
+     "term": "False positive",
+     "means": "the answer is \"maybe\", although the key was never added"
+    },
+    {
+     "term": "a mod m",
+     "means": "the remainder after dividing a by m, so 12 mod 10 = 2"
+    }
+   ],
+   "slow": "An exact answer needs all keys. A million web addresses of 50 letters take 50 megabytes, perhaps more than fits. If they lie on a disk instead, every question costs a slow read, even for keys that were never there.",
+   "trick": "Do not store the keys, only a trace of them. Take a row of bits that are all 0. For each added key, a few hash functions give a few positions, and those bits are set to 1. To ask for a key, compute its positions again. If one of these bits is still 0, the key was certainly never added, because adding it would have set the bit. If all are 1, the answer is only \"maybe\": other keys may have set the same bits. About ten bits per key are enough to be wrong in only one of a hundred such cases.",
+   "walk": {
+    "inputs": {
+     "nums": "3 12",
+     "x": "5",
+     "m": "10",
+     "k": "2"
+    },
+    "steps": [
+     "There are 10 bits and 2 hash functions. All bits are 0.",
+     "Add 3: the first position is 3 mod 10 = 3. The second adds 1 + 3 mod 9 = 4 to it, which gives 7. The bits 3 and 7 become 1.",
+     "Add 12: the first position is 12 mod 10 = 2. The second adds 1 + 12 mod 9 = 4, which gives 6. The bits 2 and 6 become 1.",
+     "Was 5 added? Its first position is 5. This bit is 0, so 5 was certainly not added. The second position need not be checked."
+    ]
+   },
+   "use": "As a cheap test in front of something slow, when most keys that are asked for are not there."
+  }
+ },
+ "interval-tree": {
+  "idea": "One number per node tells which side to search. What remains is the exact test for an overlap, and the proof that going left is never a mistake.",
+  "when": [
+   "Find a stored interval that overlaps a new one",
+   "Intervals are added over time",
+   "Calendars, reservations, memory regions"
+  ],
+  "derive": [
+   {
+    "text": "Two intervals miss each other only if one ends before the other starts. In all other cases they overlap.",
+    "math": "overlap ⇔ a.lo ≤ hi and lo ≤ a.hi"
+   },
+   {
+    "text": "Order the nodes by start, and store the largest end of each subtree.",
+    "math": "top(v) = max(v.hi, top(left), top(right))"
+   },
+   {
+    "text": "If the largest end on the left is smaller than lo, all intervals there end before the query starts. So go right.",
+    "math": "top(left) < lo"
+   },
+   {
+    "text": "Otherwise some interval J on the left ends at lo or later. If J does not overlap, it must start after hi. Everything on the right starts even later, so nothing there overlaps either. So it is safe to go left and never return."
+   }
+  ],
+  "proof": "Going right is safe since every left interval ends before lo. For going left, suppose nothing on the left overlaps. Then J with J.hi ≥ lo must have J.lo > hi. Right intervals start no earlier than this node, which starts after J, so they also start after hi and none overlaps. Skipping the right loses nothing.",
+  "cost": "Insertion and search follow one downward path, O(h). `top` is updated on that path with one max each. This tree is unbalanced, so h can reach n. Space is O(n).",
+  "breaks": [
+   {
+    "if": "all overlaps are required",
+    "then": "One path finds only one overlap. Listing k of them must explore both sides and costs O(min(n, k·log n)) in a balanced tree."
+   },
+   {
+    "if": "intervals are half-open",
+    "then": "Then [1, 5) and [5, 8) do not overlap, and both ≤ must become <, also in the `top` test."
+   }
+  ],
+  "traps": [
+   "Read the child index into `c` before storing: `push_back` inside `insert` may move `t`.",
+   "Compare `top` with the query's start, not its end.",
+   "After a deletion or rotation `top` must be recomputed from the children. A max cannot be undone."
+  ],
+  "worked": {
+   "inputs": {
+    "intervals": "[[5,8],[1,20],[6,7]]",
+    "lo": "10",
+    "hi": "12"
+   },
+   "steps": [
+    "Root [5,8]. [1,20] goes left and raises the root's top to max(8, 20) = 20. [6,7] goes right",
+    "Query [10,12] at [5,8]: 5 ≤ 12 holds, 10 ≤ 8 fails. No overlap",
+    "Left child has top 20 ≥ 10, so go left",
+    "At [1,20]: 1 ≤ 12 and 10 ≤ 20. Overlap"
+   ],
+   "result": "[1, 20], although its start is far from the query"
+  },
+  "recall": [
+   {
+    "q": "The search goes left and finds nothing. Why is there no need to go back?",
+    "a": "top ≥ lo together with no overlap on the left forces an interval that starts after hi. Everything on the right starts at least as late, so it misses too."
+   },
+   {
+    "q": "Does the search return the overlap with the smallest start?",
+    "a": "Not always. It tests the current node first, so it can return a node whose left subtree also has an overlap that starts earlier."
+   },
+   {
+    "q": "How would you find the stored intervals that contain a point p?",
+    "a": "Query [p, p]. The overlap test becomes a.lo ≤ p ≤ a.hi, which is containment."
+   }
+  ],
+  "related": [
+   "interval-scheduling",
+   "merge-intervals",
+   "segment-overlap",
+   "avl"
+  ],
+  "start": {
+   "ask": "You have many time spans, such as bookings. Does any of them overlap a new one? For the bookings 10–14, 5–8, 20–25 and 2–18, does one overlap 16–19?",
+   "words": [
+    {
+     "term": "Interval",
+     "means": "a stretch from a start to an end. Here both ends belong to it"
+    },
+    {
+     "term": "Overlap",
+     "means": "two intervals share at least one point"
+    },
+    {
+     "term": "Search tree",
+     "means": "a tree in which smaller keys are on the left and larger ones on the right. The key here is the start"
+    },
+    {
+     "term": "max of a node",
+     "means": "the largest end of all intervals in the node and below it"
+    }
+   ],
+   "slow": "You could compare the new interval with every stored one. With 100 000 bookings, that is 100 000 comparisons for each request. Sorting by start alone does not help enough: an interval that starts very early may still be very long.",
+   "trick": "Put the intervals into a search tree, ordered by their start. In addition, each node stores the largest end found anywhere below it. At a node without an overlap, look at that number for the left part. If it lies before the new interval starts, everything on the left is over too early, so go right. If it reaches far enough, go left. You never have to come back: if nothing overlaps on the left, nothing on the right can overlap either.",
+   "walk": {
+    "inputs": {
+     "intervals": "[[10,14],[5,8],[20,25],[2,18]]",
+     "lo": "16",
+     "hi": "19"
+    },
+    "steps": [
+     "Insert 10–14 as the root, 5–8 to its left and 20–25 to its right. The largest end below the root is now 25.",
+     "2–18 starts before 10 and before 5, so it goes to the left of 5–8. The max of 5–8 rises from 8 to 18.",
+     "Ask for 16–19. The root 10–14 ends before 16, so it does not overlap.",
+     "The left part has the max 18. This reaches 16, so go left.",
+     "5–8 ends before 16 too. The max on its left is again 18, so go left once more.",
+     "2–18 overlaps 16–19, because 2 ≤ 19 and 16 ≤ 18. This is the answer."
+    ]
+   },
+   "use": "When you must check quickly whether a new time span or range collides with one of many stored ones."
+  }
+ },
+ "segment-tree-descent": {
+  "idea": "One comparison per level chooses the half. What remains is why the choice is safe, and how the target changes on the way.",
+  "when": [
+   "First index whose prefix sum reaches a target",
+   "k-th present element in a set of flags",
+   "Weighted random choice with changing weights"
+  ],
+  "derive": [
+   {
+    "text": "No number is negative, so the running sum never falls. Once it has reached x, it stays there. So there is exactly one first place, and it lies in one of the two halves."
+   },
+   {
+    "text": "Let i be a node, 2i its left child and 2i + 1 its right child. If the sum on the left is at least x, the target is reached inside the left half.",
+    "math": "t[2i] ≥ x ⇒ go to 2i"
+   },
+   {
+    "text": "Otherwise the whole left half is used up, and the right half must give the rest.",
+    "math": "x ← x − t[2i], go to 2i + 1"
+   },
+   {
+    "text": "If the list is filled up with zeros to a power of two, all leaves are on one level. The leaf with index j then has the number size + j."
+   }
+  ],
+  "proof": "At every node, x is what the target still needs after everything left of the node, and the node's sum is at least x. The check at the root makes this true at the start. Going left keeps x. Going right subtracts s, and node sum − s ≥ x − s. At a leaf the prefix before it falls short of the target and including it reaches it.",
+  "cost": "The build adds each inner node once, O(n). The descent makes one comparison on each of log₂(size) ≤ log₂ n + 1 levels, O(log n). There are at most 4n cells, O(n).",
+  "breaks": [
+   {
+    "if": "a value is negative",
+    "then": "For 5, −5, 1, 1 and x = 4 the first prefix is already 5, but the root sum is 2, so −1 is returned."
+   },
+   {
+    "if": "the search should start at index l",
+    "then": "Add the prefix sum before l to x first, then descend as usual. The extra query is also O(log n)."
+   }
+  ],
+  "traps": [
+   "Test `t[1] < x` first. Without it an unreachable target ends in the last leaf.",
+   "Use ≥ for reaching x. With > you find the first prefix strictly greater than x.",
+   "Subtract the left sum only when going right."
+  ],
+  "worked": {
+   "inputs": {
+    "nums": "3 1 0 4",
+    "x": "4"
+   },
+   "steps": [
+    "Leaves 3, 1, 0, 4. Inner sums: t[2] = 3 + 1 = 4, t[3] = 0 + 4 = 4, t[1] = 8",
+    "t[1] = 8 ≥ 4, so an answer exists",
+    "Node 1: left sum 4 ≥ 4, go to node 2",
+    "Node 2: left sum 3 < 4, x = 4 − 3 = 1, go to node 5",
+    "Node 5 is a leaf: 5 − 4 = 1"
+   ],
+   "result": "Index 1: the prefix sums are 3, 4, 4, 8"
+  },
+  "compare": {
+   "head": [
+    "",
+    "Descent",
+    "Binary search on prefix queries"
+   ],
+   "rows": [
+    [
+     "Time",
+     "O(log n)",
+     "O(log² n)"
+    ],
+    [
+     "Point updates",
+     "O(log n)",
+     "O(log n)"
+    ],
+    [
+     "Needs prefix sums that never fall",
+     "Yes",
+     "Yes"
+    ]
+   ]
+  },
+  "recall": [
+   {
+    "q": "How do you find the k-th remaining person in a circle elimination with this?",
+    "a": "Store 1 for present and 0 for removed, descend with x = k, then set that leaf to 0 and update its path. Each step is O(log n)."
+   },
+   {
+    "q": "Can the descent land on a padding leaf?",
+    "a": "Not for x ≥ 1. The chosen leaf raises the prefix from below the target to at least the target, so its value is positive, and padding is 0."
+   },
+   {
+    "q": "How would you find the first index with a[i] ≥ x instead?",
+    "a": "Store maxima. Go left if the left maximum is ≥ x, otherwise right, with no subtraction. Values may then be negative, if padding is −∞."
+   }
+  ],
+  "related": [
+   "segment-tree",
+   "fenwick",
+   "josephus",
+   "binary-search"
+  ],
+  "start": {
+   "ask": "Add the numbers of a list from left to right. At which index does the sum first reach x? For 2, 1, 4, 3 and x = 5 the sums are 2, 3, 7, 10, so the answer is index 2. The numbers may change between two questions.",
+   "words": [
+    {
+     "term": "Prefix sum",
+     "means": "the sum of all numbers from the start up to a certain index"
+    },
+    {
+     "term": "Segment tree",
+     "means": "a tree in which each node stores the sum of a stretch. Its children stand for the two halves"
+    },
+    {
+     "term": "Root and leaf",
+     "means": "the root at the top holds the total, a leaf at the bottom holds a single number"
+    },
+    {
+     "term": "Index",
+     "means": "the place in the list, counted from 0"
+    }
+   ],
+   "slow": "You could add from the left until x is reached. With 100 000 numbers, that is up to 100 000 additions per question. A stored list of all prefix sums would be faster, but it must be rebuilt after every change.",
+   "trick": "Start at the root and ask only one thing at each node: is the sum of the left half enough? If yes, the place we look for is in the left half, and the right half does not matter. If not, take the whole left half at once, subtract its sum from what is still needed, and go to the right half. Each step halves the list. So 100 000 numbers take only 17 steps.",
+   "walk": {
+    "inputs": {
+     "nums": "2 1 4 3",
+     "x": "5"
+    },
+    "steps": [
+     "The leaves hold 2, 1, 4, 3. Above them stand the sums 2 + 1 = 3 and 4 + 3 = 7, and at the root 3 + 7 = 10.",
+     "The total 10 is at least 5, so an answer exists.",
+     "At the root, the left half has only the sum 3. Take it and go right. Now 5 − 3 = 2 is still needed.",
+     "There, the left half is the number 4. That is enough for 2, so go left.",
+     "This is the leaf with index 2. Check: 2 + 1 = 3 is too little, and 3 + 4 = 7 reaches 5."
+    ]
+   },
+   "use": "When you look for the place where a running total reaches a target, such as the k-th free seat, and the numbers change in between."
+  }
+ }
+}

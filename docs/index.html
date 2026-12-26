@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSA visualizer</title>
+<meta name="description" content="335 algorithms and data structures, each drawn step by step beside its C++ code, with plain notes and free LeetCode questions.">
+<meta property="og:title" content="DSA visualizer">
+<meta property="og:description" content="335 algorithms and data structures, each drawn step by step beside its C++ code, with plain notes and free LeetCode questions.">
+<meta property="og:type" content="website">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="palette.css">
+<link rel="stylesheet" href="visualizer.css">
+<link rel="stylesheet" href="visualizer-stage.css">
+<link rel="stylesheet" href="visualizer-notes.css">
+<link rel="stylesheet" href="visualizer-practice.css">
+<link rel="stylesheet" href="visualizer-play.css">
+<link rel="stylesheet" href="visualizer-guide.css">
+<link rel="stylesheet" href="visualizer-pages.css">
+</head>
+<body>
+<div class="shell" id="shell" data-page="home">
+  <header class="top">
+    <a class="brand" href="#home" data-go="home" aria-label="DSA visualizer, home">
+      <svg class="mark" viewBox="0 0 48 44" aria-hidden="true" focusable="false">
+        <polygon class="m1" points="24,2 33,7 33,17 24,22 15,17 15,7"/>
+        <polygon class="m2" points="14,20 23,25 23,35 14,40 5,35 5,25"/>
+        <polygon class="m3" points="34,20 43,25 43,35 34,40 25,35 25,25"/>
+      </svg>
+      <h1>DSA visualizer</h1>
+    </a>
+    <nav class="site-nav" id="site-nav" aria-label="Pages">
+      <a href="#roadmap" data-go="roadmap">Roadmap</a>
+      <a href="#topics" data-go="topics">Topics</a>
+      <a href="#patterns" data-go="patterns">Pattern tree</a>
+      <a href="#practice" data-go="practice">Practice</a>
+      <a href="#guide" data-go="guide">Guide</a>
+    </nav>
+    <div class="search-box">
+      <input type="search" id="filter" role="combobox" aria-label="Search topics" aria-expanded="false" aria-controls="results" aria-autocomplete="list" placeholder="Search topics  /" autocomplete="off" spellcheck="false">
+      <output id="matches" for="filter"></output>
+      <div id="results" role="listbox" aria-label="Matching topics" hidden></div>
+    </div>
+    <div class="picker" hidden>
+      <label for="picker">Show</label>
+      <select id="picker"></select>
+    </div>
+  </header>
+
+  <main class="gd" id="page" tabindex="-1"></main>
+
+  <nav class="rail" id="rail" aria-label="Algorithms">
+  </nav>
+
+  <div class="center" role="main">
+    <div class="head">
+      <div class="head-text">
+        <div class="where algo-only">
+          <div id="category"></div>
+          <output id="position"></output>
+          <div class="lesson-nav">
+            <button type="button" id="btn-prev-lesson" title="Previous lesson ([)">Previous</button>
+            <button type="button" id="btn-next-lesson" title="Next lesson (])">Next</button>
+            <button type="button" id="btn-save" aria-pressed="false" title="Keep this lesson at the top of the list">Save</button>
+          </div>
+        </div>
+        <h2 id="title"></h2>
+        <p id="about"></p>
+      </div>
+      <dl class="cost algo-only">
+        <div><dt>Time</dt><dd id="time"></dd></div>
+        <div><dt>Space</dt><dd id="space"></dd></div>
+      </dl>
+    </div>
+
+    <section class="frame stage-frame" aria-label="Drawing">
+      <div class="stage-bar algo-only">
+        <ul class="legend" id="legend" aria-label="Colour key"></ul>
+        <div class="tool" id="tool-box" hidden>
+          <label for="tool">Draw on the grid</label>
+          <select id="tool"></select>
+        </div>
+      </div>
+      <div class="stage" id="stage" tabindex="0" role="group" aria-label="Current step"></div>
+    </section>
+
+    <p class="notice" id="notice" hidden></p>
+
+    <section class="frame control algo-only" aria-label="Playback">
+      <div class="caption">
+        <p class="note" id="note" aria-live="polite"></p>
+        <p class="why" id="why" hidden></p>
+        <ul class="sums" id="sums" aria-label="Arithmetic of this step" hidden></ul>
+      </div>
+      <div class="scrub-row">
+        <label for="scrub">Step</label>
+        <input type="range" id="scrub" min="0" max="0" value="0" step="1">
+        <output id="counter" for="scrub"></output>
+      </div>
+      <div class="transport">
+        <button type="button" id="btn-first" aria-label="First step" title="First step (Home)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button>
+        <button type="button" id="btn-prev" aria-label="Step back" title="Step back (left arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3v10L4 8z"/></svg></button>
+        <button type="button" id="btn-play" class="main" title="Play or pause (space)">Play</button>
+        <button type="button" id="btn-next" aria-label="Step forward" title="Step forward (right arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10l7-5z"/></svg></button>
+        <button type="button" id="btn-last" aria-label="Last step" title="Last step (End)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3v10l7-5zM11 3h2v10h-2z"/></svg></button>
+        <span class="speed">
+          <label for="speed">Speed</label>
+          <select id="speed">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+            <option value="10">10×</option>
+          </select>
+        </span>
+        <ul class="counts" id="counts" aria-label="Counts so far"></ul>
+      </div>
+    </section>
+  </div>
+
+  <aside class="side">
+    <form class="frame inputs algo-only" id="algo-form" novalidate>
+      <h3>Your input</h3>
+      <div class="fields" id="fields"></div>
+      <div class="examples" id="examples" role="group" aria-label="Quick examples" hidden></div>
+      <p class="error" id="algo-error" role="alert"></p>
+      <div class="actions">
+        <button type="submit" class="main">Run</button>
+        <button type="button" id="btn-random" hidden>Random</button>
+        <button type="button" id="btn-reset">Example</button>
+        <span class="keys">Space plays, arrows step</span>
+      </div>
+    </form>
+
+    <form class="frame inputs case-only" id="case-form" novalidate>
+      <h3>LeetCode input</h3>
+      <label for="case-text">Test case, one value per line</label>
+      <textarea id="case-text" rows="4" spellcheck="false" autocomplete="off" aria-describedby="case-error"></textarea>
+      <p class="error" id="case-error" role="alert"></p>
+      <div class="actions">
+        <label for="case-kind">Shape</label>
+        <select id="case-kind"></select>
+        <button type="submit" class="main">Draw</button>
+      </div>
+    </form>
+
+    <section class="frame code-frame algo-only" aria-label="C++ code">
+      <div class="code-title"><h3>C++</h3><button id="wrap-code" type="button" aria-pressed="false" title="Wrap long lines">Wrap</button><button id="copy-code" type="button">Copy code</button></div>
+      <div class="code" id="code" tabindex="0" role="group" aria-label="C++ listing"></div>
+    </section>
+    <section class="frame vars-frame algo-only" aria-label="Variables">
+      <h3>Variables</h3>
+      <dl class="vars" id="vars"></dl>
+    </section>
+    <section class="frame inputs tip-frame algo-only" aria-label="DSA tip">
+      <h3>DSA tip</h3>
+      <div id="tip"></div>
+    </section>
+    <section class="frame case-only" aria-label="How each line was read">
+      <h3>How it was read</h3>
+      <ul class="readout" id="readout"></ul>
+    </section>
+  </aside>
+</div>
+<script src="visualizer.js"></script>
+<script src="visualizer-notes-data.js"></script>
+<script src="visualizer-notes.js"></script>
+<script src="visualizer-problems.js"></script>
+<script src="visualizer-practice.js"></script>
+<script src="visualizer-play.js"></script>
+<script src="visualizer-links.js"></script>
+<script src="visualizer-guide.js"></script>
+<script src="visualizer-tree.js"></script>
+<script src="visualizer-pages.js"></script>
+</body>
+</html>

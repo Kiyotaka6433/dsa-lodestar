@@ -1,0 +1,36 @@
+/* The question list under the notes. Loaded after visualizer-notes.css. */
+.pr { padding: 0 0 14px; scroll-margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--bone); }
+.pr:focus { outline: none; }
+.pr.frame::before { background: color-mix(in srgb, var(--gash) 60%, var(--void)); }
+.pr [hidden] { display: none; }
+.pr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 20px 9px; border-bottom: 1px solid var(--seam); }
+.pr-head h3 { margin: 0; font-size: 16px; color: var(--white); }
+.pr-head h3::before { background: var(--gash); }
+.pr-count { color: var(--lcl); font-size: 13.5px; }
+.pr-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.pr-filter { --c: 5px; min-height: 28px; padding: 2px 11px; font-size: 13px; color: var(--bone); }
+.pr-filter[aria-pressed="true"] { --edge: var(--gash); --fill: color-mix(in srgb, var(--blood) 60%, var(--plug)); color: var(--white); }
+.pr-body { padding: 0 20px; }
+.pr-body h4 { margin: 16px 0 4px; font: 600 14px/1.4 var(--label); font-stretch: 78%; letter-spacing: .04em; color: var(--ash); }
+.pr-list { list-style: none; margin: 0; padding: 0; }
+.pr-list li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 0 10px; padding: 7px 0; border-bottom: 1px solid var(--armor); }
+.pr-tick { min-height: 0; width: 22px; height: 22px; padding: 0; clip-path: none; background: none; border: 1.5px solid var(--seam); }
+.pr-tick::before { content: none; }
+.pr-tick:hover { border-color: var(--berserk); }
+.pr-tick[aria-pressed="true"] { border-color: var(--berserk); background: color-mix(in srgb, var(--berserk) 30%, var(--plug)); }
+.pr-tick[aria-pressed="true"]::after { content: ""; display: block; width: 11px; height: 6px; margin: 2px auto 0; border: solid var(--white); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.pr-open { min-height: 0; padding: 0; clip-path: none; background: none; text-align: left; font: inherit; font-weight: 600; color: var(--white); text-decoration: none; overflow-wrap: anywhere; }
+.pr-open::before { content: none; }
+.pr-open:hover { color: var(--lcl); text-decoration: underline; text-underline-offset: 3px; }
+.pr :is(.pr-open, .pr-tick, summary, .pr-filter):focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+.pr-list .done .pr-open { color: var(--ash); }
+.pr-level { font: 12.5px/1.4 var(--mono); }
+.l-easy { color: var(--berserk); } .l-medium { color: var(--caution); } .l-hard { color: var(--nerv); }
+.pr-how { grid-column: 2 / -1; font-size: 13.5px; }
+.pr-how summary { width: fit-content; color: var(--ash); cursor: pointer; }
+.pr-how summary:hover { color: var(--bone); }
+.pr-how p { max-width: 70ch; padding: 2px 0 4px; }
+.pr-none { padding: 16px 0 4px; max-width: 66ch; }
+.pr-foot { padding: 12px 20px 0; font-size: 13px; color: var(--ash); }
+.lesson-nav button.pr-jump { --edge: var(--gash); --fill: color-mix(in srgb, var(--blood) 70%, var(--plug)); min-height: 26px; padding: 2px 13px; color: var(--white); }
+@media (max-width: 480px) { .pr-filters { margin-left: 0; } .lesson-nav .pr-jump { flex: 1 0 100%; min-height: 34px; } }

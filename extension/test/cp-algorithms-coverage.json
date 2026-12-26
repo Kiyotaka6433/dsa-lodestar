@@ -1,0 +1,1192 @@
+{
+ "source": "https://github.com/cp-algorithms/cp-algorithms/blob/main/src/navigation.md",
+ "read": "2026-12-25",
+ "articles": [
+  {
+   "title": "Binary Exponentiation",
+   "path": "algebra/binary-exp",
+   "lessons": [
+    "binary-power"
+   ]
+  },
+  {
+   "title": "Euclidean algorithm for computing the greatest common divisor",
+   "path": "algebra/euclid-algorithm",
+   "lessons": [
+    "gcd"
+   ]
+  },
+  {
+   "title": "Extended Euclidean Algorithm",
+   "path": "algebra/extended-euclid-algorithm",
+   "lessons": [
+    "extended-gcd"
+   ]
+  },
+  {
+   "title": "Linear Diophantine Equations",
+   "path": "algebra/linear-diophantine-equation",
+   "lessons": [
+    "diophantine"
+   ]
+  },
+  {
+   "title": "Fibonacci Numbers",
+   "path": "algebra/fibonacci-numbers",
+   "lessons": [
+    "fibonacci"
+   ]
+  },
+  {
+   "title": "Sieve of Eratosthenes",
+   "path": "algebra/sieve-of-eratosthenes",
+   "lessons": [
+    "sieve",
+    "segmented-sieve"
+   ]
+  },
+  {
+   "title": "Linear Sieve",
+   "path": "algebra/prime-sieve-linear",
+   "lessons": [
+    "linear-sieve"
+   ]
+  },
+  {
+   "title": "Primality tests",
+   "path": "algebra/primality_tests",
+   "lessons": [
+    "trial-prime",
+    "fermat-test",
+    "miller-rabin"
+   ]
+  },
+  {
+   "title": "Integer factorization",
+   "path": "algebra/factorization",
+   "lessons": [
+    "factorization",
+    "pollard-rho"
+   ]
+  },
+  {
+   "title": "Euler's totient function",
+   "path": "algebra/phi-function",
+   "lessons": [
+    "totient",
+    "totient-sieve"
+   ]
+  },
+  {
+   "title": "Number of divisors / sum of divisors",
+   "path": "algebra/divisors",
+   "lessons": [
+    "divisors"
+   ]
+  },
+  {
+   "title": "Modular Inverse",
+   "path": "algebra/module-inverse",
+   "lessons": [
+    "inverse"
+   ]
+  },
+  {
+   "title": "Linear Congruence Equation",
+   "path": "algebra/linear_congruence_equation",
+   "lessons": [
+    "congruence"
+   ]
+  },
+  {
+   "title": "Chinese Remainder Theorem",
+   "path": "algebra/chinese-remainder-theorem",
+   "lessons": [
+    "crt"
+   ]
+  },
+  {
+   "title": "Garner's Algorithm",
+   "path": "algebra/garners-algorithm",
+   "lessons": [
+    "garner"
+   ]
+  },
+  {
+   "title": "Factorial modulo p",
+   "path": "algebra/factorial-modulo",
+   "lessons": [
+    "factorial-mod"
+   ]
+  },
+  {
+   "title": "Discrete Log",
+   "path": "algebra/discrete-log",
+   "lessons": [
+    "discrete-log"
+   ]
+  },
+  {
+   "title": "Primitive Root",
+   "path": "algebra/primitive-root",
+   "lessons": [
+    "primitive-root"
+   ]
+  },
+  {
+   "title": "Discrete Root",
+   "path": "algebra/discrete-root",
+   "lessons": [
+    "discrete-root"
+   ]
+  },
+  {
+   "title": "Montgomery Multiplication",
+   "path": "algebra/montgomery_multiplication",
+   "lessons": [
+    "montgomery"
+   ]
+  },
+  {
+   "title": "Balanced Ternary",
+   "path": "algebra/balanced-ternary",
+   "lessons": [
+    "balanced-ternary"
+   ]
+  },
+  {
+   "title": "Gray code",
+   "path": "algebra/gray-code",
+   "lessons": [
+    "gray-code"
+   ]
+  },
+  {
+   "title": "Bit manipulation",
+   "path": "algebra/bit-manipulation",
+   "lessons": [
+    "popcount",
+    "single-number",
+    "two-singles"
+   ]
+  },
+  {
+   "title": "Enumerating submasks of a bitmask",
+   "path": "algebra/all-submasks",
+   "lessons": [
+    "submasks"
+   ]
+  },
+  {
+   "title": "Arbitrary-Precision Arithmetic",
+   "path": "algebra/big-integer",
+   "lessons": [
+    "big-add",
+    "big-multiply"
+   ]
+  },
+  {
+   "title": "Fast Fourier transform",
+   "path": "algebra/fft",
+   "lessons": [
+    "fft",
+    "ntt"
+   ]
+  },
+  {
+   "title": "Operations on polynomials and series",
+   "path": "algebra/polynomial",
+   "lessons": [
+    "polynomial"
+   ]
+  },
+  {
+   "title": "Continued fractions",
+   "path": "algebra/continued-fractions",
+   "lessons": [
+    "continued-fraction"
+   ]
+  },
+  {
+   "title": "Factoring Exponentiation",
+   "path": "algebra/factoring-exp",
+   "lessons": [
+    "factoring-exponentiation"
+   ]
+  },
+  {
+   "title": "Minimum Stack / Minimum Queue",
+   "path": "data_structures/stack_queue_modification",
+   "lessons": [
+    "min-stack",
+    "min-queue"
+   ]
+  },
+  {
+   "title": "Sparse Table",
+   "path": "data_structures/sparse-table",
+   "lessons": [
+    "sparse-table"
+   ]
+  },
+  {
+   "title": "Disjoint Set Union",
+   "path": "data_structures/disjoint_set_union",
+   "lessons": [
+    "union-find"
+   ]
+  },
+  {
+   "title": "Fenwick Tree",
+   "path": "data_structures/fenwick",
+   "lessons": [
+    "fenwick",
+    "fenwick-updates",
+    "fenwick-2d"
+   ]
+  },
+  {
+   "title": "Sqrt Decomposition",
+   "path": "data_structures/sqrt_decomposition",
+   "lessons": [
+    "sqrt-decomposition",
+    "mos-algorithm"
+   ]
+  },
+  {
+   "title": "Segment Tree",
+   "path": "data_structures/segment_tree",
+   "lessons": [
+    "segment-tree",
+    "lazy-segment-tree",
+    "persistent-tree",
+    "merge-sort-tree",
+    "dynamic-segment-tree",
+    "segment-tree-descent"
+   ]
+  },
+  {
+   "title": "Treap",
+   "path": "data_structures/treap",
+   "lessons": [
+    "treap"
+   ]
+  },
+  {
+   "title": "Sqrt Tree",
+   "path": "data_structures/sqrt-tree",
+   "lessons": [
+    "sqrt-tree"
+   ]
+  },
+  {
+   "title": "Randomized Heap",
+   "path": "data_structures/randomized_heap",
+   "lessons": [
+    "randomized-heap"
+   ]
+  },
+  {
+   "title": "Deleting from a data structure in O(T(n) log n)",
+   "path": "data_structures/deleting_in_log_n",
+   "lessons": [
+    "offline-deletion"
+   ]
+  },
+  {
+   "title": "Introduction to Dynamic Programming",
+   "path": "dynamic_programming/intro-to-dp",
+   "lessons": [
+    "fibonacci",
+    "grid-paths",
+    "coin-change"
+   ]
+  },
+  {
+   "title": "Knapsack Problem",
+   "path": "dynamic_programming/knapsack",
+   "lessons": [
+    "knapsack"
+   ]
+  },
+  {
+   "title": "Longest increasing subsequence",
+   "path": "dynamic_programming/longest_increasing_subsequence",
+   "lessons": [
+    "lis",
+    "lis-reconstruct"
+   ]
+  },
+  {
+   "title": "Divide and Conquer DP",
+   "path": "dynamic_programming/divide-and-conquer-dp",
+   "lessons": [
+    "divide-conquer-dp"
+   ]
+  },
+  {
+   "title": "Knuth's Optimization",
+   "path": "dynamic_programming/knuth-optimization",
+   "lessons": [
+    "knuth-dp"
+   ]
+  },
+  {
+   "title": "Dynamic Programming on Broken Profile. Problem \"Parquet\"",
+   "path": "dynamic_programming/profile-dynamics",
+   "lessons": [
+    "profile-tiling"
+   ]
+  },
+  {
+   "title": "Finding the largest zero submatrix",
+   "path": "dynamic_programming/zero_matrix",
+   "lessons": [
+    "zero-rectangle"
+   ]
+  },
+  {
+   "title": "String Hashing",
+   "path": "string/string-hashing",
+   "lessons": [
+    "rabin-karp",
+    "set-hashing"
+   ]
+  },
+  {
+   "title": "Rabin-Karp for String Matching",
+   "path": "string/rabin-karp",
+   "lessons": [
+    "rabin-karp"
+   ]
+  },
+  {
+   "title": "Prefix function - Knuth-Morris-Pratt",
+   "path": "string/prefix-function",
+   "lessons": [
+    "kmp"
+   ]
+  },
+  {
+   "title": "Z-function",
+   "path": "string/z-function",
+   "lessons": [
+    "z-function"
+   ]
+  },
+  {
+   "title": "Suffix Array",
+   "path": "string/suffix-array",
+   "lessons": [
+    "suffix-array"
+   ]
+  },
+  {
+   "title": "Aho-Corasick algorithm",
+   "path": "string/aho_corasick",
+   "lessons": [
+    "aho-corasick"
+   ]
+  },
+  {
+   "title": "Suffix Tree",
+   "path": "string/suffix-tree-ukkonen",
+   "lessons": [
+    "suffix-tree"
+   ]
+  },
+  {
+   "title": "Suffix Automaton",
+   "path": "string/suffix-automaton",
+   "lessons": [
+    "suffix-automaton"
+   ]
+  },
+  {
+   "title": "Lyndon factorization",
+   "path": "string/lyndon_factorization",
+   "lessons": [
+    "lyndon"
+   ]
+  },
+  {
+   "title": "Expression parsing",
+   "path": "string/expression_parsing",
+   "lessons": [
+    "expression"
+   ]
+  },
+  {
+   "title": "Manacher's Algorithm - Finding all sub-palindromes in O(N)",
+   "path": "string/manacher",
+   "lessons": [
+    "manacher",
+    "even-manacher"
+   ]
+  },
+  {
+   "title": "Finding repetitions",
+   "path": "string/main_lorentz",
+   "lessons": [
+    "repetitions"
+   ]
+  },
+  {
+   "title": "Gauss & System of Linear Equations",
+   "path": "linear_algebra/linear-system-gauss",
+   "lessons": [
+    "gaussian"
+   ]
+  },
+  {
+   "title": "Gauss & Determinant",
+   "path": "linear_algebra/determinant-gauss",
+   "lessons": [
+    "determinant"
+   ]
+  },
+  {
+   "title": "Kraut & Determinant",
+   "path": "linear_algebra/determinant-kraut",
+   "lessons": [
+    "crout"
+   ]
+  },
+  {
+   "title": "Rank of a matrix",
+   "path": "linear_algebra/rank-matrix",
+   "lessons": [
+    "matrix-rank"
+   ]
+  },
+  {
+   "title": "Finding Power of Factorial Divisor",
+   "path": "algebra/factorial-divisors",
+   "lessons": [
+    "factorial-power"
+   ]
+  },
+  {
+   "title": "Binomial Coefficients",
+   "path": "combinatorics/binomial-coefficients",
+   "lessons": [
+    "binomial",
+    "lucas"
+   ]
+  },
+  {
+   "title": "Catalan Numbers",
+   "path": "combinatorics/catalan-numbers",
+   "lessons": [
+    "catalan"
+   ]
+  },
+  {
+   "title": "The Inclusion-Exclusion Principle",
+   "path": "combinatorics/inclusion-exclusion",
+   "lessons": [
+    "inclusion-exclusion"
+   ]
+  },
+  {
+   "title": "Burnside's lemma / Pólya enumeration theorem",
+   "path": "combinatorics/burnside",
+   "lessons": [
+    "burnside"
+   ]
+  },
+  {
+   "title": "Stars and bars",
+   "path": "combinatorics/stars_and_bars",
+   "lessons": [
+    "stars-bars"
+   ]
+  },
+  {
+   "title": "Generating all K-combinations",
+   "path": "combinatorics/generating_combinations",
+   "lessons": [
+    "combinations"
+   ]
+  },
+  {
+   "title": "Placing Bishops on a Chessboard",
+   "path": "combinatorics/bishops-on-chessboard",
+   "lessons": [
+    "bishops"
+   ]
+  },
+  {
+   "title": "Balanced bracket sequences",
+   "path": "combinatorics/bracket_sequences",
+   "lessons": [
+    "bracket-generation",
+    "brackets"
+   ]
+  },
+  {
+   "title": "Counting labeled graphs",
+   "path": "combinatorics/counting_labeled_graphs",
+   "lessons": [
+    "labeled-graphs"
+   ]
+  },
+  {
+   "title": "Binary Search",
+   "path": "num_methods/binary_search",
+   "lessons": [
+    "binary-search",
+    "answer-search"
+   ]
+  },
+  {
+   "title": "Ternary Search",
+   "path": "num_methods/ternary_search",
+   "lessons": [
+    "ternary-search"
+   ]
+  },
+  {
+   "title": "Newton's method for finding roots",
+   "path": "num_methods/roots_newton",
+   "lessons": [
+    "newton"
+   ]
+  },
+  {
+   "title": "Simulated Annealing",
+   "path": "num_methods/simulated_annealing",
+   "lessons": [
+    "annealing"
+   ]
+  },
+  {
+   "title": "Integration by Simpson's formula",
+   "path": "num_methods/simpson-integration",
+   "lessons": [
+    "simpson"
+   ]
+  },
+  {
+   "title": "Basic Geometry",
+   "path": "geometry/basic-geometry",
+   "lessons": [
+    "projection",
+    "vectors-3d",
+    "three-planes"
+   ]
+  },
+  {
+   "title": "Finding the equation of a line for a segment",
+   "path": "geometry/segment-to-line",
+   "lessons": [
+    "line-equation"
+   ]
+  },
+  {
+   "title": "Intersection Point of Lines",
+   "path": "geometry/lines-intersection",
+   "lessons": [
+    "line-intersection"
+   ]
+  },
+  {
+   "title": "Check if two segments intersect",
+   "path": "geometry/check-segments-intersection",
+   "lessons": [
+    "segment-intersection"
+   ]
+  },
+  {
+   "title": "Intersection of Segments",
+   "path": "geometry/segments-intersection",
+   "lessons": [
+    "segment-overlap"
+   ]
+  },
+  {
+   "title": "Circle-Line Intersection",
+   "path": "geometry/circle-line-intersection",
+   "lessons": [
+    "circle-line"
+   ]
+  },
+  {
+   "title": "Circle-Circle Intersection",
+   "path": "geometry/circle-circle-intersection",
+   "lessons": [
+    "circle-circle"
+   ]
+  },
+  {
+   "title": "Common tangents to two circles",
+   "path": "geometry/tangents-to-two-circles",
+   "lessons": [
+    "circle-tangents"
+   ]
+  },
+  {
+   "title": "Length of the union of segments",
+   "path": "geometry/length-of-segments-union",
+   "lessons": [
+    "segment-union"
+   ]
+  },
+  {
+   "title": "Oriented area of a triangle",
+   "path": "geometry/oriented-triangle-area",
+   "lessons": [
+    "orientation"
+   ]
+  },
+  {
+   "title": "Area of simple polygon",
+   "path": "geometry/area-of-simple-polygon",
+   "lessons": [
+    "polygon-area"
+   ]
+  },
+  {
+   "title": "Check if points belong to the convex polygon in O(log N)",
+   "path": "geometry/point-in-convex-polygon",
+   "lessons": [
+    "convex-location"
+   ]
+  },
+  {
+   "title": "Minkowski sum of convex polygons",
+   "path": "geometry/minkowski",
+   "lessons": [
+    "minkowski"
+   ]
+  },
+  {
+   "title": "Pick's Theorem - area of lattice polygons",
+   "path": "geometry/picks-theorem",
+   "lessons": [
+    "pick"
+   ]
+  },
+  {
+   "title": "Lattice points of non-lattice polygon",
+   "path": "geometry/lattice-points",
+   "lessons": [
+    "lattice-scan"
+   ]
+  },
+  {
+   "title": "Convex hull construction",
+   "path": "geometry/convex-hull",
+   "lessons": [
+    "convex-hull"
+   ]
+  },
+  {
+   "title": "Convex hull trick and Li Chao tree",
+   "path": "geometry/convex_hull_trick",
+   "lessons": [
+    "convex-hull-trick",
+    "li-chao"
+   ]
+  },
+  {
+   "title": "Search for a pair of intersecting segments",
+   "path": "geometry/intersecting_segments",
+   "lessons": [
+    "segment-sweep"
+   ]
+  },
+  {
+   "title": "Finding faces of a planar graph",
+   "path": "geometry/planar",
+   "lessons": [
+    "planar-faces"
+   ]
+  },
+  {
+   "title": "Point location in O(log N)",
+   "path": "geometry/point-location",
+   "lessons": [
+    "planar-location"
+   ]
+  },
+  {
+   "title": "Finding the nearest pair of points",
+   "path": "geometry/nearest_points",
+   "lessons": [
+    "closest-pair"
+   ]
+  },
+  {
+   "title": "Delaunay triangulation and Voronoi diagram",
+   "path": "geometry/delaunay",
+   "lessons": [
+    "delaunay",
+    "voronoi"
+   ]
+  },
+  {
+   "title": "Vertical decomposition",
+   "path": "geometry/vertical_decomposition",
+   "lessons": [
+    "vertical-decomposition"
+   ]
+  },
+  {
+   "title": "Half-plane intersection - S&I Algorithm in O(N log N)",
+   "path": "geometry/halfplane-intersection",
+   "lessons": [
+    "half-planes"
+   ]
+  },
+  {
+   "title": "Manhattan Distance",
+   "path": "geometry/manhattan-distance",
+   "lessons": [
+    "manhattan"
+   ]
+  },
+  {
+   "title": "Minimum Enclosing Circle",
+   "path": "geometry/enclosing-circle",
+   "lessons": [
+    "minimum-circle"
+   ]
+  },
+  {
+   "title": "Breadth First Search",
+   "path": "graph/breadth-first-search",
+   "lessons": [
+    "graph-bfs",
+    "bfs"
+   ]
+  },
+  {
+   "title": "Depth First Search",
+   "path": "graph/depth-first-search",
+   "lessons": [
+    "graph-dfs",
+    "dfs"
+   ]
+  },
+  {
+   "title": "Finding Connected Components",
+   "path": "graph/search-for-connected-components",
+   "lessons": [
+    "components"
+   ]
+  },
+  {
+   "title": "Finding Bridges in O(N+M)",
+   "path": "graph/bridge-searching",
+   "lessons": [
+    "bridges"
+   ]
+  },
+  {
+   "title": "Finding Bridges Online",
+   "path": "graph/bridge-searching-online",
+   "lessons": [
+    "online-bridges"
+   ]
+  },
+  {
+   "title": "Finding Articulation Points in O(N+M)",
+   "path": "graph/cutpoints",
+   "lessons": [
+    "articulation"
+   ]
+  },
+  {
+   "title": "Strongly Connected Components and Condensation Graph",
+   "path": "graph/strongly-connected-components",
+   "lessons": [
+    "scc",
+    "condensation",
+    "tarjan-scc"
+   ]
+  },
+  {
+   "title": "Strong Orientation",
+   "path": "graph/strong-orientation",
+   "lessons": [
+    "strong-orientation"
+   ]
+  },
+  {
+   "title": "Dijkstra - finding shortest paths from given vertex",
+   "path": "graph/dijkstra",
+   "lessons": [
+    "dijkstra"
+   ]
+  },
+  {
+   "title": "Dijkstra on sparse graphs",
+   "path": "graph/dijkstra_sparse",
+   "lessons": [
+    "sparse-dijkstra"
+   ]
+  },
+  {
+   "title": "Bellman-Ford - finding shortest paths with negative weights",
+   "path": "graph/bellman_ford",
+   "lessons": [
+    "bellman-ford"
+   ]
+  },
+  {
+   "title": "0-1 BFS",
+   "path": "graph/01_bfs",
+   "lessons": [
+    "zero-one-bfs"
+   ]
+  },
+  {
+   "title": "D´Esopo-Pape algorithm",
+   "path": "graph/desopo_pape",
+   "lessons": [
+    "pape"
+   ]
+  },
+  {
+   "title": "Floyd-Warshall - finding all shortest paths",
+   "path": "graph/all-pair-shortest-path-floyd-warshall",
+   "lessons": [
+    "floyd-warshall"
+   ]
+  },
+  {
+   "title": "Number of paths of fixed length / Shortest paths of fixed length",
+   "path": "graph/fixed_length_paths",
+   "lessons": [
+    "fixed-walk-count",
+    "fixed-walk-cost"
+   ]
+  },
+  {
+   "title": "Minimum Spanning Tree - Prim's Algorithm",
+   "path": "graph/mst_prim",
+   "lessons": [
+    "prim"
+   ]
+  },
+  {
+   "title": "Minimum Spanning Tree - Kruskal",
+   "path": "graph/mst_kruskal",
+   "lessons": [
+    "kruskal"
+   ]
+  },
+  {
+   "title": "Minimum Spanning Tree - Kruskal with Disjoint Set Union",
+   "path": "graph/mst_kruskal_with_dsu",
+   "lessons": [
+    "kruskal"
+   ]
+  },
+  {
+   "title": "Second best Minimum Spanning Tree - Using Kruskal and Lowest Common Ancestor",
+   "path": "graph/second_best_mst",
+   "lessons": [
+    "second-mst"
+   ]
+  },
+  {
+   "title": "Kirchhoff Theorem",
+   "path": "graph/kirchhoff-theorem",
+   "lessons": [
+    "kirchhoff"
+   ]
+  },
+  {
+   "title": "Prüfer code",
+   "path": "graph/pruefer_code",
+   "lessons": [
+    "prufer"
+   ]
+  },
+  {
+   "title": "Checking a graph for acyclicity and finding a cycle in O(M)",
+   "path": "graph/finding-cycle",
+   "lessons": [
+    "directed-cycle"
+   ]
+  },
+  {
+   "title": "Finding a Negative Cycle in the Graph",
+   "path": "graph/finding-negative-cycle-in-graph",
+   "lessons": [
+    "negative-cycle"
+   ]
+  },
+  {
+   "title": "Eulerian Path",
+   "path": "graph/euler_path",
+   "lessons": [
+    "euler-path"
+   ]
+  },
+  {
+   "title": "Lowest Common Ancestor",
+   "path": "graph/lca",
+   "lessons": [
+    "lca",
+    "euler-tour"
+   ]
+  },
+  {
+   "title": "Lowest Common Ancestor - Binary Lifting",
+   "path": "graph/lca_binary_lifting",
+   "lessons": [
+    "binary-lifting"
+   ]
+  },
+  {
+   "title": "Lowest Common Ancestor - Farach-Colton and Bender algorithm",
+   "path": "graph/lca_farachcoltonbender",
+   "lessons": [
+    "fcb-lca"
+   ]
+  },
+  {
+   "title": "Solve RMQ by finding LCA",
+   "path": "graph/rmq_linear",
+   "lessons": [
+    "cartesian-rmq"
+   ]
+  },
+  {
+   "title": "Lowest Common Ancestor - Tarjan's off-line algorithm",
+   "path": "graph/lca_tarjan",
+   "lessons": [
+    "tarjan-lca"
+   ]
+  },
+  {
+   "title": "Maximum flow - Ford-Fulkerson and Edmonds-Karp",
+   "path": "graph/edmonds_karp",
+   "lessons": [
+    "max-flow",
+    "ford-fulkerson"
+   ]
+  },
+  {
+   "title": "Maximum flow - Push-relabel algorithm",
+   "path": "graph/push-relabel",
+   "lessons": [
+    "preflow"
+   ]
+  },
+  {
+   "title": "Maximum flow - Push-relabel algorithm improved",
+   "path": "graph/push-relabel-faster",
+   "lessons": [
+    "push-relabel"
+   ]
+  },
+  {
+   "title": "Maximum flow - Dinic's algorithm",
+   "path": "graph/dinic",
+   "lessons": [
+    "dinic"
+   ]
+  },
+  {
+   "title": "Maximum flow - MPM algorithm",
+   "path": "graph/mpm",
+   "lessons": [
+    "mpm"
+   ]
+  },
+  {
+   "title": "Flows with demands",
+   "path": "graph/flow_with_demands",
+   "lessons": [
+    "flow-demands"
+   ]
+  },
+  {
+   "title": "Minimum-cost flow",
+   "path": "graph/min_cost_flow",
+   "lessons": [
+    "min-cost-flow"
+   ]
+  },
+  {
+   "title": "Assignment problem",
+   "path": "graph/Assignment-problem-min-flow",
+   "lessons": [
+    "min-cost-flow",
+    "hungarian"
+   ]
+  },
+  {
+   "title": "Minimum cut - Stoer-Wagner algorithm",
+   "path": "graph/stoer_wagner_mincut",
+   "lessons": [
+    "stoer-wagner"
+   ]
+  },
+  {
+   "title": "Bipartite Graph Check",
+   "path": "graph/bipartite-check",
+   "lessons": [
+    "bipartite"
+   ]
+  },
+  {
+   "title": "Kuhn's Algorithm - Maximum Bipartite Matching",
+   "path": "graph/kuhn_maximum_bipartite_matching",
+   "lessons": [
+    "kuhn"
+   ]
+  },
+  {
+   "title": "Hungarian Algorithm",
+   "path": "graph/hungarian-algorithm",
+   "lessons": [
+    "hungarian"
+   ]
+  },
+  {
+   "title": "Topological Sorting",
+   "path": "graph/topological-sort",
+   "lessons": [
+    "topo-sort"
+   ]
+  },
+  {
+   "title": "Edge connectivity / Vertex connectivity",
+   "path": "graph/edge_vertex_connectivity",
+   "lessons": [
+    "edge-connectivity",
+    "vertex-connectivity"
+   ]
+  },
+  {
+   "title": "Tree painting",
+   "path": "graph/tree_painting",
+   "lessons": [
+    "tree-painting",
+    "painted-path"
+   ]
+  },
+  {
+   "title": "2-SAT",
+   "path": "graph/2SAT",
+   "lessons": [
+    "two-sat"
+   ]
+  },
+  {
+   "title": "Heavy-light decomposition",
+   "path": "graph/hld",
+   "lessons": [
+    "heavy-light"
+   ]
+  },
+  {
+   "title": "Centroid decomposition",
+   "path": "graph/centroid_decomposition",
+   "lessons": [
+    "centroid-decomposition"
+   ]
+  },
+  {
+   "title": "RMQ task (Range Minimum Query - the smallest element in an interval)",
+   "path": "sequences/rmq",
+   "lessons": [
+    "sparse-table",
+    "sqrt-decomposition",
+    "segment-tree",
+    "fenwick"
+   ]
+  },
+  {
+   "title": "Search the subsegment with the maximum/minimum sum",
+   "path": "others/maximum_average_segment",
+   "lessons": [
+    "kadane"
+   ]
+  },
+  {
+   "title": "K-th order statistic in O(N)",
+   "path": "sequences/k-th",
+   "lessons": [
+    "quickselect"
+   ]
+  },
+  {
+   "title": "MEX task (Minimal Excluded element in an array)",
+   "path": "sequences/mex",
+   "lessons": [
+    "mex"
+   ]
+  },
+  {
+   "title": "Games on arbitrary graphs",
+   "path": "game_theory/games_on_graphs",
+   "lessons": [
+    "game-graph"
+   ]
+  },
+  {
+   "title": "Sprague-Grundy theorem. Nim",
+   "path": "game_theory/sprague-grundy-nim",
+   "lessons": [
+    "nim",
+    "grundy"
+   ]
+  },
+  {
+   "title": "Scheduling jobs on one machine",
+   "path": "schedules/schedule_one_machine",
+   "lessons": [
+    "smith-rule"
+   ]
+  },
+  {
+   "title": "Scheduling jobs on two machines",
+   "path": "schedules/schedule_two_machines",
+   "lessons": [
+    "johnson-rule"
+   ]
+  },
+  {
+   "title": "Optimal schedule of jobs given their deadlines and durations",
+   "path": "schedules/schedule-with-completion-duration",
+   "lessons": [
+    "deadline-admission"
+   ]
+  },
+  {
+   "title": "Tortoise and Hare Algorithm (Linked List cycle detection)",
+   "path": "others/tortoise_and_hare",
+   "lessons": [
+    "floyd-cycle"
+   ]
+  },
+  {
+   "title": "Josephus problem",
+   "path": "others/josephus_problem",
+   "lessons": [
+    "josephus"
+   ]
+  },
+  {
+   "title": "15 Puzzle Game: Existence Of The Solution",
+   "path": "others/15-puzzle",
+   "lessons": [
+    "puzzle-parity"
+   ]
+  },
+  {
+   "title": "The Stern-Brocot Tree and Farey Sequences",
+   "path": "others/stern_brocot_tree_farey_sequences",
+   "lessons": [
+    "stern-brocot",
+    "farey"
+   ]
+  }
+ ]
+}
