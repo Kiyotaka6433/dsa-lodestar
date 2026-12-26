@@ -1,6 +1,7 @@
 dist/
 node_modules/
 *.vsix
+!download/*.vsix
 .env
 .env.*
 .DS_Store

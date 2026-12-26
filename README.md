@@ -22,12 +22,7 @@ It has the whole website inside VS Code, and also:
 - stress-tests your solution against a slow reference and shrinks the failing case
 - keeps a review queue, a mistake journal and timed contests
 
-Build and install it (needs Node.js, and Git Bash on Windows):
-
-```
-bash extension/build-vsix.sh
-code --install-extension dist/dsa-cockpit-1.2.0.vsix
-```
+To install it, download [dsa-cockpit-1.2.0.vsix](download/dsa-cockpit-1.2.0.vsix). In VS Code press `Ctrl+Shift+P`, run **Extensions: Install from VSIX...** and choose the file.
 
 Then set **dsa.problemsFolder** in the VS Code settings to a folder for your problems. Press `Alt+D`, let go, then `V` for the visualizer or `K` for all shortcuts. C++ needs `g++`, Java a JDK, Python `python`. It was built and tested on Windows.
 
@@ -37,6 +32,7 @@ Then set **dsa.problemsFolder** in the VS Code settings to a folder for your pro
 | --- | --- |
 | `docs/` | the website, made by `node extension/build-site.mjs` |
 | `extension/` | the VS Code extension and the source of the website (`media/visualizer*`) |
+| `download/` | the extension as one installable file, made by `bash extension/build-vsix.sh` |
 | `content/` | the notes and the question tags in editable form |
 
 ## Change something

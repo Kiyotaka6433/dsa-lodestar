@@ -99,9 +99,9 @@ The first needs `g++` on the path, since the displayed C++ is compiled and run a
 
 ## Update the installed extension
 
-`bash extension/build-vsix.sh` builds `dist/dsa-cockpit-1.2.0.vsix` and installs nothing.
+`bash extension/build-vsix.sh` builds `download/dsa-cockpit-1.2.0.vsix` and installs nothing.
 
-1. In VS Code, run **Extensions: Install from VSIX...** and choose `dist/dsa-cockpit-1.2.0.vsix`.
+1. In VS Code, run **Extensions: Install from VSIX...** and choose `download/dsa-cockpit-1.2.0.vsix`.
 2. Run **Developer: Reload Window**.
 3. Check that **DSA Cockpit (MAGI-01)** shows version **1.2.0**, then press `Alt+D`, `V`. The top right should say **335 topics**.
 
