@@ -11742,12 +11742,14 @@ vector<int> dfs(const vector<vector<int>>& g,int s) {
       // Binary search trees keep left and right children on their own sides, even when one is missing.
       function searchPicture(label,t,root,node,wide=1) {
         if(root<0) return emptyNet(label);
-        const order=[],at=new Map();
-        (function visit(i){ if(i<0) return; at.set(i,order.length); order.push(i); visit(t[i].l); visit(t[i].r); })(root);
+        const order=[];
+        (function visit(i){ if(i<0) return; order.push(i); visit(t[i].l); visit(t[i].r); })(root);
+        order.sort((a,b)=>a-b); // in the order they were added, so a key keeps its circle when the tree turns
+        const at=new Map(order.map((i,k)=>[i,k]));
         const local=i=>i<0?-1:at.get(i),nodes=order.map(i=>({l:local(t[i].l),r:local(t[i].r)})),edges=[];
         nodes.forEach((x,a)=>[x.l,x.r].forEach(b=>{ if(b>=0) edges.push({a,b}); }));
         const drawn=order.map(i=>node(i));
-        return net(label,stretch(layoutBinary(nodes,0),wide,drawn),drawn,edges,{tree:true,tags:true});
+        return net(label,stretch(layoutBinary(nodes,at.get(root)),wide,drawn),drawn,edges,{tree:true,tags:true});
       }
       const parentsField=def=>({...sequence(def,14),key:'parent',label:'Parent of each vertex (root 0 is −1)'});
       function childrenOf(parent) {
@@ -19246,6 +19248,8 @@ vector<int> modes(const vector<int>& a,int k) {
         if (list.length) { const r = box.getBoundingClientRect(); list.forEach((el) => use(i + ':' + el.getAttribute('data-ptr'), el, spot(el, r))); }
       });
       if (ms) pointers((key, el, at) => before.set(key, at));
+      const spots = () => Array.from(stage.children, (box) => new Map(Array.from(box.querySelectorAll('.p-net .node'), (el) => [el.getAttribute('data-id'), el.querySelector('.at')?.style.transform])));
+      const stood = ms ? spots() : [];
       const name = steps ? state.algo.id : 'case';
       const last = steps && state.at > 0 ? steps[state.at - 1].view : [];
       earlier = last.length === panels.length ? last : [];
@@ -19265,6 +19269,13 @@ vector<int> modes(const vector<int>& a,int k) {
           const els = pair.map((k) => box.querySelector(p.t === 'net' ? '.node[data-id="' + k + '"] .val' : p.t === 'bars' ? '[data-id="' + k + '"] .track' : '[data-id="' + k + '"] .box'));
           if (!els[0] || !els[1]) return;
           if (p.t === 'net') {
+            const old = pair.map((k) => stood[i] && stood[i].get(String(k)));
+            const at = pair.map((k) => box.querySelector('.node[data-id="' + k + '"] .at'));
+            if (at.some((el, k) => el.style.transform !== old[k])) {
+              // The shape changed too (a rotation): each whole node comes from where its key stood, so a number never leaves its circle.
+              at.forEach((el, k) => { if (old[1 - k]) moving.push(el.animate([{ transform: old[1 - k] }, { transform: el.style.transform }], { duration: ms, easing: 'cubic-bezier(.3,.7,.2,1)' })); });
+              return;
+            }
             const [u, v] = pair.map((k) => p.nodes[k]);
             jobs.push([els[0], v.x - u.x, v.y - u.y], [els[1], u.x - v.x, u.y - v.y]);
           } else {

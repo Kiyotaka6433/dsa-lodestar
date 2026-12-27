@@ -14,8 +14,8 @@ Free, no account, no ads.
 <!-- /live -->
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/media/hero-dark.gif">
-  <img src=".github/media/hero-light.gif" alt="Dijkstra's algorithm running on a small graph. Nodes light up while the matching line of C++ is marked, until every shortest distance is known.">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/media/hero-dark.webp">
+  <img src=".github/media/hero-light.webp" width="760" alt="Three lessons playing: a Voronoi diagram fills the plane cell by cell, a red-black tree grows and rebalances itself, and A* search finds the way through a maze.">
 </picture>
 
 </div>
@@ -31,17 +31,17 @@ You can read the code for Dijkstra ten times and still not see *why* it works. L
 Every lesson has notes in the same order: the question, the words, the slow way, the trick, and a small example by hand. They stay open beside the animation.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/media/notes-dark.gif">
-  <img src=".github/media/notes-light.gif" alt="Reading the notes of union-find, then stepping through the animation beside them.">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/media/notes-dark.webp">
+  <img src=".github/media/notes-light.webp" width="760" alt="A splay tree rotating each new key to the top, with the beginner notes open beside it.">
 </picture>
 
 ### Try your own input
 
-Type your numbers and press Run. The whole animation is worked out again for them. You can also draw walls on a grid or edit a graph by hand.
+Draw a wall and the search finds a new way around it. Type your own numbers, or edit a graph by hand: every step is worked out again.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/media/input-dark.gif">
-  <img src=".github/media/input-light.gif" alt="Typing six numbers into merge sort, running it and watching the bars merge until they are sorted.">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/media/input-dark.webp">
+  <img src=".github/media/input-light.webp" width="760" alt="Drawing two walls across a grid with the mouse. Each time, A* search runs again and finds a new way around them.">
 </picture>
 
 ### Find out which algorithm a problem needs
@@ -49,20 +49,13 @@ Type your numbers and press Run. The whole animation is worked out again for the
 Say what the problem gives you, answer a short question or two, and the pattern tree names the method. It also says when that method would be wrong.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/media/clues-dark.gif">
-  <img src=".github/media/clues-light.gif" alt="Choosing Array, then a contiguous subarray, and arriving at the sliding window lesson.">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/media/clues-dark.webp">
+  <img src=".github/media/clues-light.webp" width="760" alt="Choosing Graph or maze, then the cheapest way, and arriving at Dijkstra, which finds the cheapest path through a maze.">
 </picture>
 
-### Know what to learn next
+<sub>The clips are sped up.</sub>
 
-The roadmap has 14 stages. Choose one to see what to learn before it and what it leads to.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/media/roadmap-dark.gif">
-  <img src=".github/media/roadmap-light.gif" alt="Choosing graph traversal on the roadmap, then following an arrow to shortest paths.">
-</picture>
-
-**Also inside:** questions that stop before a step and ask what happens next · a C++ reference · an input-limits calculator ("n is 10⁵, which speed do I need?") · a complexity explorer · three colour themes · keyboard control for everything · saved progress that never leaves your browser.
+**Also inside:** a roadmap of 14 stages that shows what to learn next · questions that stop before a step and ask what happens next · a C++ reference · an input-limits calculator ("n is 10⁵, which speed do I need?") · a complexity explorer · three colour themes · keyboard control for everything · saved progress that never leaves your browser.
 
 <details>
 <summary><b>See all topics covered</b></summary>
@@ -96,11 +89,11 @@ The roadmap has 14 stages. Choose one to see what to learn before it and what it
 Solve LeetCode without leaving your editor, with the same 335 lessons beside your code.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/media/extension-dark.gif">
-  <img src=".github/media/extension-light.gif" alt="In VS Code: opening Two Sum, passing the sample test, then the stress test finding a small input where the same code gives the wrong answer.">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/media/extension-dark.webp">
+  <img src=".github/media/extension-light.webp" width="760" alt="In VS Code: a Fenwick tree solution to a Hard problem passes the sample test, then the stress test finds a two-number input where it gives the wrong answer.">
 </picture>
 
-<sub>Recorded in VS Code with the theme that comes with Lodestar. Waiting times are cut.</sub>
+<sub>Recorded in VS Code with the theme that comes with Lodestar. Sped up, and waiting times are cut.</sub>
 
 **Your code passes the sample, but fails when you submit?** Press **Stress test**. It tries hundreds of random inputs against a slow solution you trust, and shows you the *smallest* one that breaks your code.
 

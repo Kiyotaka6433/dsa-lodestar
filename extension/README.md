@@ -2,7 +2,7 @@
 
 **Solve LeetCode in VS Code, and see why the algorithm works.** 335 animated lessons, tests that run on your own computer, and a tool that finds the input your code gets wrong.
 
-![Playing a lesson: the picture and the marked line of C++ move together](https://raw.githubusercontent.com/Kiyotaka6433/dsa-lodestar/main/.github/media/hero-light.gif)
+![Three lessons playing: a Voronoi diagram, a red-black tree and a maze search](https://raw.githubusercontent.com/Kiyotaka6433/dsa-lodestar/main/.github/media/hero-light.webp)
 
 <!-- live --><!-- /live -->
 
@@ -20,7 +20,7 @@ There is no account to make. Problems are saved in a folder called `dsa-problems
 
 **Problems beside your code.** Open any free problem by number, name or link. Run the samples, see what was expected and what you got, or step through with the debugger.
 
-![Passing the sample test, then finding a hidden bug with the stress test](https://raw.githubusercontent.com/Kiyotaka6433/dsa-lodestar/main/.github/media/extension-light.gif)
+![A Hard problem passes the sample test, then the stress test finds the hidden bug](https://raw.githubusercontent.com/Kiyotaka6433/dsa-lodestar/main/.github/media/extension-light.webp)
 
 **The visualizer.** 335 lessons with every step drawn, your own input, beginner notes and a pattern tree that leads from a problem to its method.
 
