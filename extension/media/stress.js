@@ -70,7 +70,7 @@
         el('p', {}, { error: 'It threw an exception. Either this input breaks a promise of the problem, or the reference has a bug.', crash: 'It crashed. Fix the reference, or tighten the inputs if this case is not allowed.', timeout: 'It took too long. Use smaller inputs or raise the time limit.' }[o.why]), el('pre.input', { tabIndex: 0 }, linesOf(o.input)), el('pre', { tabIndex: 0 }, o.message),
         o.why === 'error' && !form.skip ? btn('Skip such cases and run again', () => { form.skip = true; start(); }) : null);
       else if (o.kind === 'compile') box.append(head(o.side === 'solution' ? 'Your solution does not compile' : 'The reference does not compile', o.file, '', '.warn'), el('pre', { tabIndex: 0 }, o.detail), btn(`Open ${o.file}`, () => (o.side === 'solution' ? post('solution') : post('reference', { lang: st.ref }))));
-      else box.append(head('Could not run', 'Halt', '', '.warn'), el('p', {}, o.message));
+      else box.append(head('Could not run', 'One thing to fix first', '', '.warn'), el('p', {}, o.message));
       paint(w, o.kind === 'pass' ? o.total : o.done || 0, o.total || 1, f || o.kind === 'reference' ? o.case : 0);
       for (const x of o.warnings || []) box.append(el('p.warn', {}, x));
       if (o.skipped) box.append(el('p.muted', {}, `${o.skipped} cases were skipped because the reference refused the input.${o.skipped > o.done / 2 ? ' That is a lot: tighten the inputs below.' : ''}`));

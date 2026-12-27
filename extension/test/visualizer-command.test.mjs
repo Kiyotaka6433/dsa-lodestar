@@ -47,10 +47,10 @@ test('dsa.visualize serves the bundled C++ page, reuses its panel and reopens af
   assert.doesNotMatch(html, /Java|<!--CSP-->/);
   const [, nonce, url] = html.match(/<script nonce="([^"]+)" src="([^"]+)"/);
   assert.ok(html.includes("script-src 'nonce-" + nonce + "'"));
-  assert.equal(fileURLToPath(url), path.join(root, 'media', 'visualizer.js'));
+  assert.equal(fileURLToPath(url), path.join(root, 'media', 'route.js'));
   for (const file of ['palette.css', 'visualizer.css'])
     assert.ok(html.includes(pathToFileURL(path.join(root, 'media', file)).href));
-  const core = require(fileURLToPath(url));
+  const core = require(path.join(root, 'media', 'visualizer.js'));
   assert.equal(core.runAlgorithm('fenwick').result, 16);
   await open();
   assert.equal(reveals, 1);

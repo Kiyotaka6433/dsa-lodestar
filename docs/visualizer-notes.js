@@ -206,7 +206,13 @@
       steps = [];
       cards = [];
       unwatch();
-      const n = core.clean(window.DSA_NOTES, algo.id);
+      const n = core.clean(window.DSA_NOTES, algo.id), later = !n && window.dsaRoute.notes(algo.id);
+      if (later) later.then((ok) => {
+        if (!ok || current !== algo) return;
+        build(algo);
+        sync();
+        document.dispatchEvent(new CustomEvent('viz:notes'));
+      });
       const add = (key, name, kids) => {
         const found = kids.filter(Boolean);
         if (!found.length) return;
@@ -256,7 +262,7 @@
     function open(id) {
       $('picker').value = id;
       $('picker').dispatchEvent(new Event('change', { bubbles: true }));
-      if (!current || current.id !== id) location.hash = '#algo=' + id;
+      if (!current || current.id !== id) window.dsaRoute.write('pushState', '#algo=' + id);
       $('stage').focus({ preventScroll: true });
       show(document.querySelector('.head'));
     }
@@ -454,7 +460,7 @@
       if (watch && watch.inputs.some(([k, v]) => !field(k) || field(k).value !== v)) unwatch();
     }
     document.addEventListener('viz:step', sync);
-    window.addEventListener('hashchange', sync);
+    window.dsaRoute.listen(sync);
     // A lesson whose input fails sends no step, so the title is watched too.
     new MutationObserver(sync).observe($('title'), { childList: true, characterData: true, subtree: true });
     drawSize();

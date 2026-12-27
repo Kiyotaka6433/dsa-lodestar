@@ -1,4 +1,4 @@
-# MAGI-01 shortcuts
+# Lodestar shortcuts
 
 Press **Alt+D**, let go, then press the second key.
 
@@ -20,7 +20,7 @@ Press **Alt+D**, let go, then press the second key.
 | Alt+D, **J** | Mistake journal |
 | Alt+D, **I** | Contest mode |
 | Alt+D, **U** | Stress test against your own reference solution |
-| Alt+D, **M** | MAGI home screen |
+| Alt+D, **M** | Home screen |
 | Alt+D, **K** | This page |
 
 ## Claude, straight to one action

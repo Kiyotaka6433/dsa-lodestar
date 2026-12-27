@@ -19691,7 +19691,7 @@ vector<int> modes(const vector<int>& a,int k) {
     // The page switches first, so the panels are measured while they are visible.
     function showLesson() { delete $('shell').dataset.page; document.dispatchEvent(new CustomEvent('viz:lesson')); }
     // A new entry, so that Back returns to the lesson or page before this one.
-    function setHash(text) { try { if (location.hash !== text) history.pushState(null, '', text); } catch (e) { /* a webview may refuse; the page works without it */ } }
+    const route = window.dsaRoute, setHash = (text) => route.write('pushState', text);
 
     function buildFields() {
       const box = $('fields');
@@ -20047,8 +20047,9 @@ vector<int> modes(const vector<int>& a,int k) {
     // These addresses belong to visualizer-pages.js.
     const PAGE = /^#?(?:(?:home|roadmap|topics|patterns|practice|guide)(?:=.*)?)?$/;
     function applyHash() {
-      if (PAGE.test(location.hash)) { if (!state.algo) openAlgo(DEFAULT, 0, true); return; }
-      const x = core.parseHash(location.hash);
+      const at = route.read();
+      if (PAGE.test(at)) { if (!state.algo) openAlgo(DEFAULT, 0, true); return; }
+      const x = core.parseHash(at);
       if (x.error) { openCase(x.case || '', ''); caseError(x.error); return; }
       if (x.case !== null) { openCase(x.case, x.kind); return; }
       if (x.algo !== null && !core.byId.has(x.algo)) {
@@ -20067,7 +20068,7 @@ vector<int> modes(const vector<int>& a,int k) {
       if (typeof d.input !== 'string') { openCase('', ''); caseError('The test case that was sent is not text.'); return; }
       openCase(d.input, typeof d.kind === 'string' ? d.kind : '');
     });
-    window.addEventListener('hashchange', applyHash);
+    route.listen(applyHash);
 
     /* ---------- controls ---------- */
     // After a choice, move focus to the drawing. Otherwise space would press the same button again

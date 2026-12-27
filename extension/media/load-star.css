@@ -208,3 +208,8 @@ html[data-theme=dark] .map-parent .ls-icon {color:#25243a;fill:#25243a}
   #page .ls-intro .hm-do .ls-link {font-size:14px}
   .ls-copy .hm-do button {width:auto}
 }
+.star-link {display:inline-flex;align-items:center;gap:7px;flex:none;min-height:34px;padding:0 12px;border:1px solid var(--seam);border-radius:9px;background:var(--plug);color:var(--white);font:600 14px system-ui,sans-serif;text-decoration:none}
+.star-link[hidden] {display:none}
+.star-link:hover,.star-link:focus-visible {border-color:var(--unit01);color:var(--unit01)}
+.star-link svg {width:17px;height:17px}
+@media(max-width:1239px) {.star-link {width:36px;padding:0;justify-content:center} .star-link span {display:none}}

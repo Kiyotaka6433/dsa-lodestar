@@ -155,7 +155,7 @@ function judge(actual, expected) {
 // ---------- building and running ----------
 function exec(cmd, args, { cwd, env, timeout = 60000, onOut } = {}) {
   return new Promise((resolve) => {
-    const p = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, windowsHide: true });
+    let p; try { p = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, windowsHide: true }); } catch (e) { return resolve({ code: -1, out: '', err: `Could not start ${cmd}: ${e.message}`, timedOut: false }); } // not a program at all
     let out = '', err = '', timedOut = false;
     const timer = setTimeout(() => { timedOut = true; p.kill(); }, timeout);
     const cap = (s, d) => (s.length > 4e6 ? s : s + d);
@@ -172,7 +172,27 @@ function cppCompiler(configured) {
     const g = path.join(jb, d, 'bin', 'mingw', 'bin', 'g++.exe');
     if (fs.existsSync(g)) return g;
   }
-  return 'g++';
+  // The usual places when the compiler is installed but not on PATH. On a Mac, plain g++ is Apple's clang, which has no <bits/stdc++.h>.
+  const usual = process.platform === 'win32' ? ['ucrt64', 'mingw64'].map((d) => `C:\\msys64\\${d}\\bin\\g++.exe`)
+    : process.platform === 'darwin' ? ['/opt/homebrew/bin', '/usr/local/bin'].flatMap((d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((x) => /^g\+\+-\d+$/.test(x)).sort((a, b) => b.slice(4) - a.slice(4)).map((x) => path.join(d, x)) : [])) : [];
+  return usual.find((f) => fs.existsSync(f)) || 'g++';
+}
+/** A missing or too old compiler is a setup step, not a mistake in the user's code. */
+const SETUP = {
+  cpp: { text: 'C++ needs GCC 11 or newer (g++).', url: `https://code.visualstudio.com/docs/cpp/config-${process.platform === 'linux' ? 'linux' : 'mingw'}` },
+  java: { text: 'Java needs JDK 21 or newer.', url: 'https://adoptium.net/' },
+  python: { text: 'Python 3 was not found.', url: 'https://www.python.org/downloads/' }
+};
+if (process.platform === 'darwin') SETUP.cpp = { text: 'C++ needs GCC 11 or newer. On a Mac: "brew install gcc".', url: 'https://formulae.brew.sh/formula/gcc' };
+const setupError = (lang) => Object.assign(new Error(`${SETUP[lang].text} Install it, or solve in another language.`), { setup: { lang, url: SETUP[lang].url } });
+const noProgram = (r) => r.code === -1 && /^Could not start/.test(r.err);
+const oldCompiler = (r) => /unrecognized command[- ]line option .*-std=|invalid value 'c\+\+23'|bits\/stdc\+\+\.h.*(not found|No such file)/.test(r.err);
+let pythonOk;
+/** Windows has a "python" that only opens the Store, so the command is tried once before it is used. */
+async function python() {
+  if (pythonOk) return pythonOk;
+  for (const cmd of process.platform === 'win32' ? ['python', 'py'] : ['python3', 'python']) if (/^Python 3/.test((await exec(cmd, ['--version'], { timeout: 15000 })).out)) return (pythonOk = cmd);
+  throw setupError('python');
 }
 function gdbPath(configured) {
   if (configured && fs.existsSync(configured)) return configured;
@@ -196,12 +216,12 @@ async function build(dir, lang, opts = {}) {
   if (lang === 'java') {
     const out = path.join(work, 'java');
     const lib = await javaHelpers(root);
-    if (!lib) throw new Error('The Java test helpers did not compile. Run "java -version": JDK 21 or newer is needed.');
+    if (!lib) throw setupError('java');
     const r = await exec('javac', [...JAVAC, '-cp', lib, '-d', out, path.join(dir, LANGS.java.file)]);
     if (r.code) throw Object.assign(new Error('Compile error'), { detail: clean(r.err || r.out) });
     return { cases, cmd: 'java', args: ['-XX:TieredStopAtLevel=1', '-XX:+UseSerialGC', '-Xshare:auto', '-cp', out + path.delimiter + lib, 'lc.Runner', `${path.basename(dir)}.${t.cls}`, t.method, String(t.out), casesFile], main: 'lc.Runner', classPath: [out, lib] };
   }
-  if (lang === 'python') return { cases, cmd: 'python', args: [path.join(HARNESS, 'python', 'lc.py'), path.join(dir, LANGS.python.file), t.cls, t.method, String(t.out), casesFile, JSON.stringify(t.types)], env: { PYTHONUTF8: '1', PYTHONDONTWRITEBYTECODE: '1' } };
+  if (lang === 'python') return { cases, cmd: await python(), args: [path.join(HARNESS, 'python', 'lc.py'), path.join(dir, LANGS.python.file), t.cls, t.method, String(t.out), casesFile, JSON.stringify(t.types)], env: { PYTHONUTF8: '1', PYTHONDONTWRITEBYTECODE: '1' } };
   const inc = path.join(HARNESS, 'cpp'), main = path.join(work, 'main.cpp'), exe = path.join(work, 'main.exe');
   const body = p.meta.classname
     ? `    return lc::run(argv[1], [](const lc::Lines& in) {
@@ -219,7 +239,8 @@ ${p.meta.methods.map((m) => `            if (ops[k] == ${JSON.stringify(m.name)}
   const cxx = cppCompiler(opts.cppCompiler), env = { PATH: path.dirname(cxx) + path.delimiter + process.env.PATH };
   const flags = ['-std=c++23', '-g', opts.debug ? '-O0' : '-O1', '-Wall', '-Wno-unused-variable'];
   const pch = opts.debug ? inc : await cppHeader(root, cxx, flags, env);
-  const r = await exec(cxx, [...flags, '-I', pch, '-I', inc, main, '-o', exe, '-static'], { env, timeout: 120000 });
+  const r = await exec(cxx, [...flags, '-I', pch, '-I', inc, main, '-o', exe, ...(process.platform === 'darwin' ? [] : ['-static'])], { env, timeout: 120000 });
+  if (noProgram(r) || oldCompiler(r)) throw setupError('cpp');
   if (r.code) throw Object.assign(new Error('Compile error'), { detail: clean(r.err || r.out) });
   return { cases, cmd: exe, args: [casesFile] };
 }

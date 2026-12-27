@@ -1,0 +1,29 @@
+/* Home screen in the Lodestar look. Colours come from look.css. */
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--bone); line-height: 1.5; }
+.wrap { position: relative; max-width: 1040px; margin: 0 auto; padding: clamp(22px, 4vw, 46px) clamp(18px, 4vw, 40px) 26px; display: grid; gap: 26px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.head p { margin: 6px 0 0; font-size: 16px; color: var(--ash); } .head h1 { margin: 0; color: var(--white); font-size: clamp(30px, 5vw, 48px); } .head h1 em { color: var(--main); }
+.star { flex: none; width: clamp(84px, 13vw, 138px); height: auto; overflow: visible; } .star .a { fill: var(--main); } .star .b { fill: color-mix(in srgb, var(--main) 58%, var(--void)); } .star .ring { fill: none; stroke: var(--main); stroke-width: .5; opacity: .55; }
+.two { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+.box { min-width: 0; padding: 20px 22px; border: 1px solid var(--seam); border-radius: 14px; background: var(--cage); display: grid; gap: 12px; align-content: start; }
+.box.first { border-color: color-mix(in srgb, var(--main) 55%, var(--seam)); background: linear-gradient(120deg, var(--soft), transparent 65%), var(--cage); }
+.box h2 { margin: 0; color: var(--white); font-size: 21px; line-height: 1.25; } .box p { margin: 0; } .box .kind { color: var(--ash); font-size: 13px; }
+.diff { font-size: 14px; font-weight: 600; } .Easy, .EASY { color: var(--berserk); } .Medium, .MEDIUM { color: var(--lcl); } .Hard, .HARD { color: var(--nerv); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.part > h3 { margin: 0 0 10px; color: var(--white); font-size: 15px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
+.steps li { counter-increment: s; position: relative; padding: 2px 0 0 42px; } .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 29px; height: 29px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--main); color: var(--main); font: 700 14px/1 var(--ui); }
+.steps b { display: block; color: var(--white); } .steps span { font-size: 13.5px; color: var(--ash); }
+.practice { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+body .door { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 4px 8px; text-align: left; padding: 14px 15px; border-radius: 12px; background: var(--cage); font-weight: 400; }
+.door b { order: 2; min-width: 24px; padding: 2px 7px; border-radius: 99px; text-align: center; font: 700 12px/1.5 var(--ui); background: var(--armor); color: var(--bone); } .door.hot b { background: var(--main); color: var(--on-main); }
+.door strong { display: block; font-size: 14.5px; color: var(--white); } .door small { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--ash); }
+.recent { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.stats { color: var(--ash); } .stats b { color: var(--white); }
+footer { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding-top: 14px; border-top: 1px solid var(--seam); color: var(--ash); font-size: 12.5px; }
+kbd { font: 600 11.5px/1 var(--vscode-editor-font-family, Consolas, monospace); color: var(--bone); background: var(--armor); padding: 3px 6px; border: 1px solid var(--seam); border-radius: 5px; }
+body footer button { margin-left: auto; border-color: transparent; background: none; color: var(--ash); padding: 4px 8px; font-size: 12.5px; }
+@media (max-width: 800px) { .two, .steps { grid-template-columns: 1fr; } .practice { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 430px) { .practice { grid-template-columns: 1fr; } .star { display: none; } }
+@media (prefers-reduced-motion: no-preference) { .star .turn { transform-origin: 50px 50px; animation: turn 60s linear infinite; } } @keyframes turn { to { transform: rotate(360deg); } }

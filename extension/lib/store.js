@@ -11,6 +11,7 @@ function read(file, fallback) {
   return data;
 }
 function write(file, data) {
+  fs.mkdirSync(require('path').dirname(file), { recursive: true }); // the first use may come before any problem
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(data, null, 1));
   try { fs.renameSync(tmp, file); } catch (e) {

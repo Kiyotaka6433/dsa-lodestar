@@ -188,10 +188,10 @@ test('next steps: record mistake, review, upsolve; hostile messages do nothing',
   assert.equal(w.ext.opened.length, n); assert.equal(readFileSync(w.file, 'utf8'), text);
   await w.ext.run('dsa.contestEnd'); assert.match(w.errors().at(-1), /No contest is running/);
 });
-test('no problems folder: silent at start-up and in the background, the command explains', async () => {
+test('no problems folder set: silent at start-up and in the background, the command opens the page with the default folder', async () => {
   const ext = loadExtension({ problems: '' }); await wait(); ext.api.features.contest.tick();
   assert.deepEqual(ext.messages, []); await ext.run('dsa.contest');
-  assert.match(ext.messages.find((m) => m[0] === 'showErrorMessage')[1], /dsa.problemsFolder/); assert.equal(ext.panel('dsaContest'), undefined);
+  assert.equal(ext.messages.find((m) => m[0] === 'showErrorMessage'), undefined); assert.ok(ext.panel('dsaContest'));
 });
 test('unknown fields survive a change', async (t) => {
   const w = await world(t).start(), d = w.data(); d.extra = 1; d.active.note = 'x'; d.history.push({ future: true }); writeFileSync(w.file, JSON.stringify(d));

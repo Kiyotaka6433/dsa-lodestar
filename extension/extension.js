@@ -16,13 +16,12 @@ const lastLang = new Map(); // problem folder -> language last edited there
 const lastRun = new Map(); // problem folder -> latest local result
 
 function problemsRoot() {
-  const dir = cfg('problemsFolder');
-  if (!dir) throw new Error('Set "dsa.problemsFolder" in Settings first.');
+  const dir = cfg('problemsFolder') || path.join(require('node:os').homedir(), 'dsa-problems'); // works without any set-up
   return dir;
 }
 function notesRoot() {
   const dir = cfg('notesFolder');
-  if (!dir) throw new Error('Set "dsa.notesFolder" in Settings first.');
+  if (!dir) throw new Error('To use your own notes, choose their folder in Settings: "dsa.notesFolder".');
   return dir;
 }
 /** The problem that the active editor (or the last statement panel) belongs to. */
@@ -223,6 +222,9 @@ async function obsidian() {
 
 // ---------- webviews ----------
 const media = (view, f) => view.asWebviewUri(Uri.joinPath(ctx.extensionUri, 'media', f)).toString();
+/** Two looks: Lodestar, the default, and Evangelion. The Lodestar look is one more style sheet after the others. */
+const eva = () => cfg('look') === 'evangelion';
+const styles = (view, ...files) => [...files, ...(eva() ? [] : ['look.css'])].map((f) => `<link rel="stylesheet" href="${media(view, f)}">`).join('');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const csp = (view, nonce) => `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${view.cspSource} https://assets.leetcode.com https://upload.wikimedia.org data:; style-src ${view.cspSource}; font-src ${view.cspSource}; script-src 'nonce-${nonce}';">`;
 const ALLOWED = new Set(['dsa.run', 'dsa.debug', 'dsa.submit', 'dsa.ask', 'dsa.ask.hint', 'dsa.ask.explain', 'dsa.ask.bug', 'dsa.ask.complexity', 'dsa.ask.edge', 'dsa.note', 'dsa.relatedNotes', 'dsa.visualize', 'dsa.tests', 'dsa.solved', 'dsa.stress', 'dsa.journalAdd']);
@@ -231,7 +233,7 @@ function showStatement(dir = current().dir) {
   const p = core.readProblem(dir);
   if (!statement) {
     statement = window.createWebviewPanel('dsaStatement', p.title, { viewColumn: ViewColumn.One, preserveFocus: true }, { enableScripts: true, localResourceRoots: [Uri.joinPath(ctx.extensionUri, 'media'), Uri.file(evaDir())] });
-    statement.iconPath = Uri.joinPath(ctx.extensionUri, 'media', 'hex-color.svg');
+    statement.iconPath = Uri.joinPath(ctx.extensionUri, 'media', 'star-color.svg');
     statement.onDidDispose(() => { statement = undefined; });
     statement.webview.onDidReceiveMessage((m) => { if (ALLOWED.has(m?.command)) commands.executeCommand(m.command); else if (m?.lesson) openLesson(m.lesson); });
   } else statement.reveal(ViewColumn.One, true);
@@ -241,8 +243,8 @@ function showStatement(dir = current().dir) {
   const btn = (c, t, k, cls = '') => `<button data-command="${c}" class="${cls}" title="Alt+D ${k}">${t}</button>`;
   const learn = lessonsFor(p);
   statement.title = `${p.id}. ${p.title}`;
-  v.html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${csp(v, nonce)}<link rel="stylesheet" href="${media(v, 'palette.css')}"><link rel="stylesheet" href="${media(v, 'statement.css')}"></head><body>
-${evaPicture(v, 'seele-monoliths.jpg')}<header><p class="tag">CASE FILE ${esc(p.id)}</p><h1>${esc(p.title)}</h1><p class="meta"><span class="diff ${p.difficulty.toLowerCase()}">${p.difficulty}</span>${p.tags.map((t) => `<span class="topic">${esc(t.name)}</span>`).join('')}</p></header>
+  v.html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${csp(v, nonce)}${styles(v, 'palette.css', 'statement.css')}</head><body>
+${eva() ? evaPicture(v, 'seele-monoliths.jpg') : ''}<header><p class="tag">${eva() ? 'CASE FILE' : 'Problem'} ${esc(p.id)}</p><h1>${esc(p.title)}</h1><p class="meta"><span class="diff ${p.difficulty.toLowerCase()}">${p.difficulty}</span>${p.tags.map((t) => `<span class="topic">${esc(t.name)}</span>`).join('')}</p></header>
 <nav aria-label="Problem actions">${btn('dsa.run', 'Run tests', 'R', 'primary')}${btn('dsa.submit', 'Submit', 'S')}${btn('dsa.debug', 'Debug', 'G')}${btn('dsa.tests', 'Edit tests', 'T')}${btn('dsa.visualize', 'Visualize', 'V')}${btn('dsa.note', 'Note', 'N')}${btn('dsa.stress', 'Stress test', 'U')}${btn('dsa.journalAdd', 'Log mistake', '(or Alt+D J for the journal)')}</nav>
 <nav class="claude" aria-label="Ask Claude"><span>Claude</span>${btn('dsa.ask.hint', 'Hint', 'H')}${btn('dsa.ask.explain', 'Explain', 'E')}${btn('dsa.ask.bug', 'Find bug', 'B')}${btn('dsa.ask.complexity', 'Complexity', 'C')}${btn('dsa.ask.edge', 'Edge cases', 'X')}${btn('dsa.ask', 'Ask…', '(or Alt+A)')}</nav>
 ${learn.length ? `<nav class="learn" aria-label="Learn the pattern"><span>Learn</span>${learn.map((l) => `<button data-lesson="${esc(l.id)}">${esc(l.name)}</button>`).join('')}</nav>` : ''}<section id="results" aria-live="polite" hidden></section><main>${html}</main>
@@ -286,13 +288,13 @@ function panel({ id, title, css = [], js, body, onMessage, column = ViewColumn.O
   const old = panels.get(id);
   if (old) { old.reveal(); return old; }
   const w = window.createWebviewPanel(id, title, column, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [Uri.joinPath(ctx.extensionUri, 'media')] });
-  w.iconPath = Uri.joinPath(ctx.extensionUri, 'media', 'hex-color.svg');
+  w.iconPath = Uri.joinPath(ctx.extensionUri, 'media', 'star-color.svg');
   const v = w.webview, nonce = crypto.randomBytes(16).toString('base64');
   const handle = { post: (m) => v.postMessage(m), reveal: () => w.reveal(), close: () => w.dispose(), get visible() { return w.visible; } };
   panels.set(id, handle);
   w.onDidDispose(() => { panels.delete(id); onDispose?.(); });
   v.onDidReceiveMessage((m) => { if (m && typeof m === 'object') guard(() => onMessage(m, handle))(); });
-  v.html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${csp(v, nonce)}<meta name="viewport" content="width=device-width"><title>${esc(title)}</title>${['palette.css', 'panel.css', ...css].map((f) => `<link rel="stylesheet" href="${media(v, f)}">`).join('')}</head><body>${body}<script nonce="${nonce}" src="${media(v, js)}"></script></body></html>`;
+  v.html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${csp(v, nonce)}<meta name="viewport" content="width=device-width"><title>${esc(title)}</title>${styles(v, 'palette.css', 'panel.css', ...css)}</head><body>${body}<script nonce="${nonce}" src="${media(v, js)}"></script></body></html>`;
   return handle;
 }
 const features = {};
@@ -327,27 +329,44 @@ async function choosePicture() {
 function practiceHtml() {
   const rv = reviewInfo(), jr = attempt(() => features.journal?.summary(), { total: 0, open: 0 }), ct = attempt(() => features.contest?.active(), null);
   const door = (c, n, title, text, cls = '') => `<button class="door ${cls}" data-command="${c}"><b>${n}</b><span><strong>${title}</strong><small>${text}</small></span></button>`;
-  return `<nav class="practice" aria-label="Practice">${door('dsa.review', rv.due, 'Review queue', rv.error ? 'The saved file is damaged. Open for details.' : rv.due ? 'due now. Start with the oldest.' : rv.total ? 'Nothing due. Well held.' : 'Solved problems land here.', rv.due ? 'hot' : '')}${door('dsa.journal', jr.open || 0, 'Mistake journal', jr.total ? 'open lessons to revisit' : 'Write down why it failed.')}${door('dsa.contest', ct ? 'LIVE' : 'GO', 'Contest mode', ct ? 'Your contest is running.' : 'Pick a set. Beat the clock.', ct ? 'hot' : '')}${door('dsa.stress', '?!', 'Stress test', 'Hunt for the failing input.')}</nav>`;
+  return `<nav class="practice" aria-label="Practice">${door('dsa.review', rv.due, 'Review queue', rv.error ? 'The saved file is damaged. Open for details.' : rv.due ? (eva() ? 'due' : 'Due') + ' now. Start with the oldest.' : rv.total ? 'Nothing due today.' : 'Solved problems come back here.', rv.due ? 'hot' : '')}${door('dsa.journal', jr.open || 0, 'Mistake journal', jr.total ? (eva() ? 'open' : 'Open') + ' lessons to revisit.' : 'Write down why it failed.')}${door('dsa.contest', ct ? 'LIVE' : eva() ? 'GO' : 'Go', 'Contest mode', ct ? 'Your contest is running.' : 'Pick a set. Beat the clock.', ct ? 'hot' : '')}${door('dsa.stress', eva() ? '?!' : 'Try', 'Stress test', 'Find the input that breaks your code.')}</nav>`;
+}
+/** The home screen in the Lodestar look: what to solve, how it works the first time, and what is due. */
+function startHtml(v, nonce, { solved, d, recent }) {
+  const done = Object.keys(solved).length, fresh = !done && !recent.length, days = streak(solved);
+  const btn = (c, t, cls = '') => `<button data-command="${c}" class="${cls}">${t}</button>`, keys = (k, t) => `<span><kbd>Alt+D</kbd> <kbd>${k}</kbd> ${t}</span>`;
+  const step = (t, x) => `<li><b>${t}</b><span>${x}</span></li>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${csp(v, nonce)}<meta name="viewport" content="width=device-width">${styles(v, 'palette.css', 'start.css')}</head><body><div class="wrap">
+<header class="head"><div><h1>Solve it. <em>See why.</em></h1><p>${done ? `<b>${done}</b> solved here${days > 1 ? `, ${days} days in a row` : ''}.` : 'LeetCode in your editor, with every algorithm drawn step by step.'}</p></div>
+<svg class="star" viewBox="0 0 100 100" aria-hidden="true"><g class="turn"><ellipse class="ring" cx="50" cy="50" rx="36" ry="15" transform="rotate(-24 50 50)"/><ellipse class="ring" cx="50" cy="50" rx="33" ry="27"/></g><path class="b" d="M50 24 53.5 46.5 76 50 53.5 53.5 50 76 46.5 53.5 24 50 46.5 46.5Z" transform="rotate(45 50 50)"/><path class="a" d="M50 3 55.5 44.5 97 50 55.5 55.5 50 97 44.5 55.5 3 50 44.5 44.5Z"/></svg></header>
+${fresh ? `<section class="part"><h3>Your first problem</h3><ol class="steps">${step('Open a problem', 'Type its number or name. The statement opens beside a ready code file.')}${step('Run the tests', 'Press Run tests. A wrong case shows what was expected and what you got.')}${step('Stuck? Watch it', 'Under the title, Learn opens the matching lesson, step by step.')}</ol></section>` : ''}
+<div class="two"><section class="box first"><p class="kind">Today on LeetCode</p>${d ? `<h2>${esc(d.id)}. ${esc(d.title)} <span class="diff ${esc(d.difficulty)}">${esc(d.difficulty[0] + d.difficulty.slice(1).toLowerCase())}</span></h2>` : '<h2>The daily problem</h2>'}<div class="row">${btn('dsa.daily', "Open today's problem", 'primary')}${btn('dsa.open', 'Find a problem')}</div></section>
+<section class="box"><p class="kind">Learn</p><h2>335 algorithms, step by step</h2><div class="row">${btn('dsa.visualize', 'Open the visualizer')}</div></section></div>
+${recent.length ? `<section class="part"><h3>Continue</h3><ul class="recent">${recent.map((x) => { const p = core.readProblem(x); return `<li><button data-dir="${esc(path.basename(x))}">${esc(p.id)}. ${esc(p.title)}</button></li>`; }).join('')}</ul></section>` : ''}
+<section class="part"><h3>Practice</h3>${practiceHtml()}</section>
+<footer>${keys('O', 'open')}${keys('R', 'run tests')}${keys('V', 'visualize')}${keys('K', 'all shortcuts')}${btn('dsa.look', 'Evangelion look')}</footer>
+</div><script nonce="${nonce}" src="${media(v, 'home.js')}"></script></body></html>`;
 }
 function homeHtml(v) {
   const nonce = crypto.randomBytes(16).toString('base64'), { solved } = readProgress(), d = problemsView.dailyItem, pic = homePicture();
   const hex = (x, y, n, t, k, c) => `<g class="hex" tabindex="0" role="button" aria-label="${t}" data-command="${c}"><path d="${hexPath(x, y, 104)}"/><path class="core" d="${hexPath(x, y, 93)}"/><text class="n" x="${x}" y="${y - 30}">${n}</text><text class="t" x="${x}" y="${y + 6}">${t}</text><text class="k" x="${x}" y="${y + 32}">${k}</text></g>`;
   let recent = [];
   try { recent = fs.readdirSync(problemsRoot()).map((n) => path.join(problemsRoot(), n)).filter((x) => fs.existsSync(path.join(x, '.lc', 'problem.json'))).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs).slice(0, 4); } catch { /* no folder yet */ }
+  if (!eva()) return startHtml(v, nonce, { solved, d, recent });
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${csp(v, nonce)}<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="${media(v, 'palette.css')}"><link rel="stylesheet" href="${media(v, 'home.css')}"></head><body><div class="stage"><div class="stripes"></div><main>
-<section><p class="label">SYSTEM 01 // DSA COCKPIT</p><h1><span>PATTERN</span><span class="b">RECOGNISED</span></h1><p class="jp" lang="ja">第一次解法作戦</p>
-<div class="daily"><p class="label">TODAY'S TARGET</p>${d ? `<h2>${esc(d.id)}. ${esc(d.title)} <span class="diff ${esc(d.difficulty)}">${esc(d.difficulty[0] + d.difficulty.slice(1).toLowerCase())}</span></h2>` : "<h2>LeetCode's daily problem</h2>"}<div class="row"><button class="primary" data-command="dsa.daily">Open today's problem</button><button data-command="dsa.open">Find a problem</button><button data-command="dsa.visualize">Visualizer</button></div></div>
+<section><p class="label">SYSTEM 01 // LODESTAR</p><h1><span>PATTERN</span><span class="b">RECOGNISED</span></h1><p class="jp" lang="ja">第一次解法作戦</p>
+<div class="daily"><p class="label">TODAY'S TARGET</p>${d ? `<h2>${esc(d.id)}. ${esc(d.title)} <span class="diff ${esc(d.difficulty)}">${esc(d.difficulty[0] + d.difficulty.slice(1).toLowerCase())}</span></h2>` : "<h2>LeetCode's daily problem</h2>"}<div class="row"><button class="primary" data-command="dsa.daily">Open today's problem</button><button data-command="dsa.open">Find a problem</button><button data-command="dsa.visualize">Visualizer</button><button data-command="dsa.look">Lodestar look</button></div></div>
 ${practiceHtml()}<div class="stats"><div><b>${Object.keys(solved).length}</b><span>solved here</span></div><div><b>${streak(solved)}</b><span>day streak</span></div></div>
 ${recent.length ? `<ul class="recent">${recent.map((x) => { const p = core.readProblem(x); return `<li><button data-dir="${esc(path.basename(x))}">${esc(p.id)}. ${esc(p.title)}</button></li>`; }).join('')}</ul>` : ''}</section>
 <div class="right"><figure class="hero${pic ? ' pic' : ''}"><img src="${pic ? v.asWebviewUri(Uri.file(pic)) : media(v, 'hero.svg')}" alt=""></figure>
 <svg class="magi" viewBox="0 396 600 214" role="group" aria-label="Main actions">${hex(104, 504, 'FURNACE', 'PROBLEMS', 'Alt+D, O', 'dsa.open')}${hex(300, 504, 'MIRROR', 'CLAUDE', 'Alt+A', 'dsa.ask')}${hex(496, 504, 'VAULT', 'NOTES', 'Alt+D, F', 'dsa.searchNotes')}</svg></div>
 </main><footer><span><kbd>Alt+D</kbd> <kbd>R</kbd> run tests</span><span><kbd>Alt+D</kbd> <kbd>S</kbd> submit</span><span><kbd>Alt+A</kbd> ask Claude</span><span><kbd>Alt+D</kbd> <kbd>N</kbd> note</span><span><kbd>Alt+D</kbd> <kbd>Q</kbd> review</span><span><kbd>Alt+D</kbd> <kbd>K</kbd> all shortcuts</span></footer></div><script nonce="${nonce}" src="${media(v, 'home.js')}"></script></body></html>`;
 }
-const HOME = new Set(['dsa.review', 'dsa.journal', 'dsa.contest', 'dsa.stress', 'dsa.open', 'dsa.daily', 'dsa.visualize', 'dsa.ask', 'dsa.searchNotes']);
+const HOME = new Set(['dsa.look', 'dsa.cheatsheet', 'dsa.review', 'dsa.journal', 'dsa.contest', 'dsa.stress', 'dsa.open', 'dsa.daily', 'dsa.visualize', 'dsa.ask', 'dsa.searchNotes']);
 async function showHome() {
   if (home) { home.webview.html = homeHtml(home.webview); return home.reveal(); }
   home = window.createWebviewPanel('dsaHome', 'Home', ViewColumn.One, homeRoots());
-  home.iconPath = Uri.joinPath(ctx.extensionUri, 'media', 'hex-color.svg');
+  home.iconPath = Uri.joinPath(ctx.extensionUri, 'media', 'star-color.svg');
   home.onDidDispose(() => { home = undefined; });
   home.webview.onDidReceiveMessage((m) => {
     if (HOME.has(m?.command)) commands.executeCommand(m.command);
@@ -435,7 +454,17 @@ const lens = {
   }
 };
 
-const guard = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { output.appendLine(e.stack || String(e)); window.showErrorMessage(e.message + (e.detail ? ` ${e.detail.split('\n')[0]}` : '')); } };
+/** A compiler is missing: offer the two ways forward. */
+async function setup(e) {
+  statement?.webview.postMessage({ type: 'setup', text: e.message });
+  const pick = await window.showWarningMessage(e.message, 'How to install', 'Another language');
+  if (pick === 'How to install') vscode.env.openExternal(Uri.parse(e.setup.url));
+  if (pick === 'Another language') {
+    const lang = await commands.executeCommand('dsa.language');
+    if (lang) await workspace.getConfiguration('dsa').update('language', lang, vscode.ConfigurationTarget.Global); // new problems open in it too
+  }
+}
+const guard = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { if (e.setup) return setup(e); output.appendLine(e.stack || String(e)); window.showErrorMessage(e.message + (e.detail ? ` ${e.detail.split('\n')[0]}` : '')); } };
 function activate(context) {
   ctx = context;
   output = window.createOutputChannel('DSA Judge');
@@ -448,9 +477,15 @@ function activate(context) {
   reg('dsa.signIn', () => openBrowser('https://leetcode.com/accounts/login/'));
   reg('dsa.statement', () => showStatement());
   reg('dsa.tests', () => window.showTextDocument(Uri.file(path.join(current().dir, 'tests.txt')), { viewColumn: ViewColumn.Two, preview: false }));
+  reg('dsa.look', async () => {
+    await workspace.getConfiguration('dsa').update('look', eva() ? 'lodestar' : 'evangelion', vscode.ConfigurationTarget.Global);
+    window.setStatusBarMessage('Look changed. Other open pages change when you open them again.', 6000);
+    await showHome();
+  });
   reg('dsa.language', async () => {
     const { dir } = current(), p = await window.showQuickPick(Object.entries(core.LANGS).map(([id, l]) => ({ label: l.label, id })), { placeHolder: 'Language' });
     if (p) await window.showTextDocument(Uri.file(core.addLanguage(dir, p.id)), { viewColumn: ViewColumn.Two });
+    return p?.id;
   });
   reg('dsa.ask', () => ask());
   for (const k of ['hint', 'explain', 'bug', 'complexity', 'edge']) reg(`dsa.ask.${k}`, () => ask(k));
@@ -480,6 +515,8 @@ function activate(context) {
   reviewBar.command = 'dsa.review'; showDue();
   // Show the home screen when the DSA workspace opens with nothing else open.
   if (workspace.workspaceFile?.fsPath.endsWith('DSA.code-workspace') && !window.tabGroups.all.some((g) => g.tabs.length)) guard(showHome)();
+  // Once, right after the first installation: the home screen says how to begin.
+  if (context.globalState && !context.globalState.get('welcomed')) { context.globalState.update('welcomed', true); guard(showHome)(); }
   // Used by the automated test only.
   return { current, ask, sendToClaude, prompts, core, notes, problemsView, lastRun, features, host, markSolved };
 }

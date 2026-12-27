@@ -24,13 +24,13 @@
 
   /* ---------- switching ---------- */
   const PAGES = { home: ['Home', drawHome], roadmap: ['Roadmap', (arg) => G.drawRoadmap(arg)], topics: ['Topics', drawTopics], patterns: ['Pattern tree', (arg) => window.dsaTree(arg)], practice: ['Practice', drawPractice], guide: ['Guide', drawGuide] };
-  const site = document.title;
+  const site = 'Lodestar', route = window.dsaRoute;
   const places = {}; // how far each page was scrolled
   let now = null, view = null;
   const address = (page, arg) => '#' + page + (arg ? '=' + encodeURIComponent(arg) : '');
   function read() {
-    const m = /^#(\w+)(?:=(.*))?$/.exec(location.hash);
-    if (location.hash.length < 2) return { page: 'home', arg: '' };
+    const at = route.read(), m = /^#(\w+)(?:=(.*))?$/.exec(at);
+    if (at.length < 2) return { page: 'home', arg: '' };
     if (!m || !Object.prototype.hasOwnProperty.call(PAGES, m[1])) return null;
     let arg = '';
     try { arg = decodeURIComponent(m[2] || ''); } catch (e) { /* a damaged link opens the page itself */ }
@@ -58,7 +58,7 @@
   function mark(page) {
     for (const a of document.querySelectorAll('[data-go]')) if (a.dataset.go === page) a.setAttribute('aria-current', page === 'topics' && !now ? 'true' : 'page'); else a.removeAttribute('aria-current');
   }
-  function write(how, page, arg) { try { if (location.hash !== address(page, arg)) history[how](null, '', address(page, arg)); } catch (e) { /* a webview may refuse; the page works without it */ } }
+  function write(how, page, arg) { route.write(how, address(page, arg)); }
   function go(page, arg) { write('pushState', page, arg); show(page, arg || ''); }
   /** The page changed inside itself: the address follows, without a new entry for Back. */
   function note(page, arg) { if (now) now.arg = arg; write('replaceState', page, arg); }
@@ -79,12 +79,12 @@
     now = null;
     box.replaceChildren();
     mark('topics');
-    document.title = site;
+    document.title = document.getElementById('title').textContent + ' · ' + site;
     if (was && !desk.matches) window.scrollTo(0, 0);
   });
   // The title of a lesson, once it is known.
   new MutationObserver(() => { if (!now) document.title = document.getElementById('title').textContent + ' · ' + site; }).observe(document.getElementById('title'), { childList: true, characterData: true, subtree: true });
-  window.addEventListener('hashchange', () => { const x = read(); if (x) show(x.page, x.arg, true); });
+  route.listen(() => { const x = read(); if (x) show(x.page, x.arg, true); });
   for (const a of document.querySelectorAll('[data-go]')) a.addEventListener('click', (e) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
     e.preventDefault(); // the VS Code panel does not follow links by itself
@@ -92,6 +92,13 @@
   });
 
   /* ---------- home ---------- */
+  function madeBy() {
+    const to = window.dsaSite.linkedin;
+    if (!to) return null;
+    const a = el('a', 'ls-link', 'Made by Aryan Mori');
+    a.href = to; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    return a;
+  }
   function drawHome() {
     const known = G.known(), next = G.core.next(G.stages, known, true);
     const opened = [...G.ids('dsa.seen')].filter((id) => names.has(id)).reverse();
@@ -144,7 +151,7 @@
         })
       ]),
       library,
-      el('div','ls-footer',[review||prep,(opened.length||kept.length) && button('ls-link','Recent & saved',()=>library.showModal()),button('ls-link','Site guide',()=>go('guide'))])
+      el('div','ls-footer',[review||prep,(opened.length||kept.length) && button('ls-link','Recent & saved',()=>library.showModal()),button('ls-link','Site guide',()=>go('guide')),madeBy()])
     ].filter(Boolean));
     root.leave=()=>{if(library.open)library.close();star.stop();};
     return root;

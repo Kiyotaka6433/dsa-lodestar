@@ -1,16 +1,17 @@
 {
-  "name": "dsa-cockpit",
-  "displayName": "DSA Cockpit (MAGI-01)",
-  "description": "LeetCode browsing, local tests and stress tests in Java, C++ and Python, a review queue, contests, a mistake journal, Claude prompts, DSA notes and an algorithm visualizer.",
-  "version": "1.3.0",
+  "name": "dsa-lodestar",
+  "displayName": "Lodestar DSA: LeetCode & Algorithm Visualizer",
+  "description": "Solve LeetCode in VS Code with local tests, a debugger and stress tests. Watch 335 algorithms run step by step beside their C++ code.",
+  "version": "1.4.0",
   "publisher": "local",
-  "private": true,
   "engines": {
     "vscode": "^1.100.0"
   },
   "categories": [
-    "Themes",
+    "Education",
     "Snippets",
+    "Visualization",
+    "Testing",
     "Other"
   ],
   "main": "./extension.js",
@@ -42,8 +43,8 @@
       "activitybar": [
         {
           "id": "dsa",
-          "title": "DSA Cockpit",
-          "icon": "media/hex.svg"
+          "title": "Lodestar DSA",
+          "icon": "media/star.svg"
         }
       ]
     },
@@ -65,6 +66,11 @@
         "title": "Home Screen",
         "category": "DSA",
         "icon": "$(home)"
+      },
+      {
+        "command": "dsa.look",
+        "title": "Switch Look (Lodestar or Evangelion)",
+        "category": "DSA"
       },
       {
         "command": "dsa.homePicture",
@@ -427,29 +433,42 @@
       }
     ],
     "configuration": {
-      "title": "DSA Cockpit",
+      "title": "Lodestar DSA",
       "properties": {
+        "dsa.language": {
+          "type": "string",
+          "enum": [
+            "cpp",
+            "java",
+            "python"
+          ],
+          "default": "cpp",
+          "description": "Language for newly opened problems."
+        },
         "dsa.problemsFolder": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Where problem folders are created."
+          "description": "Where problem folders are created. Empty: a folder \"dsa-problems\" in your home folder."
+        },
+        "dsa.look": {
+          "type": "string",
+          "enum": [
+            "lodestar",
+            "evangelion"
+          ],
+          "enumDescriptions": [
+            "Calm and readable. Follows light and dark themes.",
+            "Dark red command center."
+          ],
+          "default": "lodestar",
+          "description": "Look of the home screen, problem and practice pages."
         },
         "dsa.notesFolder": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Your DSA notes. Existing notes are only read; new notes go in a LeetCode subfolder."
-        },
-        "dsa.language": {
-          "type": "string",
-          "enum": [
-            "java",
-            "cpp",
-            "python"
-          ],
-          "default": "java",
-          "description": "Language for newly opened problems."
+          "description": "Optional: your own notes in Markdown (an Obsidian vault works). Existing notes are only read; new ones go in a LeetCode subfolder."
         },
         "dsa.cppCompiler": {
           "type": "string",
@@ -472,7 +491,7 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Optional stats.js file read by the wallpaper."
+          "description": "Optional and advanced: a stats.js file to keep up to date with your progress."
         },
         "dsa.homePicture": {
           "type": "string",
@@ -482,5 +501,27 @@
         }
       }
     }
-  }
+  },
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kiyotaka6433/dsa-lodestar.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Kiyotaka6433/dsa-lodestar/issues"
+  },
+  "keywords": [
+    "leetcode",
+    "dsa",
+    "algorithms",
+    "data structures",
+    "visualizer",
+    "competitive programming",
+    "interview",
+    "c++",
+    "java",
+    "python",
+    "stress test"
+  ]
 }

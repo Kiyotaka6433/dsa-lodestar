@@ -2,7 +2,7 @@
 .fault { border-left-color: var(--nerv); overflow-wrap: anywhere; }
 .top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr); gap: 28px; align-items: end; }
 .count { display: flex; gap: 20px; align-items: center; min-width: 0; }
-.count > b { font: 700 clamp(96px, 15vw, 168px)/.8 'Bahnschrift', 'Arial Narrow', sans-serif; font-stretch: condensed; font-variant-numeric: tabular-nums; letter-spacing: -.04em; color: var(--seam); }
+.count > b { font: 700 clamp(96px, 15vw, 168px)/.8 var(--face, 'Bahnschrift', 'Arial Narrow', sans-serif); font-stretch: condensed; font-variant-numeric: tabular-nums; letter-spacing: -.04em; color: var(--seam); }
 .count > b.hot { color: var(--nerv); } .count h1 { font-size: clamp(26px, 4vw, 42px); } .count p { margin: 0; }
 .set { border-top: 1px solid var(--seam); padding-top: 12px; } .set p { margin: 0; }
 .step { display: flex; align-items: center; gap: 6px; } .step output { min-width: 62px; text-align: center; color: var(--white); font-variant-numeric: tabular-nums; } .step .btn { padding: 4px 13px; font-size: 16px; }
@@ -20,7 +20,7 @@
 .ask { margin-top: 20px; } .grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .grade { --g: var(--ash); position: relative; display: grid; gap: 1px; text-align: left; padding: 12px 14px; font: inherit; color: var(--bone); background: var(--armor); border: 0; border-top: 3px solid var(--g); cursor: pointer; transition: background .15s, transform .15s; }
 .grade.again { --g: var(--nerv); margin: 0 !important; } .grade.hard { --g: var(--magi); } .grade.good { --g: var(--unit01); } .grade.easy { --g: var(--berserk); }
-.grade:hover { background: var(--seam); transform: translateY(-2px); } .grade:active { transform: none; } .grade b { color: var(--white); font: 700 17px 'Bahnschrift', 'Arial Narrow', sans-serif; } .grade .in { color: var(--g); font: 700 24px/1.15 'Bahnschrift', 'Arial Narrow', sans-serif; font-stretch: condensed; } .grade .hint { color: var(--ash); font-size: 12px; }
+.grade:hover { background: var(--seam); transform: translateY(-2px); } .grade:active { transform: none; } .grade b { color: var(--white); font: 700 17px var(--face, 'Bahnschrift', 'Arial Narrow', sans-serif); } .grade .in { color: var(--g); font: 700 24px/1.15 var(--face, 'Bahnschrift', 'Arial Narrow', sans-serif); font-stretch: condensed; } .grade .hint { color: var(--ash); font-size: 12px; }
 .grade kbd { position: absolute; right: 10px; top: 9px; font: 12px var(--vscode-editor-font-family, Consolas, monospace); color: var(--ash); border: 1px solid var(--seam); padding: 0 6px; }
 .later { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--seam); } .later input { width: 150px !important; color-scheme: dark; } .sending .grade, .sending .later .btn, .sending .undo .btn { opacity: .55; }
 .rest { text-align: center; padding: 42px 18px; } .rest h2 { font-size: 28px; } .rest p { margin: 0 0 16px; }

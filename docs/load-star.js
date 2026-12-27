@@ -214,7 +214,10 @@
   });
   const openQuiz=()=>{
     set('notes',true);
-    requestAnimationFrame(()=>notes.querySelector('.nt-tools button').click());
+    const ask=()=>notes.querySelector('.nt-tools button');
+    // Online the notes may still be on their way.
+    if(ask().hidden) document.addEventListener('viz:notes',()=>ask().click(),{once:true});
+    else requestAnimationFrame(()=>ask().click());
   };
   window.loadStar={icon,openQuiz};
 

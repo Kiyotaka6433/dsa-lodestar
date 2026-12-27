@@ -1,0 +1,11 @@
+{
+  // Cloudflare: a static site, no server code. The name must match the Worker's name in the dashboard.
+  "name": "dsa-lodestar",
+  "compatibility_date": "2026-12-25",
+  "build": { "command": "node tools/build-web.mjs" },
+  "assets": {
+    "directory": "./dist/web",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}
