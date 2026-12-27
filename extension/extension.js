@@ -165,21 +165,37 @@ async function ask(kind, preset) {
   let question = preset;
   if (kind === 'ask' && !question) { question = await window.showInputBox({ prompt: `Question about ${problem.title}`, placeHolder: 'Why does a hash map beat sorting here?' }); if (!question) return; }
   const ed = window.activeTextEditor, selection = ed && ed.document.uri.fsPath === file && !ed.selection.isEmpty ? ed.document.getText(ed.selection) : '';
-  const prompt = prompts.build(kind, {
+  const parts = {
     problem, question, selection, language: core.LANGS[lang].label, file, testsFile: path.join(dir, 'tests.txt'),
     statement: core.htmlToText(fs.readFileSync(path.join(dir, '.lc', 'statement.html'), 'utf8')),
-    code: core.submission(fs.readFileSync(file, 'utf8')), results: lastRun.get(dir)
-  });
-  await sendToClaude(prompt);
+    code: core.submission(fs.readFileSync(file, 'utf8')), results: lastRun.get(dir), folders: [dir, problemsRoot(), require('os').homedir()]
+  };
+  if (await wantsClaudeCode() && await openClaudeCode(prompts.build(kind, parts))) return;
+  await openClaudeAi(prompts.build(kind, parts, true));
 }
-async function sendToClaude(prompt) {
-  if (!vscode.extensions.getExtension('anthropic.claude-code')) {
-    await vscode.env.clipboard.writeText(prompt);
-    window.showWarningMessage('The Claude Code extension is not installed. The full prompt is on your clipboard.');
-    return;
+const claudeCode = () => vscode.extensions.getExtension('anthropic.claude-code');
+/** Asked once, and only when there is a choice. Without the Claude Code extension the answer is always claude.ai. */
+async function wantsClaudeCode() {
+  if (!claudeCode()) return false;
+  let to = cfg('claude');
+  if (to !== 'claude-code' && to !== 'claude.ai') {
+    const p = await window.showQuickPick([
+      { label: 'Claude Code', description: 'Beside your code. It can add test cases for you.', id: 'claude-code' },
+      { label: 'Claude AI', description: 'claude.ai in your browser', id: 'claude.ai' }
+    ], { title: 'Where should the Claude buttons open?', placeHolder: 'Asked once. Change it later with the setting dsa.claude.', ignoreFocusOut: true });
+    to = p?.id || 'claude.ai';
+    await workspace.getConfiguration('dsa').update('claude', to, vscode.ConfigurationTarget.Global);
   }
-  await vscode.extensions.getExtension('anthropic.claude-code').activate();
-  await commands.executeCommand('claude-vscode.sidebar.open', { prompt });
+  return to === 'claude-code';
+}
+async function openClaudeCode(prompt) {
+  try { await claudeCode().activate(); await commands.executeCommand('claude-vscode.sidebar.open', { prompt }); return true; } catch (e) { output.appendLine('Claude Code did not open: ' + e.message); return false; }
+}
+/** The question goes through the clipboard, never through the address. */
+async function openClaudeAi(prompt) {
+  await vscode.env.clipboard.writeText(prompt);
+  window.showInformationMessage(`Question copied. Paste it into Claude with ${process.platform === 'darwin' ? 'Cmd' : 'Ctrl'}+V.`);
+  await vscode.env.openExternal(Uri.parse('https://claude.ai/new'));
 }
 
 // ---------- notes ----------
@@ -224,9 +240,10 @@ async function obsidian() {
 const media = (view, f) => view.asWebviewUri(Uri.joinPath(ctx.extensionUri, 'media', f)).toString();
 /** Two looks: Lodestar, the default, and Evangelion. The Lodestar look is one more style sheet after the others. */
 const eva = () => cfg('look') === 'evangelion';
-const styles = (view, ...files) => [...files, ...(eva() ? [] : ['look.css'])].map((f) => `<link rel="stylesheet" href="${media(view, f)}">`).join('');
+// The styles travel inside the page, so it never shows unstyled while files load.
+const styles = (nonce, ...files) => [...files, ...(eva() ? [] : ['look.css'])].map((f) => `<style nonce="${nonce}" data-file="${f}">${fs.readFileSync(path.join(ctx.extensionPath, 'media', f), 'utf8')}</style>`).join('');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const csp = (view, nonce) => `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${view.cspSource} https://assets.leetcode.com https://upload.wikimedia.org data:; style-src ${view.cspSource}; font-src ${view.cspSource}; script-src 'nonce-${nonce}';">`;
+const csp = (view, nonce) => `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${view.cspSource} https://assets.leetcode.com https://upload.wikimedia.org data:; style-src ${view.cspSource} 'nonce-${nonce}'; font-src ${view.cspSource}; script-src 'nonce-${nonce}';">`;
 const ALLOWED = new Set(['dsa.run', 'dsa.debug', 'dsa.submit', 'dsa.ask', 'dsa.ask.hint', 'dsa.ask.explain', 'dsa.ask.bug', 'dsa.ask.complexity', 'dsa.ask.edge', 'dsa.note', 'dsa.relatedNotes', 'dsa.visualize', 'dsa.tests', 'dsa.solved', 'dsa.stress', 'dsa.journalAdd']);
 function showStatement(dir = current().dir) {
   lastDir = dir;
@@ -243,7 +260,7 @@ function showStatement(dir = current().dir) {
   const btn = (c, t, k, cls = '') => `<button data-command="${c}" class="${cls}" title="Alt+D ${k}">${t}</button>`;
   const learn = lessonsFor(p);
   statement.title = `${p.id}. ${p.title}`;
-  v.html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${csp(v, nonce)}${styles(v, 'palette.css', 'statement.css')}</head><body>
+  v.html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${csp(v, nonce)}${styles(nonce, 'palette.css', 'statement.css')}</head><body>
 ${eva() ? evaPicture(v, 'seele-monoliths.jpg') : ''}<header><p class="tag">${eva() ? 'CASE FILE' : 'Problem'} ${esc(p.id)}</p><h1>${esc(p.title)}</h1><p class="meta"><span class="diff ${p.difficulty.toLowerCase()}">${p.difficulty}</span>${p.tags.map((t) => `<span class="topic">${esc(t.name)}</span>`).join('')}</p></header>
 <nav aria-label="Problem actions">${btn('dsa.run', 'Run tests', 'R', 'primary')}${btn('dsa.submit', 'Submit', 'S')}${btn('dsa.debug', 'Debug', 'G')}${btn('dsa.tests', 'Edit tests', 'T')}${btn('dsa.visualize', 'Visualize', 'V')}${btn('dsa.note', 'Note', 'N')}${btn('dsa.stress', 'Stress test', 'U')}${btn('dsa.journalAdd', 'Log mistake', '(or Alt+D J for the journal)')}</nav>
 <nav class="claude" aria-label="Ask Claude"><span>Claude</span>${btn('dsa.ask.hint', 'Hint', 'H')}${btn('dsa.ask.explain', 'Explain', 'E')}${btn('dsa.ask.bug', 'Find bug', 'B')}${btn('dsa.ask.complexity', 'Complexity', 'C')}${btn('dsa.ask.edge', 'Edge cases', 'X')}${btn('dsa.ask', 'Ask…', '(or Alt+A)')}</nav>
@@ -294,7 +311,7 @@ function panel({ id, title, css = [], js, body, onMessage, column = ViewColumn.O
   panels.set(id, handle);
   w.onDidDispose(() => { panels.delete(id); onDispose?.(); });
   v.onDidReceiveMessage((m) => { if (m && typeof m === 'object') guard(() => onMessage(m, handle))(); });
-  v.html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${csp(v, nonce)}<meta name="viewport" content="width=device-width"><title>${esc(title)}</title>${styles(v, 'palette.css', 'panel.css', ...css)}</head><body>${body}<script nonce="${nonce}" src="${media(v, js)}"></script></body></html>`;
+  v.html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${csp(v, nonce)}<meta name="viewport" content="width=device-width"><title>${esc(title)}</title>${styles(nonce, 'palette.css', 'panel.css', ...css)}</head><body>${body}<script nonce="${nonce}" src="${media(v, js)}"></script></body></html>`;
   return handle;
 }
 const features = {};
@@ -336,7 +353,7 @@ function startHtml(v, nonce, { solved, d, recent }) {
   const done = Object.keys(solved).length, fresh = !done && !recent.length, days = streak(solved);
   const btn = (c, t, cls = '') => `<button data-command="${c}" class="${cls}">${t}</button>`, keys = (k, t) => `<span><kbd>Alt+D</kbd> <kbd>${k}</kbd> ${t}</span>`;
   const step = (t, x) => `<li><b>${t}</b><span>${x}</span></li>`;
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${csp(v, nonce)}<meta name="viewport" content="width=device-width">${styles(v, 'palette.css', 'start.css')}</head><body><div class="wrap">
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${csp(v, nonce)}<meta name="viewport" content="width=device-width">${styles(nonce, 'palette.css', 'start.css')}</head><body><div class="wrap">
 <header class="head"><div><h1>Solve it. <em>See why.</em></h1><p>${done ? `<b>${done}</b> solved here${days > 1 ? `, ${days} days in a row` : ''}.` : 'LeetCode in your editor, with every algorithm drawn step by step.'}</p></div>
 <svg class="star" viewBox="0 0 100 100" aria-hidden="true"><g class="turn"><ellipse class="ring" cx="50" cy="50" rx="36" ry="15" transform="rotate(-24 50 50)"/><ellipse class="ring" cx="50" cy="50" rx="33" ry="27"/></g><path class="b" d="M50 24 53.5 46.5 76 50 53.5 53.5 50 76 46.5 53.5 24 50 46.5 46.5Z" transform="rotate(45 50 50)"/><path class="a" d="M50 3 55.5 44.5 97 50 55.5 55.5 50 97 44.5 55.5 3 50 44.5 44.5Z"/></svg></header>
 ${fresh ? `<section class="part"><h3>Your first problem</h3><ol class="steps">${step('Open a problem', 'Type its number or name. The statement opens beside a ready code file.')}${step('Run the tests', 'Press Run tests. A wrong case shows what was expected and what you got.')}${step('Stuck? Watch it', 'Under the title, Learn opens the matching lesson, step by step.')}</ol></section>` : ''}
@@ -344,7 +361,7 @@ ${fresh ? `<section class="part"><h3>Your first problem</h3><ol class="steps">${
 <section class="box"><p class="kind">Learn</p><h2>335 algorithms, step by step</h2><div class="row">${btn('dsa.visualize', 'Open the visualizer')}</div></section></div>
 ${recent.length ? `<section class="part"><h3>Continue</h3><ul class="recent">${recent.map((x) => { const p = core.readProblem(x); return `<li><button data-dir="${esc(path.basename(x))}">${esc(p.id)}. ${esc(p.title)}</button></li>`; }).join('')}</ul></section>` : ''}
 <section class="part"><h3>Practice</h3>${practiceHtml()}</section>
-<footer>${keys('O', 'open')}${keys('R', 'run tests')}${keys('V', 'visualize')}${keys('K', 'all shortcuts')}${btn('dsa.look', 'Evangelion look')}</footer>
+<footer>${keys('O', 'open')}${keys('R', 'run tests')}${keys('V', 'visualize')}${keys('K', 'all shortcuts')}<div class="looks">${btn('dsa.theme', 'Match VS Code')}${btn('dsa.look', 'Evangelion look')}</div></footer>
 </div><script nonce="${nonce}" src="${media(v, 'home.js')}"></script></body></html>`;
 }
 function homeHtml(v) {
@@ -362,7 +379,7 @@ ${recent.length ? `<ul class="recent">${recent.map((x) => { const p = core.readP
 <svg class="magi" viewBox="0 396 600 214" role="group" aria-label="Main actions">${hex(104, 504, 'FURNACE', 'PROBLEMS', 'Alt+D, O', 'dsa.open')}${hex(300, 504, 'MIRROR', 'CLAUDE', 'Alt+A', 'dsa.ask')}${hex(496, 504, 'VAULT', 'NOTES', 'Alt+D, F', 'dsa.searchNotes')}</svg></div>
 </main><footer><span><kbd>Alt+D</kbd> <kbd>R</kbd> run tests</span><span><kbd>Alt+D</kbd> <kbd>S</kbd> submit</span><span><kbd>Alt+A</kbd> ask Claude</span><span><kbd>Alt+D</kbd> <kbd>N</kbd> note</span><span><kbd>Alt+D</kbd> <kbd>Q</kbd> review</span><span><kbd>Alt+D</kbd> <kbd>K</kbd> all shortcuts</span></footer></div><script nonce="${nonce}" src="${media(v, 'home.js')}"></script></body></html>`;
 }
-const HOME = new Set(['dsa.look', 'dsa.cheatsheet', 'dsa.review', 'dsa.journal', 'dsa.contest', 'dsa.stress', 'dsa.open', 'dsa.daily', 'dsa.visualize', 'dsa.ask', 'dsa.searchNotes']);
+const HOME = new Set(['dsa.look', 'dsa.theme', 'dsa.cheatsheet', 'dsa.review', 'dsa.journal', 'dsa.contest', 'dsa.stress', 'dsa.open', 'dsa.daily', 'dsa.visualize', 'dsa.ask', 'dsa.searchNotes']);
 async function showHome() {
   if (home) { home.webview.html = homeHtml(home.webview); return home.reveal(); }
   home = window.createWebviewPanel('dsaHome', 'Home', ViewColumn.One, homeRoots());
@@ -482,6 +499,17 @@ function activate(context) {
     window.setStatusBarMessage('Look changed. Other open pages change when you open them again.', 6000);
     await showHome();
   });
+  // The rest of VS Code in Lodestar's colours. Its own pages follow light and dark by themselves.
+  reg('dsa.theme', async () => {
+    const wb = workspace.getConfiguration('workbench'), auto = workspace.getConfiguration('window').get('autoDetectColorScheme'), now = wb.get('colorTheme');
+    const p = await window.showQuickPick([
+      { label: 'Lodestar Light', description: 'Cream and plum' }, { label: 'Lodestar Dark', description: 'Near-black and gold' }, { label: 'All themes...', all: true },
+    ].map((x) => (x.label === now ? { ...x, detail: 'In use' } : x)), { placeHolder: 'Colours for all of VS Code' });
+    if (!p) return;
+    if (p.all) return commands.executeCommand('workbench.action.selectTheme');
+    // When VS Code follows the system, it reads one setting for light and one for dark.
+    await wb.update(!auto ? 'colorTheme' : p.label.endsWith('Light') ? 'preferredLightColorTheme' : 'preferredDarkColorTheme', p.label, vscode.ConfigurationTarget.Global);
+  });
   reg('dsa.language', async () => {
     const { dir } = current(), p = await window.showQuickPick(Object.entries(core.LANGS).map(([id, l]) => ({ label: l.label, id })), { placeHolder: 'Language' });
     if (p) await window.showTextDocument(Uri.file(core.addLanguage(dir, p.id)), { viewColumn: ViewColumn.Two });
@@ -518,6 +546,6 @@ function activate(context) {
   // Once, right after the first installation: the home screen says how to begin.
   if (context.globalState && !context.globalState.get('welcomed')) { context.globalState.update('welcomed', true); guard(showHome)(); }
   // Used by the automated test only.
-  return { current, ask, sendToClaude, prompts, core, notes, problemsView, lastRun, features, host, markSolved };
+  return { current, ask, prompts, core, notes, problemsView, lastRun, features, host, markSolved };
 }
 module.exports = { activate, deactivate() {} };

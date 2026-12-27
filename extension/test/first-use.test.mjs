@@ -21,6 +21,15 @@ test('the home screen explains the first problem, and stops once there is one', 
   makeProblem(core, problems); await ext.run('dsa.home'); html = ext.panel('dsaHome').webview.html;
   assert.doesNotMatch(html, /Your first problem/); assert.match(html, /Continue/);
 });
+test('Match VS Code sets the chosen theme, or the light and dark ones when VS Code follows the system', async () => {
+  const problems = path.join(base, 'p4'); mkdirSync(problems);
+  const pick = (name) => (items) => items.find((x) => x.label === name), choose = async (name, config = {}) => { const ext = loadExtension({ problems, config, answers: { showQuickPick: [pick(name)] } }); await ext.run('dsa.theme'); return ext.settings; };
+  assert.equal((await choose('Lodestar Dark')).colorTheme, 'Lodestar Dark');
+  const auto = await choose('Lodestar Light', { autoDetectColorScheme: true }); assert.equal(auto.preferredLightColorTheme, 'Lodestar Light'); assert.equal(auto.colorTheme, undefined);
+  assert.equal((await choose('nothing')).colorTheme, undefined);
+  const ext = loadExtension({ problems }); ext.api.problemsView.dailyItem = { id: '1', title: 'A', difficulty: 'EASY', slug: 'a' }; await ext.run('dsa.home');
+  assert.match(ext.panel('dsaHome').webview.html, /data-command="dsa\.theme"/);
+});
 test('the Evangelion look keeps its own pages', async () => {
   const problems = path.join(base, 'p3'); mkdirSync(problems);
   const ext = loadExtension({ problems, config: { look: 'evangelion' } }); ext.api.problemsView.dailyItem = { id: '1', title: 'A', difficulty: 'EASY', slug: 'a' };

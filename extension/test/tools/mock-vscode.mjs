@@ -7,7 +7,7 @@ import vm from 'node:vm';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 /** answers: replies for dialogs, e.g. { showInputBox: ['5'], showQuickPick: [fnOrValue], showInformationMessage: ['Yes'] } */
-export function loadExtension({ problems, notes = '', config = {}, answers = {} }) {
+export function loadExtension({ problems, notes = '', config = {}, answers = {}, extensions = {} }) {
   const require = createRequire(path.join(ROOT, 'extension.js'));
   const handlers = new Map(), panels = [], messages = [], executed = [], opened = [], status = [];
   const noop = () => {}, disposable = { dispose: noop };
@@ -22,7 +22,7 @@ export function loadExtension({ problems, notes = '', config = {}, answers = {} 
     Uri: { file: uri, joinPath: (u, ...p) => uri(path.join(u.fsPath, ...p)), parse: (s) => ({ toString: () => s }) },
     commands: { registerCommand(id, fn) { if (handlers.has(id)) throw new Error('Command registered twice: ' + id); handlers.set(id, fn); return disposable; }, async executeCommand(id, ...a) { executed.push([id, ...a]); return handlers.get(id)?.(...a); }, getCommands: async () => [...handlers.keys()] },
     workspace: { getConfiguration: () => ({ get: (k) => settings[k], update: async (k, v) => { settings[k] = v; } }), textDocuments: [], onDidSaveTextDocument: () => disposable },
-    languages: { registerCodeLensProvider: () => disposable }, env: { clipboard: { writeText: async (t) => { messages.push(['clipboard', t]); } }, openExternal: async (u) => { opened.push(String(u)); } }, extensions: { getExtension: noop }, debug: { breakpoints: [] },
+    languages: { registerCodeLensProvider: () => disposable }, env: { clipboard: { writeText: async (t) => { messages.push(['clipboard', t]); } }, openExternal: async (u) => { opened.push(String(u)); } }, extensions: { getExtension: (id) => extensions[id] }, debug: { breakpoints: [] },
     window: {
       activeTextEditor: undefined, tabGroups: { all: [] },
       createOutputChannel: () => ({ appendLine: (t) => messages.push(['output', t]), clear: noop, show: noop, dispose: noop }),

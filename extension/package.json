@@ -2,7 +2,7 @@
   "name": "dsa-lodestar",
   "displayName": "Lodestar DSA: LeetCode & Algorithm Visualizer",
   "description": "Solve LeetCode in VS Code with local tests, a debugger and stress tests. Watch 335 algorithms run step by step beside their C++ code.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "publisher": "local",
   "engines": {
     "vscode": "^1.100.0"
@@ -12,7 +12,8 @@
     "Snippets",
     "Visualization",
     "Testing",
-    "Other"
+    "Other",
+    "Themes"
   ],
   "main": "./extension.js",
   "activationEvents": [
@@ -25,6 +26,20 @@
     }
   },
   "contributes": {
+    "themes": [
+      {
+        "id": "Lodestar Light",
+        "label": "Lodestar Light",
+        "uiTheme": "vs",
+        "path": "./themes/lodestar-light.json"
+      },
+      {
+        "id": "Lodestar Dark",
+        "label": "Lodestar Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/lodestar-dark.json"
+      }
+    ],
     "snippets": [
       {
         "language": "java",
@@ -66,6 +81,11 @@
         "title": "Home Screen",
         "category": "DSA",
         "icon": "$(home)"
+      },
+      {
+        "command": "dsa.theme",
+        "title": "Choose VS Code Theme (Lodestar Light or Dark)",
+        "category": "DSA"
       },
       {
         "command": "dsa.look",
@@ -464,6 +484,21 @@
           "default": "lodestar",
           "description": "Look of the home screen, problem and practice pages."
         },
+        "dsa.claude": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "claude-code",
+            "claude.ai"
+          ],
+          "enumDescriptions": [
+            "Ask once if the Claude Code extension is installed. Otherwise use claude.ai.",
+            "The Claude Code extension, beside your code.",
+            "claude.ai in your browser. The question is copied, ready to paste."
+          ],
+          "default": "ask",
+          "description": "Where the Claude buttons open."
+        },
         "dsa.notesFolder": {
           "type": "string",
           "default": "",
@@ -504,7 +539,10 @@
   },
   "license": "MIT",
   "icon": "media/icon.png",
-  "galleryBanner": { "color": "#0e0d10", "theme": "dark" },
+  "galleryBanner": {
+    "color": "#0e0d10",
+    "theme": "dark"
+  },
   "homepage": "https://github.com/Kiyotaka6433/dsa-lodestar#readme",
   "repository": {
     "type": "git",

@@ -2,7 +2,7 @@
 
 **Solve LeetCode in VS Code, and see why the algorithm works.** 335 animated lessons, tests that run on your own computer, and a tool that finds the input your code gets wrong.
 
-![Playing a lesson: the picture and the marked line of C++ move together](https://raw.githubusercontent.com/Kiyotaka6433/dsa-lodestar/main/.github/media/hero.gif)
+![Playing a lesson: the picture and the marked line of C++ move together](https://raw.githubusercontent.com/Kiyotaka6433/dsa-lodestar/main/.github/media/hero-light.gif)
 
 <!-- live --><!-- /live -->
 
@@ -14,19 +14,17 @@
 
 There is no account to make. Problems are saved in a folder called `dsa-problems` in your home folder.
 
-![The home screen](https://raw.githubusercontent.com/Kiyotaka6433/dsa-lodestar/main/.github/media/ext-home.png)
+![The home screen in the light and dark themes](https://raw.githubusercontent.com/Kiyotaka6433/dsa-lodestar/main/.github/media/themes.png)
 
 ## What you get
 
 **Problems beside your code.** Open any free problem by number, name or link. Run the samples, see what was expected and what you got, or step through with the debugger.
 
-![A problem page with test results](https://raw.githubusercontent.com/Kiyotaka6433/dsa-lodestar/main/.github/media/ext-problem.png)
+![Passing the sample test, then finding a hidden bug with the stress test](https://raw.githubusercontent.com/Kiyotaka6433/dsa-lodestar/main/.github/media/extension-light.gif)
 
 **The visualizer.** 335 lessons with every step drawn, your own input, beginner notes and a pattern tree that leads from a problem to its method.
 
 **Stress test.** "It passes the samples but fails on submit." Write a slow, simple solution you trust. Lodestar tries hundreds of random inputs until the two disagree, then shrinks the input to the smallest one that fails.
-
-![A stress test that found a failing input](https://raw.githubusercontent.com/Kiyotaka6433/dsa-lodestar/main/.github/media/ext-stress.png)
 
 **Review queue.** Problems you solved come back after a few days, then after longer gaps, so you still know them in the interview.
 
@@ -36,7 +34,7 @@ There is no account to make. Problems are saved in a folder called `dsa-problems
 
 **Snippets.** 55 patterns each for C++, Java and Python. Type `dsa-` and choose, for example `dsa-bs-lower` or `dsa-union-find`.
 
-**Ask Claude (optional).** With the Claude Code extension installed, one key asks for a hint, an explanation or the bug, with your code already included.
+**Ask Claude (optional).** One key asks for a hint, an explanation or the bug, with your code already included. It uses the Claude Code extension, or claude.ai if you don't have it.
 
 ## Shortcuts
 
@@ -61,6 +59,10 @@ The lessons need nothing. To run your code you need the tools for your language:
 | Python | Python 3 |
 
 If something is missing, Lodestar tells you and shows where to get it. C++ is the default; change it with the setting `dsa.language`. It is made and tested on Windows. Linux and macOS are supported in the code but not tested yet, so please [report](https://github.com/Kiyotaka6433/dsa-lodestar/issues) anything odd.
+
+## Make all of VS Code match
+
+Two colour themes come with the extension: **Lodestar Light** (cream and plum) and **Lodestar Dark** (near-black and gold). Press **Match VS Code** on the home screen, or run **DSA: Choose VS Code Theme**. Lodestar's own pages turn light or dark with any theme you use.
 
 Prefer something louder? Run **DSA: Switch Look** for the dark red Evangelion look.
 

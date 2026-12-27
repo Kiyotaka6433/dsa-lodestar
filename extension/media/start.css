@@ -23,7 +23,8 @@ body .door { display: grid; grid-template-columns: 1fr auto; align-items: start;
 .stats { color: var(--ash); } .stats b { color: var(--white); }
 footer { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding-top: 14px; border-top: 1px solid var(--seam); color: var(--ash); font-size: 12.5px; }
 kbd { font: 600 11.5px/1 var(--vscode-editor-font-family, Consolas, monospace); color: var(--bone); background: var(--armor); padding: 3px 6px; border: 1px solid var(--seam); border-radius: 5px; }
-body footer button { margin-left: auto; border-color: transparent; background: none; color: var(--ash); padding: 4px 8px; font-size: 12.5px; }
+footer .looks { display: flex; gap: 8px; margin-left: auto; }
+body footer button { border-color: transparent; background: none; color: var(--ash); padding: 4px 8px; font-size: 12.5px; }
 @media (max-width: 800px) { .two, .steps { grid-template-columns: 1fr; } .practice { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 430px) { .practice { grid-template-columns: 1fr; } .star { display: none; } }
 @media (prefers-reduced-motion: no-preference) { .star .turn { transform-origin: 50px 50px; animation: turn 60s linear infinite; } } @keyframes turn { to { transform: rotate(360deg); } }

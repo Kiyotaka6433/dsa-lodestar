@@ -13,7 +13,10 @@ Free, no account, no ads.
 **[Run it on your computer](#run-it-yourself)** · **[Get the VS Code extension](#vs-code-extension)** · **[What it can do](#what-you-can-do)**
 <!-- /live -->
 
-<img src=".github/media/hero.gif" width="900" alt="Searching for Dijkstra, opening the lesson and playing it. Nodes light up on the graph while the matching line of C++ is marked.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/media/hero-dark.gif">
+  <img src=".github/media/hero-light.gif" alt="Dijkstra's algorithm running on a small graph. Nodes light up while the matching line of C++ is marked, until every shortest distance is known.">
+</picture>
 
 </div>
 
@@ -27,25 +30,37 @@ You can read the code for Dijkstra ten times and still not see *why* it works. L
 
 Every lesson has notes in the same order: the question, the words, the slow way, the trick, and a small example by hand. They stay open beside the animation.
 
-<img src=".github/media/notes.gif" alt="Reading the notes of union-find, then stepping through the animation beside them.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/media/notes-dark.gif">
+  <img src=".github/media/notes-light.gif" alt="Reading the notes of union-find, then stepping through the animation beside them.">
+</picture>
 
 ### Try your own input
 
 Type your numbers and press Run. The whole animation is worked out again for them. You can also draw walls on a grid or edit a graph by hand.
 
-<img src=".github/media/input.gif" alt="Typing six numbers into merge sort, running it and watching the bars merge until they are sorted.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/media/input-dark.gif">
+  <img src=".github/media/input-light.gif" alt="Typing six numbers into merge sort, running it and watching the bars merge until they are sorted.">
+</picture>
 
 ### Find out which algorithm a problem needs
 
 Say what the problem gives you, answer a short question or two, and the pattern tree names the method. It also says when that method would be wrong.
 
-<img src=".github/media/clues.gif" alt="Choosing Array, then a contiguous subarray, and arriving at the sliding window lesson.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/media/clues-dark.gif">
+  <img src=".github/media/clues-light.gif" alt="Choosing Array, then a contiguous subarray, and arriving at the sliding window lesson.">
+</picture>
 
 ### Know what to learn next
 
 The roadmap has 14 stages. Choose one to see what to learn before it and what it leads to.
 
-<img src=".github/media/roadmap.gif" alt="Choosing graph traversal on the roadmap, then following an arrow to shortest paths.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/media/roadmap-dark.gif">
+  <img src=".github/media/roadmap-light.gif" alt="Choosing graph traversal on the roadmap, then following an arrow to shortest paths.">
+</picture>
 
 **Also inside:** questions that stop before a step and ask what happens next · a C++ reference · an input-limits calculator ("n is 10⁵, which speed do I need?") · a complexity explorer · three colour themes · keyboard control for everything · saved progress that never leaves your browser.
 
@@ -80,20 +95,18 @@ The roadmap has 14 stages. Choose one to see what to learn before it and what it
 
 Solve LeetCode without leaving your editor, with the same 335 lessons beside your code.
 
-<img src=".github/media/ext-home.png" width="900" alt="The home screen of the extension: today's problem, the visualizer, and four ways to practise.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/media/extension-dark.gif">
+  <img src=".github/media/extension-light.gif" alt="In VS Code: opening Two Sum, passing the sample test, then the stress test finding a small input where the same code gives the wrong answer.">
+</picture>
+
+<sub>Recorded in VS Code with the theme that comes with Lodestar. Waiting times are cut.</sub>
 
 **Your code passes the sample, but fails when you submit?** Press **Stress test**. It tries hundreds of random inputs against a slow solution you trust, and shows you the *smallest* one that breaks your code.
 
-<table>
-<tr>
-<td width="50%"><img src=".github/media/ext-problem.png" alt="Two Sum in the extension. The sample test passes."></td>
-<td width="50%"><img src=".github/media/ext-stress.png" alt="The stress test finds that the same code fails for nums = [-8, 0]."></td>
-</tr>
-<tr>
-<td align="center">1. The sample passes</td>
-<td align="center">2. The stress test finds the hidden bug</td>
-</tr>
-</table>
+**Your whole editor can match.** Two themes come with it: Lodestar Light and Lodestar Dark.
+
+<img src=".github/media/themes.png" alt="The Lodestar home screen in VS Code, half in the cream and plum light theme and half in the black and gold dark theme.">
 
 | You can | |
 | --- | --- |
@@ -102,10 +115,11 @@ Solve LeetCode without leaving your editor, with the same 335 lessons beside you
 | **Learn** its pattern | one click opens the lesson for that problem |
 | **Remember** it | the review queue brings solved problems back before you forget them |
 | **Improve** | a mistake journal and timed contests |
+| **Ask Claude** | a hint, an explanation or the bug, in Claude Code, or in claude.ai if you don't have it |
 | **Type less** | 55 ready patterns in each language, such as `dsa-union-find` |
 
 <!-- install -->
-**Install:** download [`dsa-lodestar-1.4.0.vsix`](download/dsa-lodestar-1.4.0.vsix). In VS Code press `Ctrl+Shift+P`, choose **Extensions: Install from VSIX...** and pick the file.
+**Install:** download [`dsa-lodestar-1.5.0.vsix`](download/dsa-lodestar-1.5.0.vsix). In VS Code press `Ctrl+Shift+P`, choose **Extensions: Install from VSIX...** and pick the file.
 <!-- /install -->
 
 Then press `Alt+D`, let go, and press `M` for the home screen. More in the [extension guide](extension/README.md).
