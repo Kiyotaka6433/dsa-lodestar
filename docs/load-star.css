@@ -22,9 +22,8 @@ html:not([data-theme=eva]) .shell .nt-link[aria-current] {color:var(--violet,#76
 #page .ls-copy .gd-lead {font:18px/1.55 "Segoe UI",sans-serif;max-width:39ch;color:var(--bone)}
 #page .ls-intro .hm-start {border-radius:6px;font:600 16px system-ui}
 #page .dm {background:var(--plug);padding:26px;border-radius:12px;box-shadow:0 5px 0 var(--armor)}
-.ls-example,.ls-footer,.map-top,.map-location,.map-trail {display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.ls-example {justify-content:space-between;font-weight:600;color:var(--white)}
-.ls-example small,.ls-recent,.map-status {color:var(--ash);font:14px system-ui}
+.ls-recent,.map-status {color:var(--ash);font:14px system-ui}
+.ls-footer,.map-top,.map-location,.map-trail {display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .ls-paths {display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--seam)}
 #page :is(.ls-route,.ls-link,.ls-prep,.map-parent,.map-bubble),.shell .pane-close {clip-path:none;background:none;border:none;font:15px "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;color:var(--bone);padding:0}
 #page :is(.ls-route,.ls-link,.ls-prep,.map-parent,.map-bubble)::before,.shell .pane-close::before {display:none}
@@ -138,8 +137,6 @@ html[data-theme=dark]{--violet:#ffca59}
 html:not([data-theme=eva]) .lesson-nav .pr-jump {--fill:var(--cage);--edge:var(--seam)}
 html:not([data-theme=eva]) .site-nav a:hover {background:none;color:var(--unit01)}
 html:not([data-theme=eva]) .lesson-nav .pane-toggle:hover {--fill:var(--unit01);color:var(--plug)}
-html:not([data-theme=eva]) .ls-example {font:600 19px "Segoe UI",sans-serif}
-.ls-example small {display:flex;align-items:center;gap:7px}
 #page .dm-track li {border-radius:5px}
 
 html:not([data-theme=eva]) .dm-track li:not(.mid,.gone,.hit) {background:color-mix(in srgb,var(--unit01) 8%,var(--plug));border-color:color-mix(in srgb,var(--unit01) 50%,var(--plug))}
@@ -169,8 +166,6 @@ html:not([data-theme=eva]) .dm-track .dm-span {border-color:var(--unit01)}
 }
 
 /* The live diagram sits on squared paper over a separate, non-interactive print. */
-.ls-print {position:relative;isolation:isolate;min-width:0}
-.ls-print::before {content:'';position:absolute;inset:-27% -13% -26%;z-index:-1;background:url(star-trail.svg) center/100% 100% no-repeat;pointer-events:none}
 #page>.hm {overflow-x:clip;max-width:1250px;padding-inline:clamp(22px,6vw,80px);gap:26px!important}
 .ls-intro {gap:9%;padding-block:clamp(50px,7vh,90px)}
 #page .ls-copy h2 {font-size:clamp(40px,5.1vw,72px);line-height:1.04}
@@ -179,8 +174,6 @@ html:not([data-theme=eva]) .dm-track .dm-span {border-color:var(--unit01)}
 html[data-theme=dark] :is(.ls-copy em,.map-top h2,.ls-tools h3)::after {top:92%;bottom:-13%}
 html:not([data-theme=eva]) .ls-eyebrow {color:var(--paint)}
 html:not([data-theme=eva]) .shell .top {background:var(--void)}
-#page .ls-print .dm {position:relative;background-color:var(--plug);background-image:linear-gradient(to right,color-mix(in srgb,var(--unit01) 5%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--unit01) 5%,transparent) 1px,transparent 1px);background-size:22px 22px;border:1.5px solid var(--white);border-radius:4px;box-shadow:4px 5px 0 #25243a;padding:22px}
-.ls-example small {color:var(--paint);font:600 14px Georgia,serif;font-style:italic;transform:rotate(-4deg)}
 #page .ls-route {position:relative;padding-inline:14px}
 .ls-route .ls-icon {width:38px;height:38px;transform:rotate(-6deg);stroke-width:1.55}
 .ls-route:nth-child(2) .ls-icon {color:var(--paint,var(--magi));transform:rotate(4deg)}
@@ -202,8 +195,6 @@ html[data-theme=dark] .map-parent .ls-icon {color:#25243a;fill:#25243a}
   .ls-intro {gap:7%;grid-template-columns:1fr 1fr}
   #page .ls-route {gap:10px;padding-inline:8px}
   .ls-route .ls-icon {width:28px}
-  #page .ls-print .dm {padding:15px}
-  .ls-print::before {inset:-24% -10%}
 }
 @media(max-width:900px){
   .ls-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -213,20 +204,12 @@ html[data-theme=dark] .map-parent .ls-icon {color:#25243a;fill:#25243a}
 @media(max-width:800px) {
   #page>.hm {padding-top:20px}
   .ls-intro {grid-template-columns:minmax(0,1fr);padding-block:8px 52px;gap:73px}
-  .ls-print {margin-inline:3%}
   #page .ls-copy h2 {font-size:clamp(39px,9.8vw,58px)}
-  #page .ls-print .dm {gap:9px;padding:12px}
-  .ls-example {gap:6px}
-  .ls-example small {font-size:12px}
-  .ls-print::before {inset:-25% -12%}
   .ls-paths {padding-block:8px;gap:4px}
   .ls-copy .hm-do {gap:12px}
   .ls-copy .hm-do button {width:auto}
 }
 @media(max-width:420px){
-  .ls-print {margin-inline:0}
-  #page .ls-print .dm {padding:10px}
-  .ls-print::before {inset:-25% -7%}
   #page .ls-intro .hm-do .ls-link {font-size:14px}
   .ls-copy .hm-do button {width:auto}
 }

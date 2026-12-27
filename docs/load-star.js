@@ -83,7 +83,7 @@
       if (!open(key)) continue;
       const max = remaining - (both && key==='notes' ? min : 0);
       const expanded=key==='code' && shell.classList.contains('walk-wide');
-      const px = clamp(expanded ? max : Number(prefs[key]) || available * (both ? .3 : .38),min,max);
+      const px = clamp(expanded ? max : Number(prefs[key]) || available * (both ? .27 : .36),min,max);
       shell.style.setProperty('--'+key+'-width', Math.round(px)+'px');
       remaining -= px;
       const height = clamp(Number(prefs[key+'Height']) || innerHeight*.66,280,Math.max(320,innerHeight*.9));

@@ -1,0 +1,87 @@
+/* The lesson screen on a desktop: title, legend and playback take little height, the drawing gets the rest. */
+@media(min-width:1000px) {
+  .shell[data-mode=algo] .center {container:center / inline-size;gap:8px}
+  .shell[data-mode=algo] .center>.head {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;align-items:center;padding:0;background:none}
+  .shell[data-mode=algo] :is(.head-text,.where) {display:contents}
+  .shell[data-mode=algo] :is(#category,#position) {display:none}
+  .shell[data-mode=algo] .lesson-nav {grid-column:2;grid-row:1;margin:0;justify-content:flex-end}
+  html .shell[data-mode=algo] .head-text #title {grid-column:1;grid-row:1;margin:0 0 4px;font-size:clamp(23px,2vw,30px)}
+  .shell[data-mode=algo] #about {grid-column:1;grid-row:2;max-width:none;margin:0;font-size:14.5px;line-height:1.45}
+  html .shell[data-mode=algo] .center>.head .cost {grid-column:2;grid-row:2;display:flex;flex-flow:row wrap;justify-content:flex-end;gap:2px 16px;max-width:420px}
+  /* Legend and tools share a row */
+  .shell[data-mode=algo] .stage-bar {flex-wrap:nowrap;align-items:flex-start;gap:12px;padding:7px 10px 6px 14px}
+  .shell[data-mode=algo] .legend {flex:1 1 0;min-width:0;gap:1px 13px;padding-top:4px}
+  .shell[data-mode=algo] .stage-bar .pl-tools {flex:none;flex-wrap:nowrap;margin:0}
+  .shell[data-mode=algo] .stage-bar .pl-tools button {min-height:27px;padding:2px 9px;font-size:13px}
+  /* Playback: buttons left, step chart and slider right */
+  .shell[data-mode=algo] .control {padding:9px 14px}
+  .shell[data-mode=algo] .control .caption p {max-width:none}
+}
+@container center (min-width:720px) {
+  .shell[data-mode=algo] .control {display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:20px;align-items:center}
+  .shell[data-mode=algo] .control>* {grid-column:1/-1}
+  .shell[data-mode=algo] .control .transport {grid-column:1;grid-row:3 / span 2;flex-wrap:nowrap}
+  .shell[data-mode=algo] .control :is(.pl-heat,.scrub-row) {grid-column:2}
+  .shell[data-mode=algo] .control .pl-heat {grid-row:3}
+  .shell[data-mode=algo] .control .scrub-row {grid-row:4;margin:2px 0}
+}
+@container center (min-width:720px) and (max-width:940px) {
+  html .shell[data-mode=algo] #about {grid-column:1/-1}
+  html .shell[data-mode=algo] .center>.head .cost {grid-column:1/-1;grid-row:3;justify-content:flex-start;max-width:none}
+}
+@container center (max-width:719px) {
+  .shell[data-mode=algo] .center>.head {grid-template-columns:minmax(0,1fr)}
+  .shell[data-mode=algo] .lesson-nav {grid-column:1;grid-row:1;justify-content:flex-start}
+  html .shell[data-mode=algo] .head-text #title {grid-row:2}
+  .shell[data-mode=algo] #about {grid-row:3;font-size:14px}
+  html .shell[data-mode=algo] .center>.head .cost {grid-column:1;grid-row:4;justify-content:flex-start;max-width:none}
+}
+/* Index numbers stay readable when their cells are drawn smaller. */
+#stage.fit .panel:not(.main) .idx {font-size:max(11px,calc(11.2px / var(--z,1)))}
+#stage.fit .panel.main .idx {font-size:max(11px,calc(11.2px / var(--zm,1)))}
+#stage.fit .panel:not(.main) .ptr {font-size:max(12px,calc(11.4px / var(--z,1)))}
+
+/* Phones and small windows: less above the drawing, larger targets where fingers go. */
+@media(max-width:999px) {
+  .shell[data-mode=algo] .center>.head {gap:4px}
+  .shell[data-mode=algo] :is(#category,#position) {display:none}
+  .shell[data-mode=algo] .lesson-nav {display:flex;flex-wrap:nowrap;gap:4px;margin:0;width:100%}
+  .shell[data-mode=algo] .lesson-nav button {flex:1 1 auto;min-width:0;min-height:38px;padding:4px 5px;font-size:13px;white-space:nowrap}
+  .shell[data-mode=algo] #about {margin:0;font-size:14.5px;line-height:1.4}
+  .shell[data-mode=algo] .stage-bar {padding:7px 10px;gap:6px}
+  .shell[data-mode=algo] .legend {gap:1px 11px}
+  .shell[data-mode=algo] #stage {height:var(--snug,clamp(260px,42vh,420px))}
+}
+@media(max-width:520px) {
+  .shell[data-mode=algo] .lesson-nav button svg {display:none}
+}
+@media(max-width:360px) {
+  .shell[data-mode=algo] .lesson-nav {flex-wrap:wrap}
+}
+#stage .g .sub {top:1px;right:2px;font-size:max(9.5px,.72em)}
+#stage .g:has(.sub) > span:first-child {transform:translate(-10%,14%)}
+#stage .g {overflow:visible}
+/* Small grids on a phone: letters and distances keep a readable size. */
+#stage .p-grid .g {font-size:clamp(calc(11.2px / var(--z,1)),calc(100cqw / var(--cols) * .3),17px)}
+#stage .main .p-grid .g {font-size:clamp(calc(11.2px / var(--zm,1)),calc(100cqw / var(--cols) * .3),17px)}
+#stage .p-net .node .val {paint-order:stroke;stroke:color-mix(in srgb,var(--plug) 70%,transparent);stroke-width:2.5px;stroke-linejoin:round}
+/* A short window with Notes and Code open: the drawing gets every line the title and the player can spare. */
+@media(min-width:1000px) and (max-height:860px) {
+  @container center (max-width:719px) {
+    .shell[data-mode=algo] .center>.head {grid-template-columns:minmax(0,1fr) auto;gap:0 14px}
+    .shell[data-mode=algo] .lesson-nav,.shell[data-mode=algo] #about {grid-column:1/-1}
+    .shell[data-mode=algo] .lesson-nav button {min-height:28px;padding:2px 9px;font-size:13px}
+    html .shell[data-mode=algo] .head-text #title {grid-row:2;margin:3px 0 1px;font-size:21px}
+    html .shell[data-mode=algo] .center>.head .cost {grid-column:2;grid-row:2;justify-content:flex-end;max-width:310px}
+    .shell[data-mode=algo] #about {font-size:13.5px;line-height:1.35}
+    .shell[data-mode=algo] .stage-bar {padding:4px 9px 3px 11px}
+    .shell[data-mode=algo] .control {padding:6px 11px}
+    .shell[data-mode=algo] .control .caption p {font-size:13.5px;line-height:1.35}
+    .shell[data-mode=algo] .control .pl-heat {height:16px;margin-top:2px}
+    .shell[data-mode=algo] .control .scrub-row {margin:0}
+    .shell[data-mode=algo] .control .transport {gap:5px;margin:0}
+    .shell[data-mode=algo] .control .transport button {min-height:29px;padding-block:2px}
+  }
+}
+/* Set by the page when a grid would be taller than the drawing area. */
+#stage[style*='--grid-cell'] .p-grid {max-width:min(calc(var(--cols) * var(--grid-cell)),100%)}
