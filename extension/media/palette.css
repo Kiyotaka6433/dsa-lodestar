@@ -23,3 +23,21 @@
   --gash: #B3262F;
   --r: 4px;
 }
+
+/* Only the visualizer opts into these palettes. Other webviews keep the original. */
+html[data-theme="light"] {
+  color-scheme: light;
+  --void: #f6f3eb; --plug: #fffdf8; --cage: #f4f0e7; --armor: #ece7dc;
+  --seam: #d6d0c5; --ash: #68635e; --bone: #484541; --white: #252522;
+  --unit01: #7050aa; --berserk: #327040; --magi: #ad4b21; --lcl: #825419;
+  --caution: #896019; --nerv: #a23740; --unit02: #b14c43; --unit00: #285f99;
+  --atfield: #116962; --unit08: #944370; --blood: #f3d6cf; --scab: #f3e8df; --gash: #e5b5ae;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --void: #121418; --plug: #1b1e24; --cage: #22262e; --armor: #292e37;
+  --seam: #393f4b; --ash: #a2abba; --bone: #d0d5de; --white: #f6f7fa;
+  --unit01: #baa5ff; --berserk: #80dba1; --magi: #ffad79; --lcl: #efc78b;
+  --caution: #e8cc80; --nerv: #ff9397; --unit02: #ff9e90; --unit00: #8bc2ff;
+  --atfield: #77d6cb; --unit08: #e69aca; --blood: #503138; --scab: #272328; --gash: #703c44;
+}

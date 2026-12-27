@@ -7,6 +7,20 @@
   const G = window.dsaGuide, shell = document.getElementById('shell'), box = document.getElementById('page'), player = window.dsaPlayer;
   if (!G || !box || !player) { delete shell.dataset.page; return; }
   const { el, button, p, names, nameOf, saved, keep } = G;
+  const theme = document.getElementById('theme');
+  if (['light', 'dark', 'eva'].includes(saved.theme)) theme.value = saved.theme;
+  document.documentElement.dataset.theme = theme.value;
+  theme.addEventListener('change', () => {
+    document.documentElement.dataset.theme = theme.value;
+    keep({ theme: theme.value });
+  });
+  const focus = document.getElementById('walk-focus');
+  focus.addEventListener('click', () => {
+    const expanded = shell.classList.toggle('walk-wide');
+    focus.setAttribute('aria-pressed', String(expanded));
+    focus.textContent = expanded ? 'Collapse' : 'Expand';
+    focus.closest('section').scrollIntoView({ block: 'nearest' });
+  });
   const data = window.DSA_PROBLEMS || { problems: {}, lessons: {}, checked: '' }, practice = window.dsaPractice;
   const total = Object.keys(data.problems).length;
   const spaced = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');

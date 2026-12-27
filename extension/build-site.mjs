@@ -15,7 +15,7 @@ let html = readFileSync(new URL('visualizer.html', media), 'utf8');
 const files = [...html.matchAll(/(?:href|src)="([\w-]+\.(?:css|js))"/g)].map((m) => m[1]);
 for (const f of files) copyFileSync(new URL(f, media), new URL(f, out));
 html = html.replace('<!--CSP-->', '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\'; img-src \'self\' data:; base-uri \'none\'; form-action \'none\'">')
-  .replace('</title>', '</title>\n<meta name="description" content="' + about + '">\n<meta property="og:title" content="DSA visualizer">\n<meta property="og:description" content="' + about + '">\n<meta property="og:type" content="website">\n<meta name="color-scheme" content="dark">\n<link rel="icon" href="icon.svg" type="image/svg+xml">');
+  .replace('</title>', '</title>\n<meta name="description" content="' + about + '">\n<meta property="og:title" content="DSA visualizer">\n<meta property="og:description" content="' + about + '">\n<meta property="og:type" content="website">\n<meta name="color-scheme" content="light dark">\n<link rel="icon" href="icon.svg" type="image/svg+xml">');
 writeFileSync(new URL('index.html', out), html);
 const mark = html.match(/<svg class="mark"[^>]*>([\s\S]*?)<\/svg>/)[1].replace(/class="m\d"/g, 'fill="none" stroke="#d8453c" stroke-width="3"');
 writeFileSync(new URL('icon.svg', out), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 48 48">' + mark + '</svg>\n');

@@ -110,7 +110,17 @@
         for (const [text, to] of options) {
           const way = at.concat(to), next = F[to], item = el('li', 'tr-item');
           item.dataset.way = way.join('.');
-          if (next.options) { item.classList.add('fork'); item.append(el('div', 'tr-node', [el('b', '', rich(text)), el('span', '', next.ask)]), entries(next.options.filter((o) => count(o[1], way.concat(o[1]), only)), way, only)); }
+          if (next.options) {
+            item.classList.add('fork');
+            const kids = entries(next.options.filter((o) => count(o[1], way.concat(o[1]), only)), way, only);
+            const node = button('tr-node', [el('b', '', rich(text)), el('span', '', next.ask)], () => {
+              kids.hidden = !kids.hidden;
+              node.setAttribute('aria-expanded', String(!kids.hidden));
+              connect(item.closest('.tr-plant'));
+            });
+            node.setAttribute('aria-expanded', 'true');
+            item.append(node, kids);
+          }
           else item.append(button('tr-leaf', [el('span', '', rich(text)), el('b', '', nameOf(next.lessons[0][0]))], () => choose(way)));
           list.append(item);
         }
@@ -127,20 +137,24 @@
       function connect(plantNode) {
         const lines = plantNode.querySelector('.tr-lines'), base = plantNode.querySelector('.tr-base'), box = plantNode.getBoundingClientRect();
         if (!box.width) return;
-        const narrow = slim.matches, round = (v) => Math.round(v * 10) / 10;
-        // The question stands in the middle of its answers, but never so low that a long tree opens without it.
-        base.style.marginTop = narrow ? '' : round(Math.max(0, Math.min(box.height / 2, 260) - base.offsetHeight / 2)) + 'px';
-        const spot = (x) => { const r = x.getBoundingClientRect(); return { l: r.left - box.left, r: r.right - box.left, b: r.bottom - box.top, y: (r.top + r.bottom) / 2 - box.top }; };
+        const round = v => Math.round(v * 10) / 10;
+        const spot = x => {
+          const r = x.getBoundingClientRect();
+          return { x: (r.left + r.right) / 2 - box.left, top: r.top - box.top, bottom: r.bottom - box.top, left: r.left - box.left };
+        };
         lines.replaceChildren();
         lines.setAttribute('viewBox', '0 0 ' + box.width + ' ' + box.height);
         const join = (from, list) => {
-          const a = spot(from), items = [...list.children], mid = a.r + (Math.min(...items.map((x) => spot(x.firstElementChild).l)) - a.r) / 2;
-          for (const item of items) {
-            const c = spot(item.firstElementChild), line = document.createElementNS(SVG, 'path'), x = narrow ? a.l + 13 : mid, dy = c.y - a.y, r = Math.min(18, Math.abs(dy) / 2), turn = Math.sign(dy) * r;
-            // All lines of one question share the way down and turn off one after another.
-            const d = narrow ? ['M', x, a.b, 'V', c.y - 9, 'Q', x, c.y, x + 9, c.y, 'H', c.l]
-              : r < 1 ? ['M', a.r, a.y, 'L', c.l, c.y]
-                : ['M', a.r, a.y, 'H', x - r, 'Q', x, a.y, x, a.y + turn, 'V', c.y - turn, 'Q', x, c.y, x + r, c.y, 'H', c.l];
+          if (list.hidden || !list.children.length) return;
+          const a = spot(from), rail = spot(list).left + 5;
+          const first = spot(list.firstElementChild.firstElementChild).top;
+          const split = (a.bottom + first) / 2;
+          for (const item of list.children) {
+            const c = spot(item.firstElementChild), line = document.createElementNS(SVG, 'path');
+            const d = ['M', a.x, a.bottom, 'V', split];
+            // Subsequent rows use the empty left gutter, never a path through a card.
+            if (c.top > first + 1) d.push('H', rail, 'V', c.top - 13);
+            d.push('H', c.x, 'V', c.top);
             line.setAttribute('d', d.map((v) => (typeof v === 'number' ? round(v) : v)).join(' '));
             line.dataset.way = item.dataset.way;
             lines.append(line);

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <!--CSP-->
 <meta charset="utf-8">
@@ -37,6 +37,11 @@
       <output id="matches" for="filter"></output>
       <div id="results" role="listbox" aria-label="Matching topics" hidden></div>
     </div>
+    <select id="theme" aria-label="Color theme" title="Color theme">
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+      <option value="eva">Evangelion</option>
+    </select>
     <div class="picker" hidden>
       <label for="picker">Show</label>
       <select id="picker"></select>
@@ -140,13 +145,14 @@
       </div>
     </form>
 
-    <section class="frame code-frame algo-only" aria-label="C++ code">
+    <section class="frame code-frame algo-only" aria-label="Code walkthrough">
+      <div class="walk-head"><strong>Code walkthrough</strong><button type="button" id="walk-focus" aria-pressed="false">Expand</button></div>
       <div class="code-title"><h3>C++</h3><button id="wrap-code" type="button" aria-pressed="false" title="Wrap long lines">Wrap</button><button id="copy-code" type="button">Copy code</button></div>
       <div class="code" id="code" tabindex="0" role="group" aria-label="C++ listing"></div>
-    </section>
-    <section class="frame vars-frame algo-only" aria-label="Variables">
+    <div class="vars-frame">
       <h3>Variables</h3>
       <dl class="vars" id="vars"></dl>
+    </div>
     </section>
     <section class="frame inputs tip-frame algo-only" aria-label="DSA tip">
       <h3>DSA tip</h3>
