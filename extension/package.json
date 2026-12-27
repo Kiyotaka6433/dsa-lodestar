@@ -3,7 +3,7 @@
   "displayName": "Lodestar DSA: LeetCode & Algorithm Visualizer",
   "description": "Solve LeetCode in VS Code with local tests, a debugger and stress tests. Watch 335 algorithms run step by step beside their C++ code.",
   "version": "1.5.0",
-  "publisher": "local",
+  "publisher": "aryanmori",
   "engines": {
     "vscode": "^1.100.0"
   },
