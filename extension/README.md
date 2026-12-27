@@ -4,7 +4,9 @@
 
 ![Three lessons playing: a Voronoi diagram, a red-black tree and a maze search](https://raw.githubusercontent.com/Kiyotaka6433/dsa-lodestar/main/.github/media/hero-light.webp)
 
-<!-- live --><!-- /live -->
+<!-- live -->
+Curious first? **[Try the lessons in your browser](https://dsa-lodestar.ninjaking6433.workers.dev)**.
+<!-- /live -->
 
 ## Your first problem
 
