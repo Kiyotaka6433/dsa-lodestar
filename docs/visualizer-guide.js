@@ -787,8 +787,9 @@
           el('li', '', [p('You know the name of the topic.'), link('Topics', 'topics')]),
           el('li', '', [p('You want questions, by difficulty or by topic.'), link('Practice', 'practice')])])]),
         part('How to study one topic', [el('ol', 'gd-study', [
-          ['Read "Start here"', 'It explains the idea with an everyday picture and a small example, without assuming that you know the topic.'],
+          ['Open Notes and read "Start here"', 'It explains the idea with an everyday picture and a small example, without assuming that you know the topic.'],
           ['Play the animation', 'Each step says what happens and why. Slow it down, step by hand, or put in your own numbers.'],
+          ['Open Code', 'Change the input and press Run. Follow the highlighted C++ line and the variables. Drag the divider to resize the panel.'],
           ['Predict', 'Play it a second time and guess each step first. Whatever you guess wrong is the part to read again.'],
           ['Solve', 'Open a question under "Practice on LeetCode". Those where the topic is the main idea come first, easy ones on top.'],
           ['Mark it as understood', 'The button is under the notes. The roadmap counts it.'],

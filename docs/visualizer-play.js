@@ -413,8 +413,9 @@
     }
     const zoomAll = (f) => nets().forEach((pi) => zoomAt(pi, f));
     // Fit takes moved nodes into account, so nothing dragged away stays lost.
-    function fitAll() {
-      for (const pi of nets()) {
+    function fitAll() { fitPanels(nets()); fitDrawing(); }
+    function fitPanels(indices) {
+      for (const pi of indices) {
         ui.zoom.delete(pi);
         applyZoom(pi);
         const svg = svgOf(pi), wrap = svg.parentNode;
@@ -429,10 +430,75 @@
         }
         const high = Math.min(box.height, stage.clientHeight - 30);
         const s = Math.min(1, box.width / (r - l), high / (b - t));
-        if (s < 0.995 || l < 0 || t < 0) ui.zoom.set(pi, { s, x: (box.width - (r - l) * s) / 2 - l * s - (base.left - box.left), y: -t * s });
+        if (s < 0.995 || l < 0 || t < 0) ui.zoom.set(pi, { s, fitted: true, x: (box.width - (r - l) * s) / 2 - l * s - (base.left - box.left), y: -t * s });
         applyZoom(pi);
       }
     }
+
+    // Keep the axes legible in screen pixels, including in the narrow split pane.
+    function sizeAxes(svg) {
+      const view = svg.viewBox.baseVal;
+      const scale = Math.min(svg.clientWidth / view.width, svg.clientHeight / view.height);
+      if (!(scale > 0)) return;
+      const px = svg.clientWidth < 395 ? 15 : 17;
+      const length = n => n.toFixed(2) + 'px';
+      const unit = px / scale;
+      svg.style.setProperty('--point-size', length(13 / scale));
+      svg.style.setProperty('--label-offset', length(Math.max(0, 12 / scale - 15)));
+
+      svg.style.setProperty('--axis-size', length(unit));
+      svg.style.setProperty('--axis-halo', length(3 / scale));
+      svg.style.setProperty('--tick-down', length(Math.max(0, unit * .78 - 11)));
+      svg.style.setProperty('--tick-left', length(-Math.max(0, 8 / scale - 6)));
+      const ticks = Array.from(svg.querySelectorAll('.tick'));
+      for (const tick of ticks) {
+        tick.removeAttribute('data-crowded');
+        tick.toggleAttribute('data-origin', tick.textContent === '0');
+      }
+      // Prefer zero and whole intervals. Leave grid lines intact between labels.
+      const kept = [];
+      const bounds = svg.parentElement.getBoundingClientRect();
+      const labels = ticks.map(tick => ({tick, r:tick.getBoundingClientRect()}));
+      labels.sort((a,b) => Math.abs(+a.tick.textContent) - Math.abs(+b.tick.textContent));
+      for (const {tick,r} of labels) {
+        const crowded = kept.some(k => r.left < k.right + 4 && r.right + 4 > k.left &&
+          r.top < k.bottom + 1 && r.bottom + 1 > k.top);
+        if (crowded || r.left < bounds.left - 1 || r.right > bounds.right + 1)
+          tick.setAttribute('data-crowded','');
+        else kept.push(r);
+      }
+    }
+    let layoutFrame = 0;
+    function fitDrawing() {
+      if (layoutFrame) return;
+      layoutFrame = requestAnimationFrame(() => {
+        layoutFrame = 0;
+        const panels = nets();
+        if (!panels.length || !stage.clientHeight) return;
+        const automatic = panels.filter(pi => (!ui.zoom.has(pi) || ui.zoom.get(pi).fitted) && !Array.from(ui.moved.keys()).some(key => key.startsWith(pi + '|')));
+        for (const pi of panels) {
+          const wrap = svgOf(pi).parentElement;
+          const title = wrap.previousElementSibling;
+          const heading = title ? title.offsetHeight + 8 : 0;
+          wrap.style.setProperty('--plot-space', Math.max(72,stage.clientHeight - heading - 28) + 'px');
+        }
+        fitPanels(automatic);
+        for (const pi of panels) {
+          const svg = svgOf(pi);
+          if (!svg.classList.contains('p-geo') && automatic.includes(pi)) {
+            const scale = svg.getScreenCTM()?.a;
+            if (scale > 0) for (const label of svg.querySelectorAll('.node .val, .num, .node .tag')) {
+              const base = Number(label.getAttribute('font-size')) || 12;
+              const cap = label.matches('.val') ? Math.min(34, 68 / Math.max(1,label.textContent.length)) : 30;
+              label.style.fontSize = Math.max(base, Math.min(cap, 13 / scale)) + 'px';
+            }
+          }
+          if (svg.classList.contains('p-geo') && (!ui.zoom.has(pi) || ui.zoom.get(pi).fitted)) sizeAxes(svg);
+        }
+      });
+    }
+    if (window.ResizeObserver) new ResizeObserver(fitDrawing).observe(stage);
+    document.addEventListener('viz:step', fitDrawing);
 
     /* ---------- inspect ---------- */
     function describe(x) {

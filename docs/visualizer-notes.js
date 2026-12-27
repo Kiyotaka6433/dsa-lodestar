@@ -103,7 +103,9 @@
     if (oldMarks && typeof oldMarks === 'object') for (const [k, v] of Object.entries(oldMarks)) if (typeof v === 'boolean') marks.set(k, v);
     let size = [0, 1, 2].includes(load('dsa.notes.size')) ? load('dsa.notes.size') : 0;
     let tab = String(load('dsa.notes.part') || 'start');
-    let all = load('dsa.notes.all') === true;
+    let all = load('dsa.notes.all') !== false;
+    const groupOf = key => ({proof:'derive', breaks:'example', recall:'example'})[key] || key;
+    tab = groupOf(tab);
 
     /* ---------- small helpers ---------- */
     function el(tag, cls, kids) {
@@ -135,7 +137,7 @@
     panel.setAttribute('aria-labelledby', 'nt-title');
     const title = el('h3', '', 'Notes');
     title.id = 'nt-title';
-    const quizBtn = button('nt-tool', 'Quiz me', startQuiz);
+    const quizBtn = button('nt-tool', 'Test yourself', startQuiz);
     const allBtn = button('nt-tool', 'Show all', () => { all = !all; store('dsa.notes.all', all); drawPart(); });
     const less = button('nt-tool nt-size', 'A−', () => setSize(size - 1), 'Smaller notes text');
     const more = button('nt-tool nt-size', 'A+', () => setSize(size + 1), 'Larger notes text');
@@ -156,18 +158,8 @@
     );
     shell.classList.add('has-notes');
 
-    // Under the player; next to it on very wide screens; after the code on small ones, where the code belongs with the drawing.
-    const wide = window.matchMedia('(min-width: 1760px)');
-    const desk = window.matchMedia('(min-width: 1000px)');
-    function place() {
-      if (wide.matches) center.after(panel); else if (desk.matches) center.append(panel); else side.after(panel);
-    }
-    wide.addEventListener('change', place);
-    desk.addEventListener('change', place);
-    place();
-
-    const nav = document.querySelector('.lesson-nav');
-    if (nav) nav.append(button('nt-jump', 'Notes', () => { show(panel, 'start'); panel.focus({ preventScroll: true }); }, 'Go to the notes'));
+    // The notes live in a dedicated reading pane, independent of playback.
+    center.after(panel);
 
     /* ---------- one topic ---------- */
     let current = null; // the algorithm on screen
@@ -220,7 +212,9 @@
         if (!found.length) return;
         const box = el('section', 'nt-part nt-p-' + key, [el('h4', '', name)].concat(found));
         box.setAttribute('aria-label', name);
-        parts.push({ key, box, link: button('nt-link', name, () => choose(key)) });
+        const group = groupOf(key);
+        const label = group === 'example' ? 'Apply it' : name;
+        parts.push({ key, group, box, link: button('nt-link', label, () => choose(group)) });
       };
       const tip = algo.tip && callout('tip', 'Tip', para(algo.tip));
       if (n) {
@@ -236,16 +230,17 @@
         ] : [n.idea && para(n.idea, 'nt-lead'), when, tip]);
         add('derive', 'How it works', [s && n.idea && para(n.idea), n.derive.length && derivation(n.derive, algo)]);
         add('proof', 'Why it is right', [n.proof && callout('proof', 'Proof', para(n.proof)), n.cost && costs(n, algo), n.compare && table(n.compare)]);
+        add('example', 'Full example', [n.worked && example(n.worked, algo)]);
         add('breaks', 'Common mistakes', [
           n.breaks.length && el('div', 'nt-breaks', n.breaks.map((b) => callout('break', 'Where it breaks', [para(b.if, 'nt-if'), para(b.then)]))),
           n.traps.length && callout('trap', 'Traps in the code', el('ol', '', n.traps.map((t) => el('li', '', para(t))))),
         ]);
-        add('example', 'Full example', [n.worked && example(n.worked, algo)]);
         add('recall', 'Test yourself', [n.recall.length && recall(n.recall, algo)]);
       } else if (tip) body.replaceChildren(tip);
       else body.replaceChildren();
       if (n) body.replaceChildren(...parts.map((p) => p.box));
-      outline.replaceChildren(...parts.map((p) => p.link));
+      outline.replaceChildren(...parts.filter((p,i) => !i || parts[i-1].group !== p.group).map(p=>p.link));
+      body.scrollTop = 0;
       outline.hidden = allBtn.hidden = parts.length < 2;
       quizBtn.hidden = !cards.length;
       const names = lessons();
@@ -268,21 +263,50 @@
 
     /* ---------- one part at a time ---------- */
     function choose(key) {
-      tab = key;
-      store('dsa.notes.part', key);
+      tab = groupOf(key);
+      store('dsa.notes.part', tab);
       drawPart();
-      const at = parts.find((p) => p.key === key);
+      const at = parts.find(p => p.key === key) || parts.find(p => p.group === tab);
       // Bring the start of the part up only when it is hidden behind the outline, or when all parts are open.
       if (at && (all || at.box.getBoundingClientRect().top < outline.getBoundingClientRect().bottom)) show(at.box, 'start');
     }
     function drawPart() {
-      const now = parts.some((p) => p.key === tab) ? tab : parts.length ? parts[0].key : '';
+      const now = parts.some(p => p.group === tab) ? tab : parts.length ? parts[0].group : '';
       for (const p of parts) {
-        p.box.hidden = !all && p.key !== now;
-        if (p.key === now) p.link.setAttribute('aria-current', 'true'); else p.link.removeAttribute('aria-current');
+        p.box.hidden = !all && p.group !== now;
       }
+      highlight(now);
       panel.classList.toggle('all', all);
+      allBtn.textContent = all ? 'One section' : 'Show all';
       allBtn.setAttribute('aria-pressed', String(all));
+      followScroll();
+    }
+
+    function highlight(group) {
+      for (const p of parts) {
+        if (p.group === group) p.link.setAttribute('aria-current', 'true');
+        else p.link.removeAttribute('aria-current');
+      }
+    }
+    let frame = 0;
+    function followScroll() {
+      if (!all || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (!all || !parts.length || !panel.offsetWidth) return;
+        const boundary = outline.getBoundingClientRect().bottom + 40;
+        const scroller = body;
+        const end = scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+        const active = parts.filter(p => end || p.box.getBoundingClientRect().top <= boundary).pop() || parts[0];
+        tab = active.group;
+        highlight(tab);
+      });
+    }
+    for (const target of [window, center, body]) target.addEventListener('scroll', followScroll, {passive:true});
+    if (window.ResizeObserver) {
+      const resize = new ResizeObserver(followScroll);
+      resize.observe(document.querySelector('.top'));
+      resize.observe(body);
     }
 
     /* ---------- worked example ---------- */

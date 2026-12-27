@@ -19302,6 +19302,12 @@ vector<int> modes(const vector<int>& a,int k) {
         el.setAttribute('aria-current', 'true');
       });
       showLine();
+      settle();
+      // The graph toolbar and SVG dimensions settle after the panel is painted.
+      if (!state.timer) requestAnimationFrame(() => {
+        const stage = $('stage');
+        if (stage.clientHeight && stage.scrollHeight > stage.clientHeight + 1) settle();
+      });
     }
     function showLine() {
       const box = $('code');
@@ -19367,7 +19373,9 @@ vector<int> modes(const vector<int>& a,int k) {
     function fitStage() {
       const stage = $('stage'), css = stage.style, steps = state.steps;
       for (const k of ['--z', '--zm', '--net-max', '--main-max', '--in', '--top', '--left', '--n']) css.removeProperty(k);
-      stage.classList.remove('split', 'fit');
+      stage.classList.remove('split', 'fit', 'compact');
+      stage.style.removeProperty('--stage-floor');
+      stage.style.removeProperty('--plot-limit');
       state.main = -1;
       if (state.mode !== 'algo' || !steps.length) return;
       const weigh = (p) => (p.a ? p.a.length : p.rows ? p.rows.length * 9 : p.nodes ? p.nodes.length : 1);
@@ -19450,31 +19458,37 @@ vector<int> modes(const vector<int>& a,int k) {
       const high = Math.max(...seen.map((m) => columnHeight(m, wide, best.z, gap).sum));
       if (!hasNet && high < tall) css.setProperty('--top', Math.floor((tall - high) * 0.4) + 'px');
     }
-    // The size above comes from a few measured steps. Any other step that is still taller makes the drawing a little smaller.
+    // fitStage samples large steps. Check the live layout once it has real labels,
+    // rather than rebuilding the animation dozens of times on each pane resize.
     function settle() {
-      const stage = $('stage'), css = stage.style, steps = state.steps;
-      if (!stage.classList.contains('fit')) return;
-      const at = state.at, every = Math.max(1, Math.ceil(steps.length / 40));
-      const list = steps.map((s, i) => i).filter((i) => i % every === 0 || i === steps.length - 1);
-      const tallest = () => list.reduce((most, i) => { state.at = i; drawPanels(steps[i].view, state.ptrLines); return Math.max(most, stage.scrollHeight - stage.clientHeight); }, 0);
-      let z = parseFloat(css.getPropertyValue('--z')), net = parseFloat(css.getPropertyValue('--net-max'));
-      for (let round = 0, over = tallest(); over > 1 && round < 9 && z > 0.6; round++, over = tallest()) {
-        if (net > 170 && steps.some((s) => s.view.some((p) => p.t === 'net' || p.t === 'geometry'))) { net = Math.max(160, net - over - 2); css.setProperty('--net-max', net + 'px'); }
-        else {
-          css.setProperty('--top', Math.max(0, (parseFloat(css.getPropertyValue('--top')) || 0) - over) + 'px');
-          z = Math.round((z - 0.06) * 100) / 100;
-          css.setProperty('--z', String(z));
-        }
+      const stage = $('stage'), css = stage.style;
+      if (state.mode !== 'algo' || !stage.clientHeight) return;
+      const overflow = () => stage.scrollHeight - stage.clientHeight;
+      if (overflow() > 1) {
+        stage.classList.add('compact');
+        css.setProperty('--top','0px');
+        css.setProperty('--in','0px');
+        const z = parseFloat(css.getPropertyValue('--z'));
+        if (z > 1 && overflow() > 1) css.setProperty('--z','1');
       }
-      state.at = at;
-      shown = { steps: null, at: -1, panels: [] };
+      // Give a stacked plot a share of the available height before growing the page.
+      const plot = stage.querySelector('.net-wrap > svg');
+      if (plot && overflow() > 1 && !stage.classList.contains('split') && getComputedStyle(stage).display !== 'grid') {
+        css.setProperty('--plot-limit', Math.max(236, plot.clientHeight - overflow() - 3) + 'px');
+      }
+      if (overflow() > 1) {
+        css.setProperty('--stage-floor', stage.scrollHeight + 2 + 'px');
+        // A new outer scrollbar can rewrap the last row.
+        if (overflow() > 1) css.setProperty('--stage-floor', stage.scrollHeight + 2 + 'px');
+        fitted = stage.clientWidth + 'x' + stage.clientHeight;
+      }
     }
     let fitted = '';
     function refit() {
       const stage = $('stage'), size = stage.clientWidth + 'x' + stage.clientHeight;
       if (state.mode !== 'algo' || size === fitted || state.timer) return;
       fitted = size;
-      fitStage(); settle();
+      fitStage();
       if (state.steps.length) renderStep();
       fitted = stage.clientWidth + 'x' + stage.clientHeight;
     }
@@ -19560,7 +19574,7 @@ vector<int> modes(const vector<int>& a,int k) {
         markLines();
         drawLegend();
         state.at = 0;
-        fitStage(); settle();
+        fitStage();
         fitted = $('stage').clientWidth + 'x' + $('stage').clientHeight;
         go(step || 0);
         return true;

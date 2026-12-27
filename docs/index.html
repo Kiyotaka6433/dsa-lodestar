@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DSA visualizer</title>
+<title>Lodestar</title>
 <meta name="description" content="335 algorithms and data structures, each drawn step by step beside its C++ code, with plain notes and free LeetCode questions.">
-<meta property="og:title" content="DSA visualizer">
+<meta property="og:title" content="Lodestar">
 <meta property="og:description" content="335 algorithms and data structures, each drawn step by step beside its C++ code, with plain notes and free LeetCode questions.">
 <meta property="og:type" content="website">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="palette.css">
 <link rel="stylesheet" href="visualizer.css">
@@ -19,17 +19,16 @@
 <link rel="stylesheet" href="visualizer-play.css">
 <link rel="stylesheet" href="visualizer-guide.css">
 <link rel="stylesheet" href="visualizer-pages.css">
+<link rel="stylesheet" href="load-star.css">
+<link rel="stylesheet" href="paper.css">
+<link rel="stylesheet" href="home.css">
 </head>
 <body>
 <div class="shell" id="shell" data-page="home">
   <header class="top">
-    <a class="brand" href="#home" data-go="home" aria-label="DSA visualizer, home">
-      <svg class="mark" viewBox="0 0 48 44" aria-hidden="true" focusable="false">
-        <polygon class="m1" points="24,2 33,7 33,17 24,22 15,17 15,7"/>
-        <polygon class="m2" points="14,20 23,25 23,35 14,40 5,35 5,25"/>
-        <polygon class="m3" points="34,20 43,25 43,35 34,40 25,35 25,25"/>
-      </svg>
-      <h1>DSA visualizer</h1>
+    <a class="brand" href="#home" data-go="home" aria-label="Lodestar, home">
+      <svg class="north" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M20 0 24 15 40 20 24 24 20 40 16 24 0 20 16 15Z"/><path fill="var(--plug)" d="M20 10 21 19 30 20 21 21 20 30 19 21 10 20 19 19Z"/></svg>
+      <h1>Lodestar</h1>
     </a>
     <nav class="site-nav" id="site-nav" aria-label="Pages">
       <a href="#roadmap" data-go="roadmap">Roadmap</a>
@@ -43,6 +42,11 @@
       <output id="matches" for="filter"></output>
       <div id="results" role="listbox" aria-label="Matching topics" hidden></div>
     </div>
+    <select id="theme" aria-label="Color theme" title="Color theme">
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+      <option value="eva">Evangelion</option>
+    </select>
     <div class="picker" hidden>
       <label for="picker">Show</label>
       <select id="picker"></select>
@@ -146,13 +150,14 @@
       </div>
     </form>
 
-    <section class="frame code-frame algo-only" aria-label="C++ code">
+    <section class="frame code-frame algo-only" aria-label="Code walkthrough">
+      <div class="walk-head"><strong>Code walkthrough</strong><button type="button" id="walk-focus" aria-pressed="false">Expand</button></div>
       <div class="code-title"><h3>C++</h3><button id="wrap-code" type="button" aria-pressed="false" title="Wrap long lines">Wrap</button><button id="copy-code" type="button">Copy code</button></div>
       <div class="code" id="code" tabindex="0" role="group" aria-label="C++ listing"></div>
-    </section>
-    <section class="frame vars-frame algo-only" aria-label="Variables">
+    <div class="vars-frame">
       <h3>Variables</h3>
       <dl class="vars" id="vars"></dl>
+    </div>
     </section>
     <section class="frame inputs tip-frame algo-only" aria-label="DSA tip">
       <h3>DSA tip</h3>
@@ -173,6 +178,8 @@
 <script src="visualizer-links.js"></script>
 <script src="visualizer-guide.js"></script>
 <script src="visualizer-tree.js"></script>
+<script src="painted-star.js"></script>
+<script src="load-star.js"></script>
 <script src="visualizer-pages.js"></script>
 </body>
 </html>

@@ -7,6 +7,13 @@
   const G = window.dsaGuide, shell = document.getElementById('shell'), box = document.getElementById('page'), player = window.dsaPlayer;
   if (!G || !box || !player) { delete shell.dataset.page; return; }
   const { el, button, p, names, nameOf, saved, keep } = G;
+  const theme = document.getElementById('theme');
+  if (['light', 'dark', 'eva'].includes(saved.theme)) theme.value = saved.theme;
+  document.documentElement.dataset.theme = theme.value;
+  theme.addEventListener('change', () => {
+    document.documentElement.dataset.theme = theme.value;
+    keep({ theme: theme.value });
+  });
   const data = window.DSA_PROBLEMS || { problems: {}, lessons: {}, checked: '' }, practice = window.dsaPractice;
   const total = Object.keys(data.problems).length;
   const spaced = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');
@@ -90,60 +97,52 @@
     const kept = [...G.ids('dsa.saved')].filter((id) => names.has(id));
     const last = opened[0];
     const root = el('div', 'hm');
-    const first = last ? button('main hm-start', ['Continue', el('span', '', nameOf(last))], () => lesson(last)) : button('main hm-start', ['Start with the first topic', el('span', '', nameOf(next ? next.id : 'linear-search'))], () => lesson(next ? next.id : 'linear-search'));
-    const show = demo();
-    const door = (page, name, text, note) => { const b = button('hm-door d-' + page, [el('b', '', name), el('span', '', text), el('small', '', note)], () => go(page)); return el('li', '', b); };
-    const row = (name, list) => list.length > 0 && el('section', 'hm-row', [el('h3', '', name), G.chips(list)]);
+
+    const startId = last && !known.has(last) ? last : next?.id || last || 'linear-search';
+    const board = window.createPathBoard(G);
+    const quick = (symbol, title, text, action) => button('ls-route', [
+      window.loadStar.icon(symbol), el('span','',[el('b','',title),el('span','',text)]), el('i','','↗')
+    ],action);
+    const library=el('dialog','home-library');
+    library.setAttribute('aria-label','Recent and saved lessons');
+    library.append(button('library-close','Close',()=>library.close()));
+    for(const [label,list] of [['Recently opened',opened.slice(0,8)],['Saved',kept]]){
+      if(list.length)library.append(el('section','hm-row',[el('h3','',label),G.chips(list)]));
+    }
+    const prep = button('ls-prep',[el('b','','Interview prep'),el('span','','Revisit saved lessons and test your recall'),el('i','','→')],()=>{
+      const id = kept[0] || last || startId;
+      lesson(id);
+      window.loadStar.openQuiz();
+    });
     root.append(...[
-      el('section', 'hm-hero', [
-        el('div', 'hm-say', [el('h2', '', 'See how algorithms work, one step at a time'),
-          p('Each topic has an animation, notes in plain words, C++ code and the LeetCode questions that use it.', 'gd-lead'),
-          el('div', 'hm-do', [first, button('', 'How to use this site', () => go('guide'))])]),
-        show.node]),
-      el('ul', 'hm-doors', [
-        door('patterns', 'I have a problem and do not know the algorithm', 'Follow the pattern tree from the words of the problem to the algorithm.', 'Pattern tree'),
-        door('roadmap', 'I want to learn in a good order', 'From arrays to flows and geometry. Each stage uses only what came before.', known.size ? G.core.progress(G.stages, known, false).done + ' of ' + names.size + ' understood' : 'Roadmap · ' + G.stages.length + ' stages'),
-        door('topics', 'I know what I am looking for', 'All topics, sorted by area, with a filter.', names.size + ' topics'),
-        door('practice', 'I want to solve questions', 'Free LeetCode problems, each linked to the topics it uses.', spaced(total) + ' questions')]),
-      row('Recently opened', opened.slice(0, 8)), row('Saved', kept.slice(0, 12)),
-      el('p', 'hm-tool', ['Have a raw LeetCode test case? ', button('gd-link', 'Draw it', () => { const s = document.getElementById('picker'); s.value = 'case'; s.dispatchEvent(new Event('change', { bubbles: true })); }), ' to see the array, tree, graph or grid.']),
+      el('section','ls-intro',[
+        el('div','ls-copy',[
+          el('small','ls-eyebrow','Data structures & algorithms'),
+          el('h2','',['Follow the logic.',el('em','','Step by step.')]),
+          p('Watch an algorithm run, trace the C++ and try it on a real problem.','gd-lead'),
+          el('div','hm-do',[button('main hm-start',last?(startId===last?'Continue learning':'Next lesson'):'Start learning',()=>lesson(startId)),button('ls-link','Browse '+names.size+' topics',()=>go('topics'))]),
+          last && el('span','ls-recent',[(startId===last?'Resume · ':'Up next · ')+nameOf(startId),
+            known.size ? '  ·  '+known.size+' understood' : ''])
+        ]), board.node]),
+      el('section','ls-paths',[
+        quick('roadmap','Roadmap',G.stages.length+' stages in a suggested order',()=>go('roadmap')),
+        quick('trees','Pattern tree','Find a method for your problem',()=>go('patterns')),
+        quick('practice','Practice',spaced(total)+' free LeetCode problems',()=>go('practice'))
+      ]),
+      el('section','ls-tools',[
+        el('h3','','DSA tools'),
+        button('ls-link',[window.loadStar.icon('ranges'),'Check input limits'],()=>go('guide','limits')),
+        button('ls-link',[window.loadStar.icon('numbers'),'Explore complexity'],()=>go('guide','cost')),
+        button('ls-link',[window.loadStar.icon('code'),'C++ reference'],()=>go('guide','cpp')),
+        button('ls-link',[window.loadStar.icon('graphs'),'Draw a test case'],()=>{
+        const pick=document.getElementById('picker'); pick.value='case'; pick.dispatchEvent(new Event('change',{bubbles:true}));
+        })
+      ]),
+      library,
+      el('div','ls-footer',[prep,(opened.length||kept.length) && button('ls-link','Recent & saved',()=>library.showModal()),button('ls-link','Site guide',()=>go('guide'))])
     ].filter(Boolean));
-    root.leave = show.stop;
+    root.leave=()=>{if(library.open)library.close();board.stop();};
     return root;
-  }
-  // A small binary search that runs by itself. The numbers come from the search, not from a script.
-  function demo() {
-    const a = [3, 7, 12, 18, 25, 31, 44, 58, 63, 79, 86], goal = 63, steps = [];
-    let lo = 0, hi = a.length - 1;
-    steps.push({ lo, hi, mid: -1, say: 'Where is ' + goal + '? The numbers are sorted.' });
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1, x = a[mid];
-      if (x === goal) { steps.push({ lo, hi, mid, done: true, say: x + ' is the one. Found after looking at ' + (steps.length + 1 >> 1) + ' of ' + a.length + ' numbers.' }); break; }
-      steps.push({ lo, hi, mid, say: 'Look in the middle: ' + x + ' is too ' + (x < goal ? 'small' : 'large') + '.' });
-      const gone = x < goal ? mid - lo + 1 : hi - mid;
-      if (x < goal) lo = mid + 1; else hi = mid - 1;
-      steps.push({ lo, hi, mid: -1, say: gone + ' numbers cannot be it. Drop them all at once.' });
-    }
-    const cells = a.map((x) => el('li', '', String(x)));
-    const say = el('p', 'dm-say'), track = el('div', 'dm-track', [el('span', 'dm-span'), el('ol', '', cells)]);
-    const stopper = button('dm-stop', 'Pause', () => { if (timer) halt(); else { play(); } });
-    const node = el('figure', 'dm', [track, say, el('figcaption', '', [button('gd-link', 'Open binary search', () => lesson('binary-search')), stopper])]);
-    node.setAttribute('aria-label', 'Example: binary search');
-    node.style.setProperty('--n', a.length);
-    let at = 0, timer = 0;
-    function draw() {
-      const s = steps[at];
-      cells.forEach((c, i) => { c.className = i === s.mid ? (s.done ? 'hit' : 'mid') : i < s.lo || i > s.hi ? 'gone' : ''; });
-      node.style.setProperty('--lo', s.lo);
-      node.style.setProperty('--len', s.hi - s.lo + 1);
-      say.textContent = s.say;
-    }
-    function tick() { at = (at + 1) % steps.length; draw(); timer = setTimeout(tick, steps[at].done ? 4200 : 2100); }
-    function play() { stopper.textContent = 'Pause'; timer = setTimeout(tick, 1500); }
-    function halt() { clearTimeout(timer); timer = 0; stopper.textContent = 'Play'; }
-    if (still()) { at = steps.length - 1; stopper.textContent = 'Play'; } else play();
-    draw();
-    return { node, stop: () => clearTimeout(timer) };
   }
 
   /* ---------- topics ---------- */
