@@ -10,7 +10,7 @@
 Free, no account, no ads.
 
 <!-- live -->
-### **[▶ Try it live](https://dsa-lodestar.ninjaking6433.workers.dev)**
+### **[▶ Try it live](https://dsa-lodestar.aryanmori.workers.dev)**
 **[Get the VS Code extension](#vs-code-extension)** · **[What it can do](#what-you-can-do)** · **[Run it yourself](#run-it-yourself)**
 <!-- /live -->
 
