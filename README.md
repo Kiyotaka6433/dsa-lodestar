@@ -113,7 +113,9 @@ Solve LeetCode without leaving your editor, with the same 335 lessons beside you
 | **Type less** | 55 ready patterns in each language, such as `dsa-union-find` |
 
 <!-- install -->
-**Install:** download [`dsa-lodestar-1.5.0.vsix`](download/dsa-lodestar-1.5.0.vsix). In VS Code press `Ctrl+Shift+P`, choose **Extensions: Install from VSIX...** and pick the file.
+### **[Install it from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=aryanmori.dsa-lodestar)**
+
+Or search for **Lodestar DSA** in the Extensions view of VS Code (`Ctrl+Shift+X`). Using an editor without the Marketplace? Install [the file](download/dsa-lodestar-1.5.0.vsix) with **Extensions: Install from VSIX...**.
 <!-- /install -->
 
 Then press `Alt+D`, let go, and press `M` for the home screen. More in the [extension guide](extension/README.md).
