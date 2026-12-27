@@ -1005,7 +1005,7 @@
       const d = e.key === 'PageDown' ? 1 : -1;
       for (let i = player.index() + d; i >= 0 && i < run.heat.length; i += d) if (run.heat[i].values) { player.go(i); return; }
     });
-    if (typeof ResizeObserver !== 'undefined') { let w = 0; new ResizeObserver(() => { if (run.heat && live() && Math.abs(strip.clientWidth - w) > 8) { w = strip.clientWidth; buildHeat(); drawHeat(); } }).observe(strip); }
+    if (typeof ResizeObserver !== 'undefined') { let w = 0, wait = 0; new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(() => { if (run.heat && live() && Math.abs(strip.clientWidth - w) > 8) { w = strip.clientWidth; buildHeat(); drawHeat(); } }, w ? 120 : 0); }).observe(strip); }
 
     /* ---------- after every drawn step ---------- */
     function decorate() {

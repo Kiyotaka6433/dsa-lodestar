@@ -138,15 +138,51 @@
       }
       size();
     }
-    let drag;
+    // Refitting a lesson draws and measures several steps, far too slow for every mouse move.
+    // While dragging, the drawing keeps its layout and is only scaled. It refits once on release.
+    let drag, frame=0;
+    function freeze() {
+      const stage=$('stage'), box=stage.parentElement, w=stage.offsetWidth;
+      // Exact sizes: offsetWidth is rounded, and even a fraction of a pixel would start a refit.
+      const {width,height}=getComputedStyle(stage), tall=getComputedStyle(box).height;
+      Object.assign(box.style,{height:tall,overflow:'hidden'});
+      Object.assign(stage.style,{width,height,flex:'none',transformOrigin:'0 0',willChange:'transform'});
+      return {
+        scale() {
+          const k=Math.min(1,box.clientWidth/w);
+          stage.style.transform='translateX('+Math.max(0,(box.clientWidth-w*k)/2)+'px) scale('+k+')';
+        },
+        end() {
+          for(const k of ['width','height','flex','transformOrigin','transform','willChange']) stage.style[k]='';
+          box.style.height=box.style.overflow='';
+        }
+      };
+    }
+    function move() {
+      frame=0;
+      if(!drag || !drag.at) return;
+      const {x,y}=drag.at;
+      drag.at=null;
+      if(!narrow.matches && !drag.ice) drag.ice=freeze();
+      adjust(narrow.matches?drag.h+y-drag.y:drag.w+drag.x-x);
+      if(drag.ice) drag.ice.scale();
+    }
     handle.addEventListener('pointerdown',e=>{
       handle.setPointerCapture(e.pointerId);
       drag={x:e.clientX,y:e.clientY,w:pane.offsetWidth,h:pane.offsetHeight};
     });
     handle.addEventListener('pointermove',e=>{
-      if(drag) adjust(narrow.matches?drag.h+e.clientY-drag.y:drag.w+drag.x-e.clientX);
+      if(!drag) return;
+      drag.at={x:e.clientX,y:e.clientY};
+      frame ||= requestAnimationFrame(move);
     });
-    handle.addEventListener('lostpointercapture',()=>{drag=null;save();});
+    handle.addEventListener('lostpointercapture',()=>{
+      cancelAnimationFrame(frame);
+      move();
+      if(drag && drag.ice) drag.ice.end();
+      drag=null;
+      save();
+    });
     handle.addEventListener('keydown',e=>{
       const delta=(narrow.matches?{ArrowUp:-24,ArrowDown:24}:{ArrowLeft:24,ArrowRight:-24})[e.key];
       if (!delta) return;
