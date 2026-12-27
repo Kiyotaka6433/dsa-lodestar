@@ -1,0 +1,67 @@
+/* Roadmap: prerequisites, the chosen topic, what follows, and the rest below a line. */
+.rd-map {--in:var(--unit00);--out:var(--paint,var(--magi));display:grid;gap:30px}
+.rd-flow {position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr) minmax(0,1fr);column-gap:clamp(40px,6.5vw,92px);align-items:center;isolation:isolate;scroll-margin:18px}
+.rd-lines {position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;overflow:visible}
+.rd-lines path {fill:none;stroke-width:1.75;stroke-linecap:round;opacity:.6}
+.rd-lines .in {stroke:var(--in)}
+.rd-lines .out {stroke:var(--out)}
+.rd-zone {min-width:0;display:grid;gap:11px;align-content:center}
+#page .rd-zone h4 {font:600 13px/1.4 "Segoe UI",system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--ash)}
+#page .rd-before h4 {color:var(--in)}
+#page .rd-after h4 {color:var(--out)}
+#page .rd-here h4 {text-align:center;color:var(--unit01)}
+#page .rd-note {font-size:14.5px;line-height:1.5}
+.rd-zone ol {display:grid;gap:9px}
+.rd-zone li {display:grid;min-width:0}
+.rd-zone ol[hidden],.rd-note[hidden] {display:none}
+#page .rd-card {
+  position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;
+  width:100%;min-height:58px;padding:9px 14px 11px;overflow:hidden;text-align:left;clip-path:none;
+  background:var(--plug);border:1px solid var(--seam);border-radius:9px;color:var(--bone);
+  transition:border-color .16s,background-color .16s,box-shadow .16s;
+}
+#page .rd-card::before,#page .rd-card::after {content:none}
+#page .rd-card .ls-icon {width:24px;height:24px;color:var(--ash)}
+#page .rd-before .rd-card .ls-icon {color:var(--in)}
+#page .rd-after .rd-card .ls-icon {color:var(--out)}
+.rd-name {display:grid;min-width:0}
+.rd-name small {font:12px/1.4 "Segoe UI",system-ui,sans-serif;letter-spacing:0;color:var(--ash)}
+.rd-name b {font:600 15.5px/1.3 "Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--white);text-wrap:balance}
+.rd-count {font:13px/1 var(--mono);color:var(--ash)}
+.rd-bar {position:absolute;left:0;bottom:0;height:3px;width:var(--p,0%);background:var(--berserk)}
+.rd-card.full .rd-count {color:var(--berserk);font-weight:600}
+#page .rd-card:hover {border-color:var(--unit01);background:color-mix(in srgb,var(--unit01) 6%,var(--plug))}
+#page .rd-card:focus-visible {outline:2px solid var(--unit01);outline-offset:3px}
+#page .rd-here .rd-card {grid-template-columns:minmax(0,1fr);justify-items:center;gap:8px;padding:22px 18px 21px;text-align:center;border:2px solid var(--unit01);border-radius:13px;box-shadow:0 10px 34px color-mix(in srgb,var(--unit01) 16%,transparent);z-index:2}
+#page .rd-here .rd-card .ls-icon {width:38px;height:38px;color:var(--unit01)}
+.rd-here .rd-name b {font:normal 27px/1.16 Georgia,serif;letter-spacing:-.03em}
+html[data-theme=eva] .rd-here .rd-name b {font:700 25px/1.16 var(--label)}
+.rd-here .rd-name small,.rd-here .rd-count {font-size:13.5px}
+.rd-rest {padding-top:22px;border-top:1px solid var(--seam)}
+.rd-rest ol {grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr))}
+#page .rd-rest .rd-card {min-height:54px;background:none}
+#page .gd-roadmap>.gd-stage {margin-top:4px;scroll-margin-top:10px}
+@media(max-width:999px) {.rd-flow,#page .gd-roadmap>.gd-stage {scroll-margin-top:150px}}
+/* On narrow screens the same order runs from top to bottom. */
+@media(max-width:860px) {
+  .rd-map {gap:22px}
+  .rd-flow {grid-template-columns:minmax(0,1fr);row-gap:18px}
+  .rd-lines {display:none}
+  .rd-zone {gap:8px}
+  .rd-before ol,.rd-after ol,.rd-rest ol {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rd-before li:only-child,.rd-after li:only-child {grid-column:1/-1}
+  #page .rd-here {position:relative}
+  #page .rd-here::before,#page .rd-here::after {content:'';justify-self:center;width:1.75px;height:20px;background:var(--in);opacity:.6}
+  #page .rd-here::after {background:var(--out)}
+  #page .rd-card {gap:9px;padding:9px 10px 11px}
+  #page .rd-here .rd-card {padding:15px 12px 16px}
+}
+@media(max-width:480px) {
+  .rd-name b {font-size:14px}
+  .rd-zone:not(.rd-here) .rd-card .ls-icon {display:none}
+  #page .rd-zone:not(.rd-here) .rd-card {grid-template-columns:minmax(0,1fr) auto}
+}
+#page .gd-stage .gd-lesson {border-radius:0}
+@media(max-width:360px) {
+  .rd-before ol,.rd-after ol,.rd-rest ol {grid-template-columns:minmax(0,1fr)}
+}

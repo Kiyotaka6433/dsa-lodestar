@@ -22,7 +22,7 @@
   const still = () => calm.matches;
 
   /* ---------- switching ---------- */
-  const PAGES = { home: ['Home', drawHome], roadmap: ['Roadmap', () => G.drawRoadmap()], topics: ['Topics', drawTopics], patterns: ['Pattern tree', (arg) => window.dsaTree(arg)], practice: ['Practice', drawPractice], guide: ['Guide', drawGuide] };
+  const PAGES = { home: ['Home', drawHome], roadmap: ['Roadmap', (arg) => G.drawRoadmap(arg)], topics: ['Topics', drawTopics], patterns: ['Pattern tree', (arg) => window.dsaTree(arg)], practice: ['Practice', drawPractice], guide: ['Guide', drawGuide] };
   const site = document.title;
   const places = {}; // how far each page was scrolled
   let now = null, view = null;
@@ -99,7 +99,7 @@
     const root = el('div', 'hm');
 
     const startId = last && !known.has(last) ? last : next?.id || last || 'linear-search';
-    const board = window.createPathBoard(G);
+    const star = window.createLodestar({ el, root });
     const quick = (symbol, title, text, action) => button('ls-route', [
       window.loadStar.icon(symbol), el('span','',[el('b','',title),el('span','',text)]), el('i','','↗')
     ],action);
@@ -123,7 +123,7 @@
           el('div','hm-do',[button('main hm-start',last?(startId===last?'Continue learning':'Next lesson'):'Start learning',()=>lesson(startId)),button('ls-link','Browse '+names.size+' topics',()=>go('topics'))]),
           last && el('span','ls-recent',[(startId===last?'Resume · ':'Up next · ')+nameOf(startId),
             known.size ? '  ·  '+known.size+' understood' : ''])
-        ]), board.node]),
+        ]), star.node]),
       el('section','ls-paths',[
         quick('roadmap','Roadmap',G.stages.length+' stages in a suggested order',()=>go('roadmap')),
         quick('trees','Pattern tree','Find a method for your problem',()=>go('patterns')),
@@ -141,7 +141,7 @@
       library,
       el('div','ls-footer',[prep,(opened.length||kept.length) && button('ls-link','Recent & saved',()=>library.showModal()),button('ls-link','Site guide',()=>go('guide'))])
     ].filter(Boolean));
-    root.leave=()=>{if(library.open)library.close();board.stop();};
+    root.leave=()=>{if(library.open)library.close();star.stop();};
     return root;
   }
 
