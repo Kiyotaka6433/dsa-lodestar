@@ -209,7 +209,7 @@
     expand.setAttribute('aria-pressed','false');
     for(const key of Object.keys(panes)) set(key,false);
     shell.querySelector('.center').scrollTop=side.scrollTop=notes.scrollTop=0;
-    notes.querySelector('.nt-body').scrollTop=0;
+
     if(narrow.matches) window.scrollTo(0,0);
   });
   const openQuiz=()=>{

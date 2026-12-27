@@ -67,7 +67,8 @@ html:not([data-theme=eva]) .shell .nt-link[aria-current] {color:var(--violet,#76
 .lesson-nav .pane-toggle {color:var(--unit01);--edge:var(--unit01);font-weight:600}
 .lesson-nav .pane-toggle[aria-pressed=true] {--fill:var(--unit01);color:var(--plug)}
 .shell[data-mode=algo]:not([data-page]) #topic-notes {display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto}
-#topic-notes .nt-body {flex:1;min-height:130px;overflow:auto}
+/* The whole panel scrolls under its tabs, so a low window still shows a full page of reading. */
+#topic-notes .nt-body {flex:1 0 auto;overflow:visible}
 @media(min-width:1000px){
   .shell.has-notes[data-mode=algo]:not([data-page]) {grid-template-columns:206px minmax(0,1fr)}
   .shell.has-notes[data-mode=algo].view-notes:not([data-page]) {column-gap:0;grid-template-columns:minmax(0,1fr) 14px var(--notes-width)}
@@ -213,3 +214,13 @@ html[data-theme=dark] .map-parent .ls-icon {color:#25243a;fill:#25243a}
 .star-link:hover,.star-link:focus-visible {border-color:var(--unit01);color:var(--unit01)}
 .star-link svg {width:17px;height:17px}
 @media(max-width:1239px) {.star-link {width:36px;padding:0;justify-content:center} .star-link span {display:none}}
+
+/* A low laptop window: show a useful amount of code, the panel scrolls. */
+@media(min-width:1000px){.shell .side .code-frame {flex:none} .shell:not(.walk-wide) .side .code-frame .code {max-height:max(300px,46vh)}}
+#topic-notes,.shell .side,.shell .center {scrollbar-width:thin;scrollbar-color:var(--seam) transparent}
+#topic-notes .nt-outline {top:0}
+/* The notes scroll inside their own card, so its edge is a real border and not a drawing behind the text. */
+#topic-notes.frame {background:var(--plug);border:1px solid var(--seam)} #topic-notes.frame::before,#topic-notes.frame::after {content:none}
+/* A long explanation must not push the Play button out of the window. */
+@media(min-width:1000px){.shell[data-mode=algo]:not([data-page]) .center>.control {position:sticky;bottom:0;z-index:4}}
+.ls-footer a.ls-link {text-decoration:none} .ls-footer a.ls-link:hover {text-decoration:underline}

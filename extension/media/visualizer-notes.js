@@ -246,7 +246,7 @@
       else body.replaceChildren();
       if (n) body.replaceChildren(...parts.map((p) => p.box));
       outline.replaceChildren(...parts.filter((p,i) => !i || parts[i-1].group !== p.group).map(p=>p.link));
-      body.scrollTop = 0;
+      panel.scrollTop = Math.min(panel.scrollTop, panel.firstChild.offsetHeight); // keeps the tabs in place
       outline.hidden = allBtn.hidden = parts.length < 2;
       quizBtn.hidden = !cards.length;
       const names = lessons();
@@ -301,14 +301,14 @@
         frame = 0;
         if (!all || !parts.length || !panel.offsetWidth) return;
         const boundary = outline.getBoundingClientRect().bottom + 40;
-        const scroller = body;
+        const scroller = panel;
         const end = scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
         const active = parts.filter(p => end || p.box.getBoundingClientRect().top <= boundary).pop() || parts[0];
         tab = active.group;
         highlight(tab);
       });
     }
-    for (const target of [window, center, body]) target.addEventListener('scroll', followScroll, {passive:true});
+    for (const target of [window, center, panel]) target.addEventListener('scroll', followScroll, {passive:true});
     if (window.ResizeObserver) {
       const resize = new ResizeObserver(followScroll);
       resize.observe(document.querySelector('.top'));

@@ -13,7 +13,7 @@ Free, no account, no ads.
 **[Run it on your computer](#run-it-yourself)** · **[Get the VS Code extension](#vs-code-extension)** · **[What it can do](#what-you-can-do)**
 <!-- /live -->
 
-<img src=".github/media/hero.gif" width="900" alt="Searching for DFS on a graph, opening the lesson and playing it: nodes light up while the matching line of C++ is marked.">
+<img src=".github/media/hero.gif" width="900" alt="Searching for Dijkstra, opening the lesson and playing it. Nodes light up on the graph while the matching line of C++ is marked.">
 
 </div>
 
@@ -23,32 +23,29 @@ You can read the code for Dijkstra ten times and still not see *why* it works. L
 
 ## What you can do
 
-<table>
-<tr>
-<td width="50%" valign="top">
-<h3>Learn it from zero</h3>
-Every lesson has notes in the same order: the question, the words, the slow way, the trick, then a small example by hand.
-<br><br><img src=".github/media/notes.gif" alt="Opening the notes of Union-Find, then stepping through its code.">
-</td>
-<td width="50%" valign="top">
-<h3>Try your own input</h3>
-Type your numbers, press Run, and the whole animation is worked out again for them. Drag a graph or an array where the lesson allows it.
-<br><br><img src=".github/media/input.gif" alt="Typing six numbers into merge sort and watching them sort.">
-</td>
-</tr>
-<tr>
-<td valign="top">
-<h3>Don't know which algorithm to use?</h3>
-Start with what the problem gives you and answer a few short questions. The pattern tree leads you to the method.
-<br><br><img src=".github/media/clues.gif" alt="Choosing Array, then following the clues down the pattern tree to an algorithm.">
-</td>
-<td valign="top">
-<h3>Know what to learn next</h3>
-A roadmap of 14 stages. Every topic shows what comes before it and what it leads to.
-<br><br><img src=".github/media/roadmap.gif" alt="Following the arrows between topics on the roadmap.">
-</td>
-</tr>
-</table>
+### Learn a topic from zero
+
+Every lesson has notes in the same order: the question, the words, the slow way, the trick, and a small example by hand. They stay open beside the animation.
+
+<img src=".github/media/notes.gif" alt="Reading the notes of union-find, then stepping through the animation beside them.">
+
+### Try your own input
+
+Type your numbers and press Run. The whole animation is worked out again for them. You can also draw walls on a grid or edit a graph by hand.
+
+<img src=".github/media/input.gif" alt="Typing six numbers into merge sort, running it and watching the bars merge until they are sorted.">
+
+### Find out which algorithm a problem needs
+
+Say what the problem gives you, answer a short question or two, and the pattern tree names the method. It also says when that method would be wrong.
+
+<img src=".github/media/clues.gif" alt="Choosing Array, then a contiguous subarray, and arriving at the sliding window lesson.">
+
+### Know what to learn next
+
+The roadmap has 14 stages. Choose one to see what to learn before it and what it leads to.
+
+<img src=".github/media/roadmap.gif" alt="Choosing graph traversal on the roadmap, then following an arrow to shortest paths.">
 
 **Also inside:** questions that stop before a step and ask what happens next · a C++ reference · an input-limits calculator ("n is 10⁵, which speed do I need?") · a complexity explorer · three colour themes · keyboard control for everything · saved progress that never leaves your browser.
 
@@ -81,26 +78,31 @@ A roadmap of 14 stages. Every topic shows what comes before it and what it leads
 
 ## VS Code extension
 
-The same lessons, next to your code, plus a full LeetCode workflow. **Open a problem by its number, run its tests on your own computer, and when one fails, find out why.**
+Solve LeetCode without leaving your editor, with the same 335 lessons beside your code.
 
-<img src=".github/media/ext-home.png" width="900" alt="The extension's home screen: today's problem, the visualizer, and four ways to practise.">
+<img src=".github/media/ext-home.png" width="900" alt="The home screen of the extension: today's problem, the visualizer, and four ways to practise.">
 
-| | |
-| --- | --- |
-| **Open** any free problem by number, name or link | the statement on one side, a ready code file on the other |
-| **Run and debug** the samples locally | C++, Java and Python |
-| **Stress test** | tries hundreds of random inputs until your code disagrees with a simple solution, then shrinks the input to the smallest one that fails |
-| **Learn** | every problem links to the lessons that teach its pattern |
-| **Review queue** | brings solved problems back before you forget them |
-| **Mistake journal, timed contests** | write down why it failed, then practise against the clock |
-| **165 snippets** | 55 ready patterns in each language, such as `dsa-dijkstra` and `dsa-union-find` |
+**Your code passes the sample, but fails when you submit?** Press **Stress test**. It tries hundreds of random inputs against a slow solution you trust, and shows you the *smallest* one that breaks your code.
 
 <table>
 <tr>
-<td width="50%"><img src=".github/media/ext-problem.png" alt="A problem page with its test results."></td>
-<td width="50%"><img src=".github/media/ext-stress.png" alt="A stress test that found a failing input."></td>
+<td width="50%"><img src=".github/media/ext-problem.png" alt="Two Sum in the extension. The sample test passes."></td>
+<td width="50%"><img src=".github/media/ext-stress.png" alt="The stress test finds that the same code fails for nums = [-8, 0]."></td>
+</tr>
+<tr>
+<td align="center">1. The sample passes</td>
+<td align="center">2. The stress test finds the hidden bug</td>
 </tr>
 </table>
+
+| You can | |
+| --- | --- |
+| **Open** a problem | by number, name or link: the statement on one side, a ready code file on the other |
+| **Run and debug** it | on your own computer, in C++, Java or Python |
+| **Learn** its pattern | one click opens the lesson for that problem |
+| **Remember** it | the review queue brings solved problems back before you forget them |
+| **Improve** | a mistake journal and timed contests |
+| **Type less** | 55 ready patterns in each language, such as `dsa-union-find` |
 
 <!-- install -->
 **Install:** download [`dsa-lodestar-1.4.0.vsix`](download/dsa-lodestar-1.4.0.vsix). In VS Code press `Ctrl+Shift+P`, choose **Extensions: Install from VSIX...** and pick the file.
