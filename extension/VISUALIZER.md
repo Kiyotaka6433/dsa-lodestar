@@ -26,13 +26,14 @@ The page has one address and several views, so Back and links work everywhere.
 | `#roadmap` | 14 stages through all lessons, with a shorter Essential path |
 | `#guide` | limits calculator, cost of code, C++ traps, and the VS Code workflow inside VS Code |
 
-## Public website
+## Website and extension
+
+The website in `docs/` of the dsa-visualizer repository is the source. Change it there, then copy it into the extension:
 
 ```
-node extension/build-site.mjs
+node extension/sync-site.mjs          # writes media/visualizer.html and its scripts and styles
+node extension/sync-site.mjs --check  # only reports differences
 ```
-
-This writes `docs/`: `index.html`, the scripts and styles, an icon and a README, ready for GitHub Pages. It holds nothing from the rest of the workspace and publishes nothing.
 
 ## Links with VS Code
 

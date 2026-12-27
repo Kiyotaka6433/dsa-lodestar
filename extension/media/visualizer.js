@@ -266,7 +266,15 @@
       }
     }
 
-    const net = (label, layout, nodes, edges, opts) => Object.assign({
+    // A graph much wider than tall is held back by the width of its pane; spreading it downwards uses the height that would stay empty.
+    function roomy(layout) {
+      const flat = layout.w / layout.h;
+      if (!(flat > 1.75) || layout.h <= 2 * PAD) return layout;
+      const k = Math.min(1.8, (layout.w / 1.7 - 2 * PAD) / (layout.h - 2 * PAD));
+      return k > 1.05 ? { ...layout, pos: layout.pos.map((q) => ({ ...q, y: PAD + (q.y - PAD) * k })), h: 2 * PAD + (layout.h - 2 * PAD) * k } : layout;
+    }
+    const net = (label, layout, nodes, edges, opts) => netAt(label, roomy(layout), nodes, edges, opts);
+    const netAt = (label, layout, nodes, edges, opts) => Object.assign({
       t: 'net', label, w: layout.w, h: layout.h + (opts && opts.tags ? 16 : 0), // tags sit below the nodes
       nodes: nodes.map((n, i) => Object.assign({ x: layout.pos[i].x, y: layout.pos[i].y, c: '' }, n, { v: show(n.v) })),
       edges: fanEdges(edges.map((e) => Object.assign({ c: '', bend: opts && opts.tree ? 0 : bendFor(e, layout.pos, layout.w, layout.h) }, e))), dir: false,
@@ -10050,7 +10058,7 @@ int flow(vector<vector<int>> cap,int s,int t) {
         const n=cap.length, level=Array(n),ptr=Array(n),q=[],path=[],draw=capNet(cap,name,places);
         let total=0,phase=0,sent=false;
         const emit=(tag,note,u,v,arcs,hop)=>step(tag,note,{s:full(s),t:full(t),total},
-          ...draw(cap,u,v,path,i=>under(i)+(level[i]<0||level[i]===undefined?'':'level '+level[i]),i=>path.includes(i)?'path':''),
+          ...draw(cap,u,v,path,i=>under(i)+(level[i]<0||level[i]===undefined?'':(places?'L':'level ')+level[i]),i=>path.includes(i)?'path':''),
           ...(matrix?[trail(capTable('Residual capacities',cap,u,v,name),arcs)]:[]),
           path.length?cells('Path of the current search',path.map(name),()=>sent?'ok':'path',null,{index:false}):
             cells('BFS queue · next vertex on the left',q.map(name),i=>i===q.length-1&&hop?'mov':'',null,{index:false,empty:'The queue is empty.'}));
@@ -10096,7 +10104,7 @@ int flow(vector<vector<int>> cap,int s,int t) {
           if(level[t]<0) {
             const side=indices(n).filter(i=>level[i]>=0);
             found.side=new Set(side);
-            const p=draw(cap,undefined,undefined,[],i=>i===t?'flow '+total:under(i)+(level[i]<0?'':'level '+level[i]),i=>i===t?'ok':level[i]>=0?'win':'');
+            const p=draw(cap,undefined,undefined,[],i=>i===t?'flow '+total:under(i)+(level[i]<0?'':(places?'L':'level ')+level[i]),i=>i===t?'ok':level[i]>=0?'win':'');
             if(p[0]) p[0].edges.forEach(e=>{ if(level[e.a]>=0&&level[e.b]<0) e.c='bad'; });
             step('stop','No residual path remains. Flow is ' + total + '.\nThe search reached only ' + side.map(full).join(', ') + '. Every arc that leaves this group is full, so no other flow can bring more across.',{s:full(s),t:full(t),total},...p,
               ...(matrix?[capTable('Residual capacities',cap,-1,-1,name)]:[]),cells('Reached by the last search',side.map(name),()=>'win',null,{index:false}));
@@ -11340,8 +11348,8 @@ int connectivity(int n,const vector<pair<int,int>>& edges) {
           const name=i=>(i%2?'out':'in')+(i>>1),whole=square(2*n);
           for(let i=0;i<n;i++) whole[2*i][2*i+1]=1;
           edges.forEach(([a,b])=>{ if(a!==b) whole[2*a+1][2*b]=whole[2*b+1][2*a]=n; });
-          const flat=layoutGraph(n,edges.map(([a,b])=>({a,b}))),wide=2,places={pos:indices(2*n).map(i=>({x:32+(flat.pos[i>>1].x-PAD)*wide+PAD+(i%2?33:-33),y:PAD+(flat.pos[i>>1].y-PAD)*1.5})),w:(flat.w-2*PAD)*wide+2*PAD+64,h:(flat.h-2*PAD)*1.5+2*PAD};
-          // Both halves of a vertex stand side by side at the place of the vertex.
+          const flat=layoutGraph(n,edges.map(([a,b])=>({a,b}))),wide=1.45,places={pos:indices(2*n).map(i=>({x:20+(flat.pos[i>>1].x-PAD)*wide+PAD+(i%2?20:-20),y:36+(flat.pos[i>>1].y-PAD)*2.1+PAD+(i%2?36:-36)})),w:(flat.w-2*PAD)*wide+2*PAD+40,h:(flat.h-2*PAD)*2.1+2*PAD+84};
+          // The input of a vertex stands above its output, so the picture fits a narrow pane too.
           const picture=capNet(whole,name,places),split=(u,v,...at)=>{ const p=picture(cap,u,v); return p.length?p:[draw(...at)]; };
           for(let i=0;i<n;i++) {
             cap[2*i][2*i+1]=1;
@@ -16327,7 +16335,7 @@ long long bestSubarrays(const vector<int>& a, int k) {
           const effect = (fee, best, tone) => {
             const v = F.map((x, c) => x - fee * c), lowest = Math.min(...v), span = Math.max(...v) - lowest || 1;
             return net(fee ? 'Best total with c subarrays, after a fee of ' + fee + ' for each' : 'Best total with c subarrays, without a fee', { w: side, h: 210, pos: pts.map(c => ({ x: 30 + c * (side - 60) / most, y: 172 - (v[c] - lowest) / span * 134 })) },
-              pts.map(c => ({ v: minus(v[c]), tag: 'c = ' + c + (c === k ? ' = k' : ''), c: c === best ? tone : '' })), pts.slice(1).map(c => ({ a: c - 1, b: c })), { tree: true, tags: true });
+              pts.map(c => ({ v: minus(v[c]), tag: (c ? '' : 'c = ') + c + (c === k ? ' = k' : ''), c: c === best ? tone : '' })), pts.slice(1).map(c => ({ a: c - 1, b: c })), { tree: true, tags: true });
           };
           function solve(fee, show) {
             let out = [0, 0, []], inn = [-1e15, 0, []];
@@ -19036,7 +19044,7 @@ vector<int> modes(const vector<int>& a,int k) {
       return h('div', 'net-wrap', [h('svg', 'p-net', [h('g', 'layer', back), h('g', 'layer', weights), h('g', 'layer', nodes)], {
         // a loop and its weight may reach past the edge of the layout
         attrs: { viewBox: p.edges.some((e) => e.a === e.b) ? '-26 -26 ' + f(p.w + 52) + ' ' + f(p.h + 52) : '0 0 ' + f(p.w) + ' ' + f(p.h), 'aria-hidden': 'true' },
-        style: { 'max-width': p.w * 1.3 + 'px', 'min-width': Math.min(p.w * 0.8, 2400) + 'px', 'max-height': 'max(34vh, ' + Math.round(p.h * 0.62) + 'px)' },
+        style: { '--own': Math.round(p.w * 1.6) + 'px', 'max-width': p.w * 1.3 + 'px', 'min-width': Math.min(p.w * 0.8, 2400) + 'px', 'max-height': 'max(34vh, ' + Math.round(p.h * 0.62) + 'px)' },
       })]);
     }
     // Number tables of some size get a faint shade by value, so the shape of the data shows.
@@ -19122,11 +19130,16 @@ vector<int> modes(const vector<int>& a,int k) {
           return { l: q.left - ox, r: q.right - ox, t: q.top - oy, b: q.bottom - oy, x: (q.left + q.right) / 2 - ox, y: (q.top + q.bottom) / 2 - oy };
         };
         const f = num1;
+        const plates = [], names = []; // a label moves sideways when another one already stands there
         const plate = (key, x, y, text, c) => {
           if (!text) return;
           const half = 5 + String(text).length * 3.5;
-          const at = Math.max(half + 2, Math.min(stage.scrollWidth - half - 2, x));
-          out.push(h('g', 'tr-label' + st(c), [h('rect', '', '', { attrs: { x: f(at - half), y: f(y - 8), width: f(half * 2), height: 16 } }), h('text', '', text, { attrs: { x: f(at), y: f(y) } })], { key }));
+          const inside = (v) => Math.max(half + 2, Math.min(stage.scrollWidth - half - 2, v));
+          const free = (v) => plates.every((q) => Math.abs(q.y - y) >= 17 || Math.abs(q.x - v) >= q.half + half + 3);
+          const near = plates.filter((q) => Math.abs(q.y - y) < 17);
+          const at = [x, ...near.flatMap((q) => [q.x + q.half + half + 3, q.x - q.half - half - 3])].map(inside).filter(free).sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0] ?? inside(x);
+          plates.push({ x: at, y, half });
+          names.push(h('g', 'tr-label' + st(c), [h('rect', '', '', { attrs: { x: f(at - half), y: f(y - 8), width: f(half * 2), height: 16 } }), h('text', '', text, { attrs: { x: f(at), y: f(y) } })], { key }));
         };
         trailPanels.forEach((p, pi) => {
           const spans = p.spans || [];
@@ -19166,6 +19179,7 @@ vector<int> modes(const vector<int>& a,int k) {
             plate('al' + pi + '-' + k, (P[0] + Q[0] + 2 * C[0]) / 4, (P[1] + Q[1] + 2 * C[1]) / 4, a.label, a.c);
           });
         });
+        out.push(...names); // labels stand in front of every arrow
       }
       patch(svg, out);
       trails = out;
@@ -19302,6 +19316,12 @@ vector<int> modes(const vector<int>& a,int k) {
         el.setAttribute('aria-current', 'true');
       });
       showLine();
+      settle();
+      // The graph toolbar and SVG dimensions settle after the panel is painted.
+      if (!state.timer) requestAnimationFrame(() => {
+        const stage = $('stage');
+        if (stage.clientHeight && stage.scrollHeight > stage.clientHeight + 1) settle();
+      });
     }
     function showLine() {
       const box = $('code');
@@ -19366,8 +19386,12 @@ vector<int> modes(const vector<int>& a,int k) {
     }
     function fitStage() {
       const stage = $('stage'), css = stage.style, steps = state.steps;
-      for (const k of ['--z', '--zm', '--net-max', '--main-max', '--in', '--top', '--left', '--n']) css.removeProperty(k);
-      stage.classList.remove('split', 'fit');
+      for (const k of ['--z', '--zm', '--net-max', '--main-max', '--in', '--top', '--left', '--n', '--snug']) css.removeProperty(k);
+      stage.classList.remove('split', 'fit', 'compact');
+      stage.style.removeProperty('--stage-floor');
+      stage.style.removeProperty('--plot-limit');
+      stage.style.removeProperty('--grid-cell');
+      stage.dataset.room = stage.clientHeight; // the height on offer, before a large step makes the stage grow
       state.main = -1;
       if (state.mode !== 'algo' || !steps.length) return;
       const weigh = (p) => (p.a ? p.a.length : p.rows ? p.rows.length * 9 : p.nodes ? p.nodes.length : 1);
@@ -19448,35 +19472,62 @@ vector<int> modes(const vector<int>& a,int k) {
       const used = Math.max(...seen.map((m) => Math.max(0, ...m.filter((x) => x.t !== 'net').map((x) => x.w * best.z))));
       if (used < wide) css.setProperty('--in', Math.floor((wide - used) / 2) + 'px');
       const high = Math.max(...seen.map((m) => columnHeight(m, wide, best.z, gap).sum));
-      if (!hasNet && high < tall) css.setProperty('--top', Math.floor((tall - high) * 0.4) + 'px');
-    }
-    // The size above comes from a few measured steps. Any other step that is still taller makes the drawing a little smaller.
-    function settle() {
-      const stage = $('stage'), css = stage.style, steps = state.steps;
-      if (!stage.classList.contains('fit')) return;
-      const at = state.at, every = Math.max(1, Math.ceil(steps.length / 40));
-      const list = steps.map((s, i) => i).filter((i) => i % every === 0 || i === steps.length - 1);
-      const tallest = () => list.reduce((most, i) => { state.at = i; drawPanels(steps[i].view, state.ptrLines); return Math.max(most, stage.scrollHeight - stage.clientHeight); }, 0);
-      let z = parseFloat(css.getPropertyValue('--z')), net = parseFloat(css.getPropertyValue('--net-max'));
-      for (let round = 0, over = tallest(); over > 1 && round < 9 && z > 0.6; round++, over = tallest()) {
-        if (net > 170 && steps.some((s) => s.view.some((p) => p.t === 'net' || p.t === 'geometry'))) { net = Math.max(160, net - over - 2); css.setProperty('--net-max', net + 'px'); }
-        else {
-          css.setProperty('--top', Math.max(0, (parseFloat(css.getPropertyValue('--top')) || 0) - over) + 'px');
-          z = Math.round((z - 0.06) * 100) / 100;
-          css.setProperty('--z', String(z));
-        }
+      if (!hasNet && high < tall) {
+        if (window.innerWidth < 1000) css.setProperty('--snug', Math.ceil(Math.max(170, stage.clientHeight - (tall - high) + 14)) + 'px');
+        else css.setProperty('--top', Math.floor((tall - high) * 0.4) + 'px');
       }
-      state.at = at;
-      shown = { steps: null, at: -1, panels: [] };
+    }
+    // fitStage samples large steps. Check the live layout once it has real labels,
+    // rather than rebuilding the animation dozens of times on each pane resize.
+    function settle() {
+      const stage = $('stage'), css = stage.style;
+      if (state.mode !== 'algo' || !stage.clientHeight) return;
+      const overflow = () => stage.scrollHeight - stage.clientHeight;
+      // Only a stage that was fitted at this size may count as fitted once its own growth changes that size.
+      const known = stage.clientWidth + 'x' + stage.clientHeight === fitted;
+      if (overflow() > 1) {
+        stage.classList.add('compact');
+        css.setProperty('--top','0px');
+        css.setProperty('--in','0px');
+        const z = parseFloat(css.getPropertyValue('--z'));
+        if (z > 1 && overflow() > 1) css.setProperty('--z','1');
+      }
+      // A grid takes its height from its width: make it narrower, down to cells that still read well.
+      const grids = [...stage.querySelectorAll('.p-grid')];
+      if (grids.length && overflow() > 1 && window.innerWidth >= 1000) {
+        const cell = Math.min(...grids.map((g) => (g.querySelector('.g') || g).offsetWidth)), high = grids.reduce((sum, g) => sum + g.offsetHeight, 0);
+        if (cell > 27) css.setProperty('--grid-cell', Math.max(27, Math.floor(cell * (high - overflow() - 4) / high)) + 'px');
+      }
+      // Give a stacked plot a share of the available height before growing the page.
+      const plot = stage.querySelector('.net-wrap > svg');
+      if (plot && overflow() > 1 && !stage.classList.contains('split') && getComputedStyle(stage).display !== 'grid') {
+        css.setProperty('--plot-limit', Math.max(236, plot.clientHeight - overflow() - 3) + 'px');
+      }
+      if (overflow() > 1) {
+        css.setProperty('--stage-floor', stage.scrollHeight + 2 + 'px');
+        // A new outer scrollbar can rewrap the last row.
+        if (overflow() > 1) css.setProperty('--stage-floor', stage.scrollHeight + 2 + 'px');
+        if (known) fitted = stage.clientWidth + 'x' + stage.clientHeight;
+      }
+    }
+    // Called once the graphs have their final size: a stage that grew for a larger one goes back.
+    function resettle() {
+      const stage = $('stage');
+      if (state.mode !== 'algo' || !stage.style.getPropertyValue('--stage-floor')) return;
+      const known = stage.clientWidth + 'x' + stage.clientHeight === fitted;
+      stage.style.removeProperty('--stage-floor');
+      settle();
+      if (known) fitted = stage.clientWidth + 'x' + stage.clientHeight;
     }
     let fitted = '';
     function refit() {
       const stage = $('stage'), size = stage.clientWidth + 'x' + stage.clientHeight;
       if (state.mode !== 'algo' || size === fitted || state.timer) return;
       fitted = size;
-      fitStage(); settle();
+      fitStage();
       if (state.steps.length) renderStep();
       fitted = stage.clientWidth + 'x' + stage.clientHeight;
+      document.dispatchEvent(new CustomEvent('viz:fit')); // new labels need their size
     }
     if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(refit)).observe($('stage'));
     window.addEventListener('resize', () => { if (state.mode === 'algo') keepRoom(); });
@@ -19492,13 +19543,14 @@ vector<int> modes(const vector<int>& a,int k) {
     window.dsaPlayer = {
       go: (i) => manual(i), index: () => state.at, total: () => state.steps.length,
       step: (i) => state.steps[i === undefined ? state.at : i], algorithm: () => (state.mode === 'algo' ? state.algo : null),
-      playing: () => state.timer !== 0, pause: () => pause(),
+      playing: () => state.timer !== 0, pause: () => pause(), resettle,
     };
     function pause() {
       clearTimeout(state.timer);
       state.timer = 0;
       $('btn-play').textContent = 'Play';
       $('shell').classList.remove('playing');
+      requestAnimationFrame(refit); // a pane moved during playback
       $('note').setAttribute('aria-live', 'polite');
     }
     function tick() {
@@ -19560,7 +19612,7 @@ vector<int> modes(const vector<int>& a,int k) {
         markLines();
         drawLegend();
         state.at = 0;
-        fitStage(); settle();
+        fitStage();
         fitted = $('stage').clientWidth + 'x' + $('stage').clientHeight;
         go(step || 0);
         return true;

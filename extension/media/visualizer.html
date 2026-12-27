@@ -4,7 +4,8 @@
 <!--CSP-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DSA visualizer</title>
+<title>Lodestar</title>
+<meta name="color-scheme" content="light dark">
 <link rel="stylesheet" href="palette.css">
 <link rel="stylesheet" href="visualizer.css">
 <link rel="stylesheet" href="visualizer-stage.css">
@@ -13,17 +14,18 @@
 <link rel="stylesheet" href="visualizer-play.css">
 <link rel="stylesheet" href="visualizer-guide.css">
 <link rel="stylesheet" href="visualizer-pages.css">
+<link rel="stylesheet" href="load-star.css">
+<link rel="stylesheet" href="paper.css">
+<link rel="stylesheet" href="visualizer-home.css">
+<link rel="stylesheet" href="roadmap.css">
+<link rel="stylesheet" href="lesson.css">
 </head>
 <body>
 <div class="shell" id="shell" data-page="home">
   <header class="top">
-    <a class="brand" href="#home" data-go="home" aria-label="DSA visualizer, home">
-      <svg class="mark" viewBox="0 0 48 44" aria-hidden="true" focusable="false">
-        <polygon class="m1" points="24,2 33,7 33,17 24,22 15,17 15,7"/>
-        <polygon class="m2" points="14,20 23,25 23,35 14,40 5,35 5,25"/>
-        <polygon class="m3" points="34,20 43,25 43,35 34,40 25,35 25,25"/>
-      </svg>
-      <h1>DSA visualizer</h1>
+    <a class="brand" href="#home" data-go="home" aria-label="Lodestar, home">
+      <svg class="north" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M20 0 24 15 40 20 24 24 20 40 16 24 0 20 16 15Z"/><path fill="var(--plug)" d="M20 10 21 19 30 20 21 21 20 30 19 21 10 20 19 19Z"/></svg>
+      <h1>Lodestar</h1>
     </a>
     <nav class="site-nav" id="site-nav" aria-label="Pages">
       <a href="#roadmap" data-go="roadmap">Roadmap</a>
@@ -60,8 +62,6 @@
           <div id="category"></div>
           <output id="position"></output>
           <div class="lesson-nav">
-            <button type="button" id="btn-prev-lesson" title="Previous lesson ([)">Previous</button>
-            <button type="button" id="btn-next-lesson" title="Next lesson (])">Next</button>
             <button type="button" id="btn-save" aria-pressed="false" title="Keep this lesson at the top of the list">Save</button>
           </div>
         </div>
@@ -88,11 +88,13 @@
     <p class="notice" id="notice" hidden></p>
 
     <section class="frame control algo-only" aria-label="Playback">
+      <button type="button" id="btn-prev-lesson" class="turn">←</button>
       <div class="caption">
         <p class="note" id="note" aria-live="polite"></p>
         <p class="why" id="why" hidden></p>
         <ul class="sums" id="sums" aria-label="Arithmetic of this step" hidden></ul>
       </div>
+      <button type="button" id="btn-next-lesson" class="turn">→</button>
       <div class="scrub-row">
         <label for="scrub">Step</label>
         <input type="range" id="scrub" min="0" max="0" value="0" step="1">
@@ -173,6 +175,8 @@
 <script src="visualizer-links.js"></script>
 <script src="visualizer-guide.js"></script>
 <script src="visualizer-tree.js"></script>
+<script src="lodestar.js"></script>
+<script src="load-star.js"></script>
 <script src="visualizer-pages.js"></script>
 </body>
 </html>

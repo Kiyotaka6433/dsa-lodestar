@@ -9,6 +9,7 @@
   const { el, button, p, names, nameOf, saved, keep } = G;
   const theme = document.getElementById('theme');
   if (['light', 'dark', 'eva'].includes(saved.theme)) theme.value = saved.theme;
+  else if (document.body.matches('.vscode-dark, .vscode-high-contrast:not(.vscode-high-contrast-light)')) theme.value = 'dark'; // Inside VS Code: start in its brightness
   document.documentElement.dataset.theme = theme.value;
   theme.addEventListener('change', () => {
     document.documentElement.dataset.theme = theme.value;

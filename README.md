@@ -1,4 +1,4 @@
-# DSA visualizer
+# Lodestar
 
 335 algorithms and data structures, drawn step by step beside their C++ code. As a **website** and inside **VS Code**.
 
@@ -22,7 +22,7 @@ It has the whole website inside VS Code, and also:
 - stress-tests your solution against a slow reference and shrinks the failing case
 - keeps a review queue, a mistake journal and timed contests
 
-To install it, download [dsa-cockpit-1.2.0.vsix](download/dsa-cockpit-1.2.0.vsix). In VS Code press `Ctrl+Shift+P`, run **Extensions: Install from VSIX...** and choose the file.
+To install it, download [dsa-cockpit-1.3.0.vsix](download/dsa-cockpit-1.3.0.vsix). In VS Code press `Ctrl+Shift+P`, run **Extensions: Install from VSIX...** and choose the file.
 
 Then set **dsa.problemsFolder** in the VS Code settings to a folder for your problems. Press `Alt+D`, let go, then `V` for the visualizer or `K` for all shortcuts. C++ needs `g++`, Java a JDK, Python `python`. It was built and tested on Windows.
 
@@ -30,8 +30,8 @@ Then set **dsa.problemsFolder** in the VS Code settings to a folder for your pro
 
 | Folder | What it holds |
 | --- | --- |
-| `docs/` | the website, made by `node extension/build-site.mjs` |
-| `extension/` | the VS Code extension and the source of the website (`media/visualizer*`) |
+| `docs/` | the website (the source of the lessons, pages and styles) |
+| `extension/` | the VS Code extension; `node extension/sync-site.mjs` copies the website into it |
 | `download/` | the extension as one installable file, made by `bash extension/build-vsix.sh` |
 | `content/` | the notes and the question tags in editable form |
 
@@ -40,7 +40,7 @@ Then set **dsa.problemsFolder** in the VS Code settings to a folder for your pro
 ```
 node extension/test/tools/build-notes.mjs --write      # after editing content/notes
 node extension/test/tools/build-problems.mjs --write   # after editing content/questions.json
-node extension/build-site.mjs                          # refresh docs/
+node extension/sync-site.mjs                           # docs/ into the extension
 node --test extension/test/*.test.mjs                  # needs g++, java and python
 ```
 

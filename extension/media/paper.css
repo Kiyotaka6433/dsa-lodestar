@@ -1,0 +1,96 @@
+/* Ink and gouache details belong to the page furniture, outside the lesson drawings. */
+html:not([data-theme=eva]) {
+  --pencil:color-mix(in srgb,var(--white) 55%,var(--plug));
+  --rule:color-mix(in srgb,var(--unit00) 10%,transparent);
+  --graph:linear-gradient(90deg,var(--rule) 1px,transparent 1px) center / 24px 24px,
+          linear-gradient(var(--rule) 1px,transparent 1px) center / 24px 24px;
+  --cornflower:#8c5c12;--tick:var(--unit01);
+}
+html[data-theme=dark] {--cornflower:#8abfff;--tick:#ffca59}
+html[data-theme=dark] .ls-copy em {color:#ffcc62}
+html[data-theme=dark] .ls-copy em::after {filter:hue-rotate(175deg) saturate(.85)}
+html[data-theme=dark] .ls-route:first-child .ls-icon {color:var(--cornflower)}
+html:not([data-theme=eva]) #page .gd-head {
+  padding:4px 0 14px;
+  border-bottom:1px solid var(--seam);
+}
+html:not([data-theme=eva]) #page .gd-head h3,
+html:not([data-theme=eva]) .head-text #title {
+  color:var(--white);width:fit-content;position:relative;isolation:isolate;
+  font:normal clamp(30px,3.2vw,44px)/1.14 Georgia,serif;letter-spacing:-.04em;
+}
+html:not([data-theme=eva]) #page .gd-head h3::after,
+html:not([data-theme=eva]) .head-text #title::after {
+  content:'';position:absolute;bottom:-.08em;left:0;width:min(100%,7em);height:.32em;
+  background:url(brush.svg) left/100% 100% no-repeat;z-index:-1;
+}
+html[data-theme=dark] #page .gd-head h3::after,html[data-theme=dark] .head-text #title::after {bottom:-.15em;height:.23em}
+html:not([data-theme=eva]) .site-nav a[aria-current]::after {
+  height:7px;background:url(brush.svg) center/100% 100% no-repeat;
+}
+html:not([data-theme=eva]) .gd-side button[aria-current],
+html:not([data-theme=eva]) .rail button[aria-current=true] {
+  background-color:transparent;background-image:linear-gradient(95deg,color-mix(in srgb,var(--unit01) 15%,transparent),transparent);
+  border-left:3px solid var(--unit01);border-radius:0;
+}
+html:not([data-theme=eva]) .rail .group-head {font:600 14px Georgia,serif;letter-spacing:-.015em}
+html:not([data-theme=eva]) .rail .group:nth-child(3n+2) .group-head::before {background:var(--paint)}
+html:not([data-theme=eva]) .rail .group:nth-child(3n+1) .group-head::before {background:var(--cornflower)}
+html:not([data-theme=eva]) .head-text #title {font-size:clamp(25px,2.3vw,34px);margin:4px 0 9px}
+html:not([data-theme=eva]) .head-text #category {color:var(--paint)}
+html:not([data-theme=eva]) .center>.head {position:relative;align-items:flex-start}
+html:not([data-theme=eva]) .center>.head .cost {padding:0;min-height:0;background:none}
+html:not([data-theme=eva]) .shell .stage-frame,
+html:not([data-theme=eva]) .shell .control,
+html:not([data-theme=eva]) .shell .side .frame {
+  border-radius:5px;box-shadow:2px 3px 0 var(--seam);
+}
+html:not([data-theme=eva]) .shell .stage-frame::before {background:var(--pencil)}
+html:not([data-theme=eva]) .stage-bar {background:var(--graph),var(--plug)}
+html:not([data-theme=eva]) .control .caption {border-left:3px solid var(--paint)}
+html:not([data-theme=eva]) .side .frame h3 {font:600 16px Georgia,serif;color:var(--white);letter-spacing:0}
+html:not([data-theme=eva]) .side .frame h3::before {background:var(--paint);clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);width:15px;height:15px}
+html:not([data-theme=eva]) .shell .code-title,.shell .vars-frame>h3 {background:url(brush.svg) left bottom/54px 5px no-repeat;padding-bottom:4px}
+html:not([data-theme=eva]) .splitter::after {background:var(--cornflower);width:3px}
+html:not([data-theme=eva]) .splitter:hover::after {background:var(--paint)}
+@media(max-width:999px){
+  html:not([data-theme=eva]) .center>.head .cost {padding:0;min-height:0;background:none}
+  html:not([data-theme=eva]) .shell .splitter::after {width:56px;height:4px}
+  html:not([data-theme=eva]) #page .gd-head {padding:0 0 12px}
+}
+@media(min-width:1000px) and (max-width:1240px){
+  html:not([data-theme=eva]) .shell:is(.view-code,.view-notes) .center>.head .cost {min-height:0;background:none}
+}
+/* Topic atlas */
+html:not([data-theme=eva]) #page>.map-area {padding-top:18px;gap:12px}
+html:not([data-theme=eva]) .map-top h2 {font-size:clamp(29px,3vw,42px)}
+html:not([data-theme=eva]) .map-canvas {
+  padding:20px 0 26px;background:var(--graph),var(--plug);border-radius:7px;
+  box-shadow:0 0 0 1px var(--seam),0 4px 0 var(--armor);isolation:isolate;
+}
+html:not([data-theme=eva]) #page .map-parent {
+  border:1.5px solid var(--white);background:var(--white);color:var(--plug);min-height:50px;
+  font:600 19px Georgia,serif;box-shadow:2px 3px 0 var(--paint);max-width:90%;
+}
+html[data-theme=dark] #page .map-parent {background:#080808;color:#ffce62;border-color:#ffce62}
+html[data-theme=dark] #page .map-parent .ls-icon {fill:#ffc242;color:#ffc242}
+html:not([data-theme=eva]) .map-canvas>svg {stroke:var(--pencil);stroke-width:1.65px;stroke-linecap:round}
+html:not([data-theme=eva]) #page .map-bubble {
+  --pigment:var(--cornflower);border:1.35px solid var(--pencil);
+  border-radius:32px 36px 33px 38px / 36px 32px 39px 34px;
+  box-shadow:1px 3px 0 color-mix(in srgb,var(--pigment) 60%,var(--plug));
+}
+html:not([data-theme=eva]) #page .map-bubble:nth-child(3n+2){--pigment:var(--paint)}
+html:not([data-theme=eva]) #page .map-bubble:nth-child(3n+3){--pigment:var(--lcl)}
+html:not([data-theme=eva]) #page .map-bubble span:not(.map-progress) {background:color-mix(in srgb,var(--pigment) 12%,var(--plug));color:var(--white)}
+html:not([data-theme=eva]) #page .map-bubble .ls-icon {color:var(--pigment)}
+html:not([data-theme=eva]) #page .map-bubble:is(:hover,:focus-visible) {
+  border-color:var(--pigment);background:color-mix(in srgb,var(--pigment) 15%,var(--plug));box-shadow:1px 4px 0 var(--pigment)
+}
+html:not([data-theme=eva]) #page .map-bubble.mastered span {color:var(--plug);background:var(--unit01)}
+@media(max-width:900px) {
+  #page .map-input {width:100%}
+}
+@media(max-width:800px){
+ html:not([data-theme=eva]) #page>.map-area {padding-top:7px}
+}

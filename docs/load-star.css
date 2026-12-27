@@ -21,7 +21,6 @@ html:not([data-theme=eva]) .shell .nt-link[aria-current] {color:var(--violet,#76
 .ls-copy em {display:block;color:var(--unit01)}
 #page .ls-copy .gd-lead {font:18px/1.55 "Segoe UI",sans-serif;max-width:39ch;color:var(--bone)}
 #page .ls-intro .hm-start {border-radius:6px;font:600 16px system-ui}
-#page .dm {background:var(--plug);padding:26px;border-radius:12px;box-shadow:0 5px 0 var(--armor)}
 .ls-recent,.map-status {color:var(--ash);font:14px system-ui}
 .ls-footer,.map-top,.map-location,.map-trail {display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .ls-paths {display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--seam)}
@@ -89,7 +88,6 @@ html:not([data-theme=eva]) .shell .nt-link[aria-current] {color:var(--violet,#76
   .ls-intro,.ls-paths {grid-template-columns:minmax(0,1fr);gap:22px}
   #page .ls-route {padding:6px 0}
   .ls-paths {padding:18px 0}
-  #page .dm {padding:14px}
   #page>.hm {padding-inline:4px}
   .map-grid {grid-template-columns:repeat(2,minmax(0,1fr));margin-inline:15px;gap:36px 8px}
   #page .map-bubble {padding:8px;text-align:center;font-size:13px;justify-content:center;flex-wrap:wrap;border-radius:28px}
@@ -137,11 +135,7 @@ html[data-theme=dark]{--violet:#ffca59}
 html:not([data-theme=eva]) .lesson-nav .pr-jump {--fill:var(--cage);--edge:var(--seam)}
 html:not([data-theme=eva]) .site-nav a:hover {background:none;color:var(--unit01)}
 html:not([data-theme=eva]) .lesson-nav .pane-toggle:hover {--fill:var(--unit01);color:var(--plug)}
-#page .dm-track li {border-radius:5px}
 
-html:not([data-theme=eva]) .dm-track li:not(.mid,.gone,.hit) {background:color-mix(in srgb,var(--unit01) 8%,var(--plug));border-color:color-mix(in srgb,var(--unit01) 50%,var(--plug))}
-html:not([data-theme=eva]) .dm-track .dm-span {border-color:var(--unit01)}
-#page .dm figcaption button {min-height:34px}
 #page .ls-route:hover {background:color-mix(in srgb,var(--unit01) 5%,transparent)}
 .ls-copy .hm-do {align-items:center;gap:22px}
 .ls-recent {line-height:1.5}

@@ -2,7 +2,7 @@
   "name": "dsa-cockpit",
   "displayName": "DSA Cockpit (MAGI-01)",
   "description": "LeetCode browsing, local tests and stress tests in Java, C++ and Python, a review queue, contests, a mistake journal, Claude prompts, DSA notes and an algorithm visualizer.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "publisher": "local",
   "private": true,
   "engines": {

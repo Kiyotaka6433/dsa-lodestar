@@ -158,18 +158,8 @@
     );
     shell.classList.add('has-notes');
 
-    // Under the player; next to it on very wide screens; after the code on small ones, where the code belongs with the drawing.
-    const wide = window.matchMedia('(min-width: 1760px)');
-    const desk = window.matchMedia('(min-width: 1000px)');
-    function place() {
-      if (wide.matches) center.after(panel); else if (desk.matches) center.append(panel); else side.after(panel);
-    }
-    wide.addEventListener('change', place);
-    desk.addEventListener('change', place);
-    place();
-
-    const nav = document.querySelector('.lesson-nav');
-    if (nav) nav.append(button('nt-jump', 'Notes', () => { show(panel, 'start'); panel.focus({ preventScroll: true }); }, 'Go to the notes'));
+    // The notes live in a dedicated reading pane, independent of playback.
+    center.after(panel);
 
     /* ---------- one topic ---------- */
     let current = null; // the algorithm on screen
@@ -305,7 +295,7 @@
         frame = 0;
         if (!all || !parts.length || !panel.offsetWidth) return;
         const boundary = outline.getBoundingClientRect().bottom + 40;
-        const scroller = wide.matches ? body : desk.matches ? center : document.scrollingElement;
+        const scroller = body;
         const end = scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
         const active = parts.filter(p => end || p.box.getBoundingClientRect().top <= boundary).pop() || parts[0];
         tab = active.group;
@@ -314,10 +304,7 @@
     }
     for (const target of [window, center, body]) target.addEventListener('scroll', followScroll, {passive:true});
     if (window.ResizeObserver) {
-      const resize = new ResizeObserver(() => {
-        panel.style.setProperty('--notes-offset', (desk.matches ? 0 : document.querySelector('.top').offsetHeight) + 'px');
-        followScroll();
-      });
+      const resize = new ResizeObserver(followScroll);
       resize.observe(document.querySelector('.top'));
       resize.observe(body);
     }

@@ -54,7 +54,7 @@
         why: 'Prefix sums die at the first update. These structures store answers for blocks, so an update touches O(log n) blocks and a query joins O(log n) of them. The only demand is that two block answers can be combined. The same structures then remove a factor of n from many DP transitions.',
         gate: 'Which property must an operation have for a sparse table to answer in O(1), and why does sum not have it?',
         parts: [['Core structures', '*fenwick *segment-tree *lazy-segment-tree *sparse-table fenwick-updates segment-tree-descent fenwick-2d dynamic-segment-tree segment-tree-beats'], ['Order inside a range', 'merge-sort-tree persistent-tree wavelet-tree cartesian-rmq interval-tree'], ['Blocks and offline order', 'sqrt-decomposition sqrt-tree mos-algorithm cdq parallel-binary-search'], ['Sweeps', 'segment-union rectangle-union'], ['Faster transitions', 'sum-over-subsets divide-conquer-dp knuth-dp convex-hull-trick li-chao slope-trick aliens-trick']] },
-      { id: 'strings', label: 'Strings', title: 'Strings', needs: ['hashing', 'dp'],
+      { id: 'strings', label: 'Strings', title: 'Strings', needs: ['arrays', 'hashing', 'dp'],
         why: 'Naive matching forgets what it has just compared. Each algorithm here keeps a different summary of the text already read: a hash, a border length, a palindrome radius, or an automaton of all suffixes.',
         gate: 'After a mismatch KMP never moves the text pointer back. What exactly does the prefix function promise about the characters it skips?',
         parts: [['One pattern', '*rabin-karp *kmp *z-function horspool'], ['Many patterns, sets', 'aho-corasick set-hashing bloom-filter'], ['Palindromes', '*manacher even-manacher palindromic-tree'], ['All suffixes', 'suffix-array suffix-automaton suffix-tree'], ['Rotations and repeats', 'minimal-rotation lyndon repetitions']] },
@@ -545,23 +545,76 @@
     }
 
     /* ---------- roadmap ---------- */
-    function drawRoadmap() {
+    function drawRoadmap(arg) {
       let essential = saved.scope !== 'all';
-      let at = stageOf(saved.stage) ? saved.stage : (core.next(stages, known, essential) || { stage: stages[0].id }).stage;
+      let at = stageOf(arg) ? arg : ''; // nothing chosen: every topic is on offer
       const root = el('div', 'gd-roadmap');
       const bar = el('div', 'gd-go');
-      const map = el('ol', 'gd-map');
       const detail = el('section', 'gd-stage');
+      // The chosen topic stands between what it needs and what builds on it. Everything else waits below the line.
+      const SVG = 'http://www.w3.org/2000/svg', lines = document.createElementNS(SVG, 'svg');
+      lines.setAttribute('class', 'rd-lines'); lines.setAttribute('aria-hidden', 'true');
+      const zone = (cls, title) => { const name = heading('h4', title), list = el('ol'), note = el('p', 'rd-note'); return { name, list, note, node: el('section', 'rd-zone ' + cls, [name, note, list]) }; };
+      const before = zone('rd-before', 'Prerequisites'), here = zone('rd-here', 'Your topic'), after = zone('rd-after', 'Followed by'), rest = zone('rd-rest', 'All other topics');
+      const map = el('div', 'rd-map', [el('div', 'rd-flow', [lines, before.node, here.node, after.node]), rest.node]);
+      const said = el('p', 'gd-sr'); said.setAttribute('role', 'status');
       const cells = new Map(stages.map((s, i) => {
-        const b = button('gd-hex', [el('b', '', String(i + 1)), el('span', '', s.label), el('small')], () => pick(s.id));
-        map.append(el('li', '', b));
-        return [s.id, b];
+        const bar = el('i', 'rd-bar'), b = button('rd-card', [window.loadStar ? window.loadStar.icon(s.id) : '', el('span', 'rd-name', [el('small', '', 'Stage ' + (i + 1)), el('b', '', s.title)]), el('span', 'rd-count'), bar], () => pick(s.id));
+        return [s.id, { b, li: el('li', '', b) }];
       }));
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+      /** What comes after a topic: the stages that need it, or else simply the next one in the order. */
+      function followers(s) {
+        const list = stages.filter((x) => x.needs.includes(s.id));
+        return list.length ? { list, needed: true } : { list: stages.slice(stages.indexOf(s) + 1, stages.indexOf(s) + 2), needed: false };
+      }
+      function arrange() {
+        const topic = stageOf(at);
+        root.classList.toggle('open', !topic);
+        map.firstChild.hidden = detail.hidden = !topic;
+        rest.name.textContent = topic ? 'All other topics' : 'Where do you want to start?';
+        if (!topic) { rest.list.replaceChildren(...stages.map((s) => cells.get(s.id).li)); rest.note.hidden = true; return; }
+        const next = followers(topic), first = stages.filter((s) => topic.needs.includes(s.id));
+        const put = (z, list, text) => { z.list.replaceChildren(...list.map((s) => cells.get(s.id).li)); z.list.hidden = !list.length; z.note.textContent = text || ''; z.note.hidden = !text; };
+        put(before, first, first.length ? '' : 'Nothing. You can start here.');
+        put(here, [topic]);
+        put(after, next.list, next.needed ? '' : next.list.length ? 'No stage depends on this one. Next in the order:' : 'This is the last stage.');
+        put(rest, stages.filter((s) => s !== topic && !first.includes(s) && !next.list.includes(s)));
+        before.name.textContent = first.length === 1 ? 'Prerequisite' : 'Prerequisites';
+      }
+      function connect() {
+        const flow = lines.parentNode;
+        if (!at || !flow.offsetWidth) return;
+        lines.setAttribute('viewBox', '0 0 ' + flow.offsetWidth + ' ' + flow.offsetHeight);
+        // Offsets ignore the cards' movement, so the lines always lead to where a card comes to rest.
+        const at2 = (x, side) => [x.offsetLeft + (side ? x.offsetWidth : 0), x.offsetTop + x.offsetHeight / 2];
+        const mid = cells.get(at).b, into = at2(mid, 0), out = at2(mid, 1);
+        const curve = ([x1, y1], [x2, y2], cls) => { const path = document.createElementNS(SVG, 'path'), m = (x1 + x2) / 2; path.setAttribute('d', 'M' + x1 + ' ' + y1 + 'C' + m + ' ' + y1 + ' ' + m + ' ' + y2 + ' ' + x2 + ' ' + y2); path.setAttribute('class', cls); return path; };
+        lines.replaceChildren(...[...before.list.children].map((li) => curve(at2(li.firstChild, 1), into, 'in')), ...[...after.list.children].map((li) => curve(out, at2(li.firstChild, 0), 'out')));
+      }
+      const watch = new ResizeObserver(connect);
+      watch.observe(map);
+      let moves = [];
       function pick(id, focus) {
+        if (id === at && !focus) { detail.scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }); detail.querySelector('h4').focus({ preventScroll: true }); return; }
+        const cards = [...cells.values()].map((c) => c.b);
+        const was = cards.map((b) => b.getBoundingClientRect()); // mid-flight positions count, so a quick second click does not jump
+        for (const m of moves) m.cancel();
+        moves = [];
         at = id;
         keep({ stage: id });
         draw();
+        window.dsaPages.note('roadmap', id);
+        said.textContent = stageOf(id).title + '. ' + before.name.textContent + ': ' + (stageOf(id).needs.map((x) => stageOf(x).title).join(', ') || 'none') + '. Followed by: ' + (followers(stageOf(id)).list.map((x) => x.title).join(', ') || 'nothing') + '.';
         if (focus) detail.querySelector('h4').focus({ preventScroll: true });
+        else { cells.get(id).b.focus({ preventScroll: true }); map.firstChild.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
+        if (calm.matches) return;
+        const now = cards.map((b) => b.getBoundingClientRect());
+        cards.forEach((b, i) => {
+          const dx = was[i].left - now[i].left, dy = was[i].top - now[i].top;
+          if (Math.abs(dx) + Math.abs(dy) > 1) moves.push(b.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.75,.2,1)' }));
+        });
+        for (const x of [lines, before.name, after.name, before.note, after.note]) moves.push(x.animate([{ opacity: 0 }, { opacity: 0, offset: .55 }, { opacity: 1 }], { duration: 620 }));
       }
       function scope(value) { essential = value; keep({ scope: value ? 'core' : 'all' }); draw(); }
       function draw() {
@@ -574,41 +627,39 @@
         const group = el('div', 'gd-toggle', [toggle(true, 'Essential'), toggle(false, 'Everything')]);
         group.setAttribute('role', 'group');
         group.setAttribute('aria-label', 'Lessons shown');
-        fill(bar, go ? button('main gd-continue', [total.done ? 'Continue' : 'Start', el('span', '', nameOf(go.id))], () => openLesson(go.id)) : el('p', 'gd-all', essential ? 'The essential path is done. Everything else is open.' : 'Every lesson is understood.'),
+        fill(bar, at && button('gd-link rd-all', '← All topics', () => window.dsaPages.go('roadmap')), go ? total.done > 0 && button('main gd-continue', ['Continue', el('span', '', nameOf(go.id))], () => openLesson(go.id)) : el('p', 'gd-all', essential ? 'The essential path is done. Everything else is open.' : 'Every lesson is understood.'),
           el('div', 'gd-meter', [el('span', '', total.done + ' of ' + total.total + ' understood'), meter]), group);
-        const here = stageOf(at);
+        const topic = stageOf(at);
         for (const s of stages) {
-          const b = cells.get(s.id), n = core.progress([s], known, essential);
-          const role = s.id === at ? 'on' : here.needs.includes(s.id) ? 'need' : s.needs.includes(at) ? 'opens' : '';
-          b.parentNode.hidden = !n.total && s.id !== at; // a stage without essential lessons
-          b.className = 'gd-hex ' + role + (n.total && n.done === n.total ? ' full' : '');
+          const { b } = cells.get(s.id), n = core.progress([s], known, essential);
+          b.className = 'rd-card' + (n.total && n.done === n.total ? ' full' : '');
           b.style.setProperty('--p', n.total ? 100 * n.done / n.total + '%' : '0%');
-          b.querySelector('small').textContent = n.done + '/' + n.total;
-          b.setAttribute('aria-label', 'Stage ' + (stages.indexOf(s) + 1) + ', ' + s.title + ', ' + n.done + ' of ' + n.total + ' understood' + (role === 'need' ? ', needed first' : ''));
+          b.querySelector('.rd-count').textContent = n.done + '/' + n.total;
+          b.setAttribute('aria-label', 'Stage ' + (stages.indexOf(s) + 1) + ', ' + s.title + ', ' + n.done + ' of ' + n.total + ' understood');
           if (s.id === at) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
         }
-        const i = stages.indexOf(here);
-        const link = (s) => button('gd-link', (stages.indexOf(s) + 1) + ' ' + s.label, () => pick(s.id, true), 'Go to stage ' + (stages.indexOf(s) + 1) + ', ' + s.title);
-        const row = (name, list) => list.length > 0 && el('div', 'gd-needs', [el('span', '', name), ...list.map(link)]);
-        const hidden = essential ? core.lessonsOf(here).length - core.lessonsOf(here, true).length : 0;
-        const go2 = core.next([here], known, essential);
-        fill(detail, el('div', 'gd-stage-top', [el('span', 'gd-big', String(i + 1)), heading('h4', here.title)]),
+        arrange();
+        connect();
+        if (!topic) return;
+        const i = stages.indexOf(topic);
+        const hidden = essential ? core.lessonsOf(topic).length - core.lessonsOf(topic, true).length : 0;
+        const go2 = core.next([topic], known, essential);
+        fill(detail, el('div', 'gd-stage-top', [el('span', 'gd-big', String(i + 1)), heading('h4', topic.title)]),
           el('div', 'gd-stage-text', [
-            p(here.why, 'gd-why'), row('Needs', here.needs.map(stageOf).filter(Boolean)), row('Opens', stages.filter((s) => s.needs.includes(at))),
-            here.gate && el('div', 'gd-call gate', [el('h5', '', 'Move on when you can answer'), p(here.gate)]),
-            go2 && total.done > 0 && (!go || go.stage !== here.id) && button('', [core.progress([here], known, essential).done ? 'Continue here' : 'Start here'], () => openLesson(go2.id)),
+            p(topic.why, 'gd-why'),
+            topic.gate && el('div', 'gd-call gate', [el('h5', '', 'Move on when you can answer'), p(topic.gate)]),
+            go2 && (!total.done || !go || go.stage !== topic.id) && button('', [core.progress([topic], known, essential).done ? 'Continue here' : 'Start here'], () => openLesson(go2.id)),
           ]),
-          el('div', 'gd-parts', [...here.parts.map((x) => {
+          el('div', 'gd-parts', [...topic.parts.map((x) => {
             const list = x.lessons.filter((l) => !essential || l.core);
             return list.length > 0 && el('div', 'gd-part', [el('h5', '', x.title), el('ol', '', list.map((l) => el('li', '', lessonButton(l.id, !essential && l.core ? 'core' : ''))))]);
           }), hidden > 0 && button('gd-more', hidden + ' more in this stage', () => { scope(false); detail.querySelector('h4').focus({ preventScroll: true }); })]),
-          el('div', 'gd-step', [i > 0 && button('', 'Previous stage', () => pick(stages[i - 1].id, true)), i < stages.length - 1 && button('', 'Next stage', () => pick(stages[i + 1].id, true))]),
+          el('div', 'gd-step', [i > 0 && button('turn', '←', () => pick(stages[i - 1].id, true), 'Previous stage: ' + stages[i - 1].title), i < stages.length - 1 && button('turn', '→', () => pick(stages[i + 1].id, true), 'Next stage: ' + stages[i + 1].title)]),
         );
       }
-      const legend = el('ul', 'gd-legend', [['on', 'shown below'], ['need', 'needed first'], ['opens', 'opens next']].map(([c, t]) => el('li', c, [el('i'), t])));
-      legend.setAttribute('aria-label', 'Key of the map');
       draw();
-      root.append(head('Roadmap', 'Each stage uses only what the stages before it proved. A topic counts when you press "Mark as understood" under its notes.'), bar, map, legend, detail);
+      root.append(head('Roadmap', 'Choose any topic to see what it needs first and what it leads to.'), bar, map, said, detail);
+      root.leave = () => watch.disconnect();
       return root;
     }
 
@@ -787,8 +838,9 @@
           el('li', '', [p('You know the name of the topic.'), link('Topics', 'topics')]),
           el('li', '', [p('You want questions, by difficulty or by topic.'), link('Practice', 'practice')])])]),
         part('How to study one topic', [el('ol', 'gd-study', [
-          ['Read "Start here"', 'It explains the idea with an everyday picture and a small example, without assuming that you know the topic.'],
+          ['Open Notes and read "Start here"', 'It explains the idea with an everyday picture and a small example, without assuming that you know the topic.'],
           ['Play the animation', 'Each step says what happens and why. Slow it down, step by hand, or put in your own numbers.'],
+          ['Open Code', 'Change the input and press Run. Follow the highlighted C++ line and the variables. Drag the divider to resize the panel.'],
           ['Predict', 'Play it a second time and guess each step first. Whatever you guess wrong is the part to read again.'],
           ['Solve', 'Open a question under "Practice on LeetCode". Those where the topic is the main idea come first, easy ones on top.'],
           ['Mark it as understood', 'The button is under the notes. The roadmap counts it.'],

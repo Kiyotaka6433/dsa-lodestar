@@ -413,8 +413,9 @@
     }
     const zoomAll = (f) => nets().forEach((pi) => zoomAt(pi, f));
     // Fit takes moved nodes into account, so nothing dragged away stays lost.
-    function fitAll() {
-      for (const pi of nets()) {
+    function fitAll() { fitPanels(nets()); fitDrawing(); }
+    function fitPanels(indices) {
+      for (const pi of indices) {
         ui.zoom.delete(pi);
         applyZoom(pi);
         const svg = svgOf(pi), wrap = svg.parentNode;
@@ -427,12 +428,124 @@
           l = Math.min(l, padX + (n.x - 28) * k); r = Math.max(r, padX + (n.x + 28) * k);
           t = Math.min(t, padY + (n.y - 28) * k); b = Math.max(b, padY + (n.y + 34) * k);
         }
+        // Labels may be wider than their node, most of all at the edge of the picture.
+        if (p.t === 'net') svg.querySelectorAll('.node .tag, .weight .num, .weight-loop .num').forEach((label) => {
+          const x = label.getBoundingClientRect();
+          if (!x.width) return;
+          l = Math.min(l, x.left - base.left - 2); r = Math.max(r, x.right - base.left + 2);
+          t = Math.min(t, x.top - base.top - 1); b = Math.max(b, x.bottom - base.top + 1);
+        });
         const high = Math.min(box.height, stage.clientHeight - 30);
         const s = Math.min(1, box.width / (r - l), high / (b - t));
-        if (s < 0.995 || l < 0 || t < 0) ui.zoom.set(pi, { s, x: (box.width - (r - l) * s) / 2 - l * s - (base.left - box.left), y: -t * s });
+        if (s < 0.995 || l < 0 || t < 0) ui.zoom.set(pi, { s, fitted: true, x: (box.width - (r - l) * s) / 2 - l * s - (base.left - box.left), y: -t * s });
         applyZoom(pi);
       }
     }
+
+    // Weights that touch the words below a node, and words that touch each other, step aside a little.
+    function spreadLabels(svg) {
+      const names = Array.from(svg.querySelectorAll('.node .tag')), weights = Array.from(svg.querySelectorAll('.weight > .at'));
+      for (const x of names.concat(weights)) x.style.translate = '';
+      const scale = svg.getScreenCTM()?.a;
+      if (!(scale > 0) || names.length + weights.length > 90) return;
+      const box = (x) => { const r = (x.querySelector?.('.num') || x).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top + r.height * .16, b: r.bottom - r.height * .16 }; };
+      const discs = Array.from(svg.querySelectorAll('.node .disc'), box), taken = [];
+      const cost = (q, own) => { let sum = 0; for (const [list, by] of [[taken, 1], [discs, .8]]) for (const o of list) { if (o === own) continue; const w = Math.min(q.r, o.r) - Math.max(q.l, o.l), h = Math.min(q.b, o.b) - Math.max(q.t, o.t); if (w > 0 && h > 0) sum += w * h * by; } return sum; };
+      const settle = (x, tries) => {
+        const q = box(x);
+        if (!(q.r > q.l)) return;
+        let best = q, least = cost(q), move = [0, 0];
+        if (least > 1) for (const [dx, dy] of tries(q.r - q.l, q.b - q.t)) {
+          const at = { l: q.l + dx, r: q.r + dx, t: q.t + dy, b: q.b + dy }, c = cost(at) + Math.hypot(dx, dy) * .12;
+          if (c < least - 1) { least = c; best = at; move = [dx, dy]; }
+        }
+        if (move[0] || move[1]) x.style.translate = (move[0] / scale).toFixed(1) + 'px ' + (move[1] / scale).toFixed(1) + 'px';
+        taken.push(best);
+      };
+      for (const x of names) settle(x, (w, h) => [[w * .35, 0], [-w * .35, 0], [w * .7, -h * .4], [-w * .7, -h * .4], [0, h * .7]]);
+      for (const x of weights) settle(x, (w, h) => [[0, -h - 3], [0, h + 3], [w + 4, 0], [-w - 4, 0], [w + 4, -h - 2], [-w - 4, -h - 2], [w + 4, h + 2], [-w - 4, h + 2], [0, -2 * h - 4], [0, 2 * h + 4]]);
+    }
+
+    // Keep the axes legible in screen pixels, including in the narrow split pane.
+    function sizeAxes(svg) {
+      const view = svg.viewBox.baseVal;
+      const scale = Math.min(svg.clientWidth / view.width, svg.clientHeight / view.height);
+      if (!(scale > 0)) return;
+      const px = svg.clientWidth < 395 ? 15 : 17;
+      const length = n => n.toFixed(2) + 'px';
+      const unit = px / scale;
+      svg.style.setProperty('--point-size', length(13 / scale));
+      svg.style.setProperty('--label-offset', length(Math.max(0, 12 / scale - 15)));
+
+      svg.style.setProperty('--axis-size', length(unit));
+      svg.style.setProperty('--axis-halo', length(3 / scale));
+      svg.style.setProperty('--tick-down', length(Math.max(0, unit * .78 - 11)));
+      svg.style.setProperty('--tick-left', length(-Math.max(0, 8 / scale - 6)));
+      const ticks = Array.from(svg.querySelectorAll('.tick'));
+      for (const tick of ticks) {
+        tick.removeAttribute('data-crowded');
+        tick.toggleAttribute('data-origin', tick.textContent === '0');
+      }
+      // Points that share a place get their labels one above the other.
+      const names = Array.from(svg.querySelectorAll('.pt .tag')), rects = [];
+      for (const x of names) x.style.translate = '';
+      for (const x of names) {
+        const r = x.getBoundingClientRect(); let up = 0;
+        while (rects.some(q => r.left < q.right - 1 && q.left < r.right - 1 && r.top - up < q.bottom - 3 && q.top < r.bottom - up - 3) && up < 80) up += 5;
+        if (up) x.style.translate = '0 ' + length(-up / scale);
+        rects.push({ left: r.left, right: r.right, top: r.top - up, bottom: r.bottom - up });
+      }
+      // Prefer zero and whole intervals. Leave grid lines intact between labels.
+      // A number on the axis gives way to the label of a point.
+      const kept = Array.from(svg.querySelectorAll('.pt .tag'), tag => tag.getBoundingClientRect()).filter(r => r.width);
+      const bounds = svg.parentElement.getBoundingClientRect();
+      const labels = ticks.map(tick => ({tick, r:tick.getBoundingClientRect()}));
+      labels.sort((a,b) => Math.abs(+a.tick.textContent) - Math.abs(+b.tick.textContent));
+      for (const {tick,r} of labels) {
+        const crowded = kept.some(k => r.left < k.right + 4 && r.right + 4 > k.left &&
+          r.top < k.bottom + 1 && r.bottom + 1 > k.top);
+        if (crowded || r.left < bounds.left - 1 || r.right > bounds.right + 1)
+          tick.setAttribute('data-crowded','');
+        else kept.push(r);
+      }
+    }
+    let layoutFrame = 0;
+    function fitDrawing() {
+      if (layoutFrame) return;
+      layoutFrame = requestAnimationFrame(() => {
+        layoutFrame = 0;
+        const panels = nets();
+        if (!panels.length || !stage.clientHeight) return;
+        const automatic = panels.filter(pi => (!ui.zoom.has(pi) || ui.zoom.get(pi).fitted) && !Array.from(ui.moved.keys()).some(key => key.startsWith(pi + '|')));
+        for (const pi of panels) {
+          const wrap = svgOf(pi).parentElement;
+          const title = wrap.previousElementSibling;
+          const heading = title ? title.offsetHeight + 8 : 0;
+          wrap.style.setProperty('--plot-space', Math.max(72,Math.min(stage.clientHeight, Number(stage.dataset.room) || Infinity) - heading - 28) + 'px');
+        }
+        fitPanels(automatic);
+        // A drawing the reader zoomed or rearranged may have been drawn anew: put their view back.
+        for (const pi of panels) if (!automatic.includes(pi)) { place(pi); applyZoom(pi); }
+        for (const pi of panels) {
+          const svg = svgOf(pi);
+          if (!svg.classList.contains('p-geo') && automatic.includes(pi)) {
+            const scale = svg.getScreenCTM()?.a;
+            if (scale > 0) for (const label of svg.querySelectorAll('.node .val, .num, .node .tag')) {
+              const base = Number(label.getAttribute('font-size')) || 12;
+              const cap = label.matches('.val') ? Math.min(34, (scale < .7 ? (label.textContent.length > 3 ? 108 : 80) : 68) / Math.max(1,label.textContent.length)) : 30;
+              label.style.fontSize = Math.max(base, Math.min(cap, 13 / scale)) + 'px';
+            }
+          }
+          // The larger labels may reach past the picture, so it is fitted once more.
+          if (!svg.classList.contains('p-geo') && automatic.includes(pi)) { spreadLabels(svg); fitPanels([pi]); }
+          if (svg.classList.contains('p-geo') && (!ui.zoom.has(pi) || ui.zoom.get(pi).fitted)) sizeAxes(svg);
+        }
+        if (player.resettle) player.resettle();
+      });
+    }
+    if (window.ResizeObserver) new ResizeObserver(fitDrawing).observe(stage);
+    document.addEventListener('viz:step', fitDrawing);
+    document.addEventListener('viz:fit', fitDrawing);
 
     /* ---------- inspect ---------- */
     function describe(x) {
@@ -852,7 +965,7 @@
       for (const k of ['values', 'marks', 'vars']) top[k] = Math.max(1, ...bins.map((b) => b[k]));
       for (const b of bins) {
         const col = el('i');
-        for (const k of ['values', 'marks', 'vars']) { const x = el('u', 'h-' + k); x.style.height = b[k] ? 2 + Math.round(8 * Math.sqrt(b[k] / top[k])) + 'px' : '0'; col.append(x); }
+        for (const k of ['values', 'marks', 'vars']) { const x = el('u', 'h-' + k); x.style.height = b[k] ? (6 + 24 * Math.sqrt(b[k] / top[k])).toFixed(1) + '%' : '0'; col.append(x); }
         strip.append(col);
       }
       strip.setAttribute('aria-valuemax', String(n));
@@ -892,7 +1005,7 @@
       const d = e.key === 'PageDown' ? 1 : -1;
       for (let i = player.index() + d; i >= 0 && i < run.heat.length; i += d) if (run.heat[i].values) { player.go(i); return; }
     });
-    if (typeof ResizeObserver !== 'undefined') { let w = 0; new ResizeObserver(() => { if (run.heat && live() && Math.abs(strip.clientWidth - w) > 8) { w = strip.clientWidth; buildHeat(); drawHeat(); } }).observe(strip); }
+    if (typeof ResizeObserver !== 'undefined') { let w = 0, wait = 0; new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(() => { if (run.heat && live() && Math.abs(strip.clientWidth - w) > 8) { w = strip.clientWidth; buildHeat(); drawHeat(); } }, w ? 120 : 0); }).observe(strip); }
 
     /* ---------- after every drawn step ---------- */
     function decorate() {

@@ -1,0 +1,259 @@
+/* The cover uses the space left by the actual navigation bar. Natural minimums
+   keep every action reachable at high zoom and in very short windows. */
+#shell[data-page=home] {height:100dvh;min-height:0;grid-template-rows:auto minmax(0,1fr);padding-bottom:0;row-gap:0}
+#shell[data-page=home] #page {margin-bottom:0;flex:1;min-height:0}
+#page>.hm {
+  box-sizing:border-box;height:100%;min-height:min-content;max-width:1400px;
+  padding:clamp(10px,2.5vh,32px) clamp(20px,5vw,74px);
+  gap:clamp(8px,2vh,24px)!important;grid-template-rows:minmax(min-content,1fr) auto auto auto;
+}
+#page .hm .ls-intro {grid-template-columns: .94fr 1.06fr;gap:6%;align-items:center;min-width:0;padding:0}
+#page .hm .ls-copy {gap:clamp(12px,2vh,24px);min-width:0}
+#page .hm .ls-copy h2 {font-size:clamp(38px,min(5.2vw,9.6vh),76px)}
+#page .hm .ls-copy h2 em {font-style:italic}
+#page .hm .ls-copy .gd-lead {font-size:clamp(15px,2.15vh,19px)}
+#page .hm .ls-recent {max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#page .hm .ls-route {padding-block:clamp(10px,2.3vh,26px)}
+#page .hm .ls-footer {padding-top:clamp(7px,1.6vh,18px)}
+#page .hm .ls-footer .ls-link {white-space:nowrap}
+.home-library {
+  color:var(--white);background:var(--plug);padding:24px;
+  width:min(580px,90vw);max-height:75dvh;border:1px solid var(--seam);border-radius:12px;
+}
+.home-library::backdrop {background:#09081088}
+.home-library .library-close {float:right}
+#page .home-library .hm-row {margin-block:12px}
+#page .home-library h3 {font:24px Georgia,serif}
+/* The star. Its colours are plain numbers because the canvas mixes them. */
+html {--star-light:244 184 66;--star-gold:226 178 84;--star-pale:255 248 226;--star-deep:104 66 24;--star-ink:#6b4614;--star-night:28 24 44 / .46}
+html[data-theme=dark] {--star-light:255 220 146;--star-gold:236 200 124;--star-pale:255 253 244;--star-deep:88 60 30;--star-ink:#3d2b14;--star-night:0 0 0 / .66}
+html[data-theme=eva] {--star-light:255 92 66;--star-gold:206 62 68;--star-pale:255 206 178;--star-deep:74 14 24;--star-ink:#3d0a12;--star-night:0 0 0 / .66}
+.star-sky {position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
+#shell[data-page=home] {isolation:isolate}
+.star-rays {position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.star-rays i {
+  --a:rgb(var(--star-light) / .13);--b:rgb(var(--star-light) / .07);
+  position:absolute;left:var(--sx,70%);top:var(--sy,40%);width:100vmax;height:100vmax;margin:-50vmax 0 0 -50vmax;
+  background:conic-gradient(transparent 0 3%,var(--a) 3.6%,transparent 4.4% 13%,var(--b) 14%,transparent 14.8% 24%,var(--a) 24.8%,transparent 25.4% 36%,var(--b) 37%,transparent 38% 47%,var(--a) 47.5%,transparent 48.2% 58%,var(--b) 59%,transparent 59.7% 69%,var(--a) 69.7%,transparent 70.6% 81%,var(--b) 82%,transparent 83% 91%,var(--a) 91.6%,transparent 92.2%);
+  -webkit-mask:radial-gradient(closest-side,#000 12%,transparent 92%);mask:radial-gradient(closest-side,#000 12%,transparent 92%);
+  transform:scale(2);animation:star-turn 160s linear infinite;
+}
+.star-rays.rest i {animation-play-state:paused}
+@keyframes star-turn {from {transform:scale(2) rotate(0)} to {transform:scale(2) rotate(1turn)}}
+@media(prefers-reduced-motion:reduce) {.star-rays i {animation:none}}
+.star-stage {position:relative;display:grid;place-items:center;min-width:0;height:100%;min-height:200px}
+/* Two hairline glints, as on a bright point in a photograph. */
+.star-stage::before,.star-stage::after {
+  content:'';position:absolute;left:50%;top:50%;width:min(400px,92%);height:1.2px;translate:-50% -50%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgb(var(--star-light) / .75),transparent);
+}
+.star-stage::after {width:270px;rotate:90deg;opacity:.7}
+#page .star-button,#page .star-button:hover {position:relative;z-index:1;width:156px;height:156px;min-height:0;padding:0;border:0;background:none;clip-path:none;cursor:grab;touch-action:pan-y}
+#page .star-button:active {cursor:grabbing}
+#page .star-button::before,#page .star-button::after {content:none}
+.star-button canvas {position:absolute;inset:0;width:100%;height:100%;display:block}
+#page .star-button:focus-visible {outline:2px solid var(--unit01);outline-offset:-4px;border-radius:50%}
+/* What the light has reached */
+.star-lit {transition:background-color .16s,box-shadow .16s}
+#page .ls-route.star-lit {background:rgb(var(--star-light) / .1);box-shadow:inset 0 -2px 0 rgb(var(--star-light))}
+#page .hm-start.star-lit {box-shadow:0 0 0 2px rgb(var(--star-light)),0 0 26px rgb(var(--star-light) / .45)}
+
+@media(max-width:1140px),(max-height:730px) {
+  #page>.hm {padding:11px 3.5vw;gap:10px!important}
+  #page .hm .ls-intro {gap:4%}
+  #page .hm .ls-copy {gap:12px}
+  #page .hm .ls-route {padding:10px 6px}
+  #page .hm .ls-prep span {display:none}
+  #page .hm .ls-copy .hm-do {gap:12px}
+  .ls-route i {display:none}
+}
+@media(max-width:999px) {
+  #shell[data-page=home] .top {padding-block:6px}
+  #page>.hm {padding-inline:8px}
+  #page .hm .ls-paths {grid-template-columns:repeat(3,minmax(0,1fr));padding:0;gap:6px}
+  #page .hm .ls-route {justify-content:center;gap:6px}
+  #page .hm .ls-route b {font-size:16px}
+  .ls-route span span {display:none}
+  #page .hm .ls-tools {display:flex;justify-content:space-between;gap:4px}
+  #page .hm .ls-tools h3 {display:none}
+  #page .hm .ls-tools .ls-link {font-size:13px;padding:3px}
+  .ls-tools .ls-icon {width:16px}
+  #page .hm .ls-copy .gd-lead {font-size:15px}
+  #page .hm .ls-intro .hm-start {padding-inline:12px;font-size:14px}
+  #page .hm .hm-do .ls-link {font-size:14px}
+  .ls-footer {gap:14px}
+}
+@media(max-width:700px) {
+  #page>.hm {grid-template-rows:minmax(min-content,1fr) auto auto auto;padding:8px 5px;gap:7px!important}
+  #page .hm .ls-intro {height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(210px,1fr);gap:9px}
+  .star-stage {width:100%}
+  #page :is(.star-button,.star-button:hover) {width:132px;height:132px}
+  .star-stage::after {width:240px}
+    #page .hm .ls-copy {gap:6px;justify-items:center}
+  #page .hm .ls-copy h2 {font-size:clamp(21px,6.3vw,34px);text-align:center;line-height:1.18}
+  #page .hm .ls-copy h2 em {display:inline-block;margin-left:.24em}
+  #page .hm .ls-copy :is(.gd-lead,.ls-eyebrow) {display:none}
+  #page .hm .ls-copy .hm-do {justify-content:center}
+  #page .hm .ls-copy .hm-do button {min-height:34px;width:auto;padding:4px 7px;font-size:13px}
+  #page .hm .ls-recent {font-size:12px}
+  #page .hm .ls-tools {display:grid;grid-template-columns:1fr 1fr;gap:1px}
+  #page .hm .ls-tools .ls-link {min-height:30px;gap:5px}
+  #page .hm .ls-route b,#page .hm .ls-footer :is(b,.ls-link) {font-size:13px}
+  #page .hm .ls-route {padding:6px 0}
+  .ls-route .ls-icon,.ls-prep i {display:none}
+  #page .hm .ls-footer {justify-content:space-between;gap:8px;padding-top:4px}
+  #page .hm .ls-prep {margin:0}
+}
+@media(max-height:620px) and (min-width:701px) {
+  #page .hm .ls-copy :is(.gd-lead,.ls-eyebrow),.ls-route span span {display:none}
+  #page .hm .ls-route {padding-block:3px}
+}
+
+/* Give the player more room. Its measured layout still decides how much fits. */
+.shell[data-mode=algo] .stage-frame {container-type:inline-size}
+.enlarge-stage {margin-left:4px;min-height:30px;font-weight:600;font-size:13px;color:var(--unit01)}
+@container (min-width:920px) {
+  #stage .p-bars {max-width:min(95cqw,1500px)}
+  #stage .p-bars:not(.many) .bar-val {font-size:16px}
+  #stage:not(:has(> .panel ~ .panel)) > .panel :is(.p-cells,.p-list):not(:has(>:nth-child(14))) .cell,
+  #stage:not(:has(> .panel ~ .panel)) > .panel :is(.p-cells,.p-list):not(:has(>:nth-child(14))) .cell .box {
+    min-width:clamp(46px,4.8cqw,68px);
+  }
+  #stage:not(:has(> .panel ~ .panel)) > .panel :is(.p-cells,.p-list):not(:has(>:nth-child(14))) .cell .box {
+    min-height:clamp(44px,4.6cqw,64px);font-size:clamp(17px,1.8cqw,23px);
+  }
+}
+#shell.focus-drawing[data-mode=algo]:not([data-page]) {
+  display:flex;flex-direction:column;height:100dvh;padding:8px;gap:0
+}
+#shell.focus-drawing[data-mode=algo]:not([data-page]) > :not(.center),
+#shell.focus-drawing .center>:is(.pr),
+#shell.focus-drawing .center>.head :is(.where,.cost,#about) {display:none!important}
+#shell.focus-drawing .center {flex:1;min-height:0;gap:6px;overflow:auto}
+#shell.focus-drawing .center>.head {padding:0;background:none}
+#shell.focus-drawing .center>.head #title {font-size:23px}
+#shell.focus-drawing .center .stage-frame {flex:1 0 215px}
+#shell.focus-drawing .stage {flex:1 1 0;min-height:0;height:0}
+#shell.focus-drawing .control {flex:none}
+
+@media(min-width:701px) and (max-height:560px){
+  #page>.hm {gap:6px!important;padding-block:6px}
+  .ls-tools .ls-link,.ls-footer button {min-height:26px}
+  #page .hm .ls-tools .ls-link {padding-block:2px}
+}
+@media(max-width:700px) and (max-height:665px){
+  #page>.hm {padding-block:4px;gap:3px!important}
+  #page .hm .ls-intro {gap:4px}
+  #page .hm .ls-route {padding-block:3px}
+}
+
+/* Keep the full drawing visible when the normal all-panels layout cannot fit. */
+.shell[data-mode=algo] #stage .net-wrap > svg.p-net {
+  min-width:0!important;
+  max-width:min(100%,var(--own,100%))!important;
+  max-height:min(var(--plot-space,100vh),var(--net-max,100vh),var(--plot-limit,100vh))!important;
+}
+.shell[data-mode=algo] #stage.split .panel.main .net-wrap > svg.p-net {
+  max-height:min(var(--plot-space,100vh),var(--main-max,100vh))!important;
+}
+#stage .p-geo text.tick {
+  fill:var(--white);font-weight:600;font-family:"Segoe UI",system-ui,sans-serif;
+  font-size:var(--axis-size,16px);stroke-width:var(--axis-halo,3px);stroke-linejoin:round;
+}
+#stage .p-geo .axis {stroke:var(--bone);stroke-width:1.5;vector-effect:non-scaling-stroke}
+#stage .p-geo .tick[data-crowded] {visibility:hidden}
+#stage .p-geo .tick.tx {transform:translateY(var(--tick-down,0px))}
+#stage .p-geo .tick.ty {transform:translateX(var(--tick-left,0px))}
+#stage .p-geo .tick.ty[data-origin] {transform:translate(var(--tick-left,0px),var(--tick-down,0px))}
+@container (min-width:535px) {
+  .shell[data-mode=algo] #stage:not(.fit):has(>.panel:first-child>.net-wrap):has(>.panel~.panel) {
+    display:grid;grid-template-columns:minmax(0,56fr) minmax(0,44fr);column-gap:18px;align-content:start;
+  }
+  #stage:not(.fit)>.panel:first-child:has(>.net-wrap):has(~.panel) {
+    grid-column:1;grid-row:1 / span 16;position:sticky;top:0;align-self:start;
+  }
+  #stage:not(.fit)>.panel:first-child:has(>.net-wrap)~.panel {
+    grid-column:2;min-width:0;
+  }
+  #stage:not(.fit)>.panel:first-child:has(>.net-wrap)+.panel {border-top:0;padding-top:0}
+}
+@media(min-width:1000px) and (max-height:850px) {
+  .center:has(#stage .net-wrap) .control .sums:empty {min-height:0;margin:0}
+  .center:has(#stage .net-wrap) .pl-heat {height:22px;margin-top:4px}
+  .center:has(#stage .net-wrap) .control {padding-block:7px}
+}
+
+/* Reserve the stage gutter for the ends of axis labels. */
+#stage .net-wrap:not([data-pl-zoomed]):has(>.p-geo) {overflow:visible}
+#stage .p-geo .pt .plate {display:none}
+#stage .p-geo .pt .tag {
+  font-size:var(--point-size,13px);font-weight:600;paint-order:stroke;
+  stroke:var(--plug);stroke-width:var(--axis-halo,3px);
+  transform:translate(var(--label-offset,0px),calc(-1 * var(--label-offset,0px)));
+}
+
+/* Keep dense examples in the page flow instead of clipping the player. */
+.shell[data-mode=algo] #stage {min-height:var(--stage-floor,0px)}
+.shell[data-mode=algo] .stage-frame:has(#stage[style*="--stage-floor"]) {min-height:min-content}
+#stage.compact {padding:6px 9px;row-gap:5px}
+#stage.compact .panel + .panel {padding-top:4px}
+#stage.compact .p-label {margin-bottom:3px;font-size:13px;line-height:1.2}
+#stage.compact .p-cells {column-gap:3px;row-gap:calc(var(--room) + 3px)}
+#stage.compact .p-cells :is(.cell,.box) {min-width:28px}
+#stage.compact .p-cells .box {min-height:27px;padding-inline:4px}
+#stage.compact .idx {line-height:1.25}
+#stage.compact .p-bars {min-height:125px}
+#stage.fit .panel:not(.main) > :is(.p-cells,.p-list,.table-wrap,.p-grid) {zoom:max(.9,var(--z))}
+@container (max-width:650px) {
+  #stage .p-table :is(th,td) {padding-inline:2px;min-width:20px;height:24px;font-size:13px}
+}
+#stage .p-net .node .val, #stage .p-net .num {paint-order:stroke;stroke:var(--plug);stroke-width:1.4px}
+
+#stage.fit .panel.main > :is(.p-cells,.p-list,.table-wrap,.p-grid) {zoom:max(.92,var(--zm))}
+#stage .panel:has(>.table-wrap) {padding-left:0}
+#stage .table-wrap {max-height:none}
+@container (max-width:580px) {
+  #stage .p-table :is(th,td) {padding-inline:2px;min-width:18px;font-size:13px}
+  #stage .p-table th {white-space:normal;overflow-wrap:anywhere}
+  #stage .p-table td {overflow-wrap:anywhere}
+}
+@container (max-width:440px) {
+  #stage .p-table:has(tr>:nth-child(13)) thead th:not(.corner) {
+    writing-mode:vertical-rl;padding:3px 1px;white-space:nowrap;
+  }
+  #stage .p-table:has(tr>:nth-child(13)) :is(th,td) {min-width:14px;padding-inline:1px}
+}
+@container (max-width:820px) {
+  #stage .p-table:has(tr>:nth-child(13)) thead th {padding-inline:2px}
+}
+@media(max-width:360px) {.shell .site-nav {gap:0} .shell .site-nav a {padding-inline:5px;font-size:13px}}
+/* A phone with height to spare gets the headline at its proper size. */
+@media(max-width:700px) and (min-height:740px) {
+  #page>.hm {padding-top:clamp(8px,3vh - 12px,26px);gap:9px!important}
+  #page .hm .ls-intro {grid-template-rows:auto minmax(134px,1fr)}
+  #page .hm .ls-copy {gap:14px}
+  #page .hm .ls-copy h2 {font-size:clamp(36px,11.4vw,56px);line-height:1.12}
+  #page .hm .ls-copy h2 em {display:block;margin:0 auto}
+  #page .hm .ls-copy .gd-lead {display:block;text-align:center;max-width:30ch;margin:0;font-size:16px}
+  #page .hm .ls-copy .hm-do button {min-height:44px;padding:8px 16px;font-size:15px}
+  #page .hm .ls-route {padding:11px 0}
+  #page .hm .ls-route b {font-size:14.5px}
+  #page .hm .ls-tools .ls-link {min-height:38px}
+}
+@media(max-width:340px) {#page .hm .ls-copy p.gd-lead {display:none}}
+@media(max-width:700px) and (min-height:740px) and (max-height:800px) {
+  #page :is(.star-button,.star-button:hover) {width:118px;height:118px}
+  .star-stage {min-height:180px}
+  #page .hm .ls-tools .ls-link {min-height:32px}
+  #page .hm .ls-route {padding:9px 0}
+}
+
+/* Two or three understood lessons a day. */
+.ls-review {margin-right:auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px;font-size:15px}
+.ls-review b {color:var(--bone);font-weight:600}
+@media(max-width:800px) {
+  .ls-review {gap:0 14px;font-size:14px;width:100%}
+  #page .hm .ls-review .ls-link {overflow:hidden;text-overflow:ellipsis;max-width:42%}
+  .ls-review .ls-link:nth-of-type(3) {display:none}
+  #page .hm .ls-footer:has(.ls-review) {row-gap:0;padding-top:2px}
+}

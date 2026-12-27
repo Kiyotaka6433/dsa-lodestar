@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './mock-vscode.mjs';
+const SITE = [path.join(ROOT, '..', 'docs'), path.join(ROOT, '..', '..', 'dsa-visualizer', 'docs')].filter((d) => existsSync(path.join(d, 'index.html'))).slice(0, 1); // the website, the source of these pages
 const core = createRequire(import.meta.url)(path.join(ROOT, 'media', 'visualizer.js')), source = path.join(ROOT, '..', 'content', 'questions.json'), snapshot = path.join(ROOT, 'test', 'leetcode-problems.json');
 const { lessons } = JSON.parse(readFileSync(source, 'utf8')), bad = [];
 if (process.argv.includes('--live')) {
@@ -32,5 +33,5 @@ console.log(`${Object.keys(used).length} problems, ${links} links, ${Object.valu
 if (bad.length) process.exit(1);
 if (process.argv.includes('--write')) {
   const rows = (o) => Object.entries(o).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v).replace(/</g, '\\u003c')).join(',\n');
-  writeFileSync(path.join(ROOT, 'media', 'visualizer-problems.js'), `/* Free LeetCode problems per topic. Made by test/tools/build-problems.mjs from content/questions.json */\n(function (root) {\nconst data = { checked: ${JSON.stringify(checked)},\n// slug: [number, title, 0 easy 1 medium 2 hard]\nproblems: {\n${rows(used)}\n},\n// lesson: questions as [slug, 1 when the topic is the main idea, how it is used]\nlessons: {\n${rows(out)}\n} };\nif (typeof module === 'object' && module.exports) module.exports = data; else root.DSA_PROBLEMS = data;\n})(typeof globalThis === 'object' ? globalThis : this);\n`); console.log('written');
+  for (const to of [path.join(ROOT, 'media'), ...SITE]) writeFileSync(path.join(to, 'visualizer-problems.js'), `/* Free LeetCode problems per topic. Made by test/tools/build-problems.mjs from content/questions.json */\n(function (root) {\nconst data = { checked: ${JSON.stringify(checked)},\n// slug: [number, title, 0 easy 1 medium 2 hard]\nproblems: {\n${rows(used)}\n},\n// lesson: questions as [slug, 1 when the topic is the main idea, how it is used]\nlessons: {\n${rows(out)}\n} };\nif (typeof module === 'object' && module.exports) module.exports = data; else root.DSA_PROBLEMS = data;\n})(typeof globalThis === 'object' ? globalThis : this);\n`); console.log('written');
 }

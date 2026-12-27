@@ -53,12 +53,10 @@
   const foot = el('p', 'pr-foot', 'Free problems only, checked against LeetCode on ' + data.checked + '. ');
   panel.append(el('div', 'pr-head', [title, count, filters]), body, foot);
 
-  // Behind the notes; on very wide screens, where the notes have their own column, under the player.
-  const notes = document.getElementById('topic-notes');
-  const wide = window.matchMedia('(min-width: 1760px)'), desk = window.matchMedia('(min-width: 1000px)');
-  const place = () => { if (notes && !wide.matches) notes.after(panel); else center.append(panel); };
-  // The notes move first, then this list follows them.
-  for (const q of [wide, desk]) q.addEventListener('change', () => setTimeout(place, 0));
+  // Keep practice below playback regardless of which side panels are open.
+  const desktop = matchMedia('(min-width: 1000px)');
+  const place = () => (desktop.matches ? center : center.parentElement).append(panel);
+  desktop.addEventListener('change',place);
   place();
 
   const nav = document.querySelector('.lesson-nav');
