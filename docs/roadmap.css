@@ -1,5 +1,5 @@
 /* Roadmap: prerequisites, the chosen topic, what follows, and the rest below a line. */
-.rd-map {--in:var(--unit00);--out:var(--paint,var(--magi));display:grid;gap:30px}
+.rd-map {--in:var(--cornflower,var(--unit00));--out:var(--paint,var(--magi));display:grid;gap:30px}
 .rd-flow {position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr) minmax(0,1fr);column-gap:clamp(40px,6.5vw,92px);align-items:center;isolation:isolate;scroll-margin:18px}
 .rd-lines {position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;overflow:visible}
 .rd-lines path {fill:none;stroke-width:1.75;stroke-linecap:round;opacity:.6}
@@ -65,3 +65,24 @@ html[data-theme=eva] .rd-here .rd-name b {font:700 25px/1.16 var(--label)}
 @media(max-width:360px) {
   .rd-before ol,.rd-after ol,.rd-rest ol {grid-template-columns:minmax(0,1fr)}
 }
+/* Nothing chosen yet: every topic is equal, and all of them fit one screen. */
+#page .gd-roadmap.open .rd-rest {padding-top:0;border-top:0;gap:15px}
+#page .gd-roadmap.open .rd-rest h4 {font:normal 25px/1.2 Georgia,serif;letter-spacing:-.02em;text-transform:none;color:var(--white)}
+.gd-roadmap.open .rd-rest ol {grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+#page .gd-roadmap.open .rd-card {min-height:clamp(64px,10.5vh,92px);background:var(--plug)}
+#page .gd-roadmap.open .rd-card .ls-icon {width:27px;height:27px;color:var(--unit01)}
+#page .gd-roadmap.open li:nth-child(3n+2) .ls-icon {color:var(--paint,var(--magi))}
+#page .gd-roadmap.open li:nth-child(3n) .ls-icon {color:var(--unit08)}
+#page .rd-all {margin-right:6px}
+#page .rd-flow[hidden],#page .gd-stage[hidden] {display:none}
+@media(max-width:1180px) {.gd-roadmap.open .rd-rest ol {grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:860px) {
+  .gd-roadmap.open .rd-rest ol {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #page .gd-roadmap.open .rd-card {min-height:58px}
+}
+/* Quiet arrows for one page back or on. */
+#page .turn,.shell .turn {display:inline-grid;place-items:center;min-width:38px;min-height:38px;padding:0;border:0;border-radius:50%;clip-path:none;background:none;box-shadow:none;color:var(--unit01);font:400 23px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:0;transition:background-color .15s,transform .15s}
+#page .turn::before,.shell .turn::before {content:none}
+#page .turn:hover,.shell .turn:hover:not([aria-disabled=true]) {background:color-mix(in srgb,var(--unit01) 11%,transparent)}
+#page .turn:focus-visible,.shell .turn:focus-visible {outline:2px solid var(--unit01);outline-offset:1px}
+.shell .turn[aria-disabled=true] {opacity:.25;cursor:default}

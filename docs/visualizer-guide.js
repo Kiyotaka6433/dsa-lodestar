@@ -547,7 +547,7 @@
     /* ---------- roadmap ---------- */
     function drawRoadmap(arg) {
       let essential = saved.scope !== 'all';
-      let at = stageOf(arg) ? arg : stageOf(saved.stage) ? saved.stage : (core.next(stages, known, essential) || { stage: stages[0].id }).stage;
+      let at = stageOf(arg) ? arg : ''; // nothing chosen: every topic is on offer
       const root = el('div', 'gd-roadmap');
       const bar = el('div', 'gd-go');
       const detail = el('section', 'gd-stage');
@@ -569,7 +569,12 @@
         return list.length ? { list, needed: true } : { list: stages.slice(stages.indexOf(s) + 1, stages.indexOf(s) + 2), needed: false };
       }
       function arrange() {
-        const topic = stageOf(at), next = followers(topic), first = stages.filter((s) => topic.needs.includes(s.id));
+        const topic = stageOf(at);
+        root.classList.toggle('open', !topic);
+        map.firstChild.hidden = detail.hidden = !topic;
+        rest.name.textContent = topic ? 'All other topics' : 'Where do you want to start?';
+        if (!topic) { rest.list.replaceChildren(...stages.map((s) => cells.get(s.id).li)); rest.note.hidden = true; return; }
+        const next = followers(topic), first = stages.filter((s) => topic.needs.includes(s.id));
         const put = (z, list, text) => { z.list.replaceChildren(...list.map((s) => cells.get(s.id).li)); z.list.hidden = !list.length; z.note.textContent = text || ''; z.note.hidden = !text; };
         put(before, first, first.length ? '' : 'Nothing. You can start here.');
         put(here, [topic]);
@@ -579,7 +584,7 @@
       }
       function connect() {
         const flow = lines.parentNode;
-        if (!flow.offsetWidth) return;
+        if (!at || !flow.offsetWidth) return;
         lines.setAttribute('viewBox', '0 0 ' + flow.offsetWidth + ' ' + flow.offsetHeight);
         // Offsets ignore the cards' movement, so the lines always lead to where a card comes to rest.
         const at2 = (x, side) => [x.offsetLeft + (side ? x.offsetWidth : 0), x.offsetTop + x.offsetHeight / 2];
@@ -622,7 +627,7 @@
         const group = el('div', 'gd-toggle', [toggle(true, 'Essential'), toggle(false, 'Everything')]);
         group.setAttribute('role', 'group');
         group.setAttribute('aria-label', 'Lessons shown');
-        fill(bar, go ? button('main gd-continue', [total.done ? 'Continue' : 'Start', el('span', '', nameOf(go.id))], () => openLesson(go.id)) : el('p', 'gd-all', essential ? 'The essential path is done. Everything else is open.' : 'Every lesson is understood.'),
+        fill(bar, at && button('gd-link rd-all', '← All topics', () => window.dsaPages.go('roadmap')), go ? total.done > 0 && button('main gd-continue', ['Continue', el('span', '', nameOf(go.id))], () => openLesson(go.id)) : el('p', 'gd-all', essential ? 'The essential path is done. Everything else is open.' : 'Every lesson is understood.'),
           el('div', 'gd-meter', [el('span', '', total.done + ' of ' + total.total + ' understood'), meter]), group);
         const topic = stageOf(at);
         for (const s of stages) {
@@ -635,6 +640,7 @@
         }
         arrange();
         connect();
+        if (!topic) return;
         const i = stages.indexOf(topic);
         const hidden = essential ? core.lessonsOf(topic).length - core.lessonsOf(topic, true).length : 0;
         const go2 = core.next([topic], known, essential);
@@ -642,17 +648,17 @@
           el('div', 'gd-stage-text', [
             p(topic.why, 'gd-why'),
             topic.gate && el('div', 'gd-call gate', [el('h5', '', 'Move on when you can answer'), p(topic.gate)]),
-            go2 && total.done > 0 && (!go || go.stage !== topic.id) && button('', [core.progress([topic], known, essential).done ? 'Continue here' : 'Start here'], () => openLesson(go2.id)),
+            go2 && (!total.done || !go || go.stage !== topic.id) && button('', [core.progress([topic], known, essential).done ? 'Continue here' : 'Start here'], () => openLesson(go2.id)),
           ]),
           el('div', 'gd-parts', [...topic.parts.map((x) => {
             const list = x.lessons.filter((l) => !essential || l.core);
             return list.length > 0 && el('div', 'gd-part', [el('h5', '', x.title), el('ol', '', list.map((l) => el('li', '', lessonButton(l.id, !essential && l.core ? 'core' : ''))))]);
           }), hidden > 0 && button('gd-more', hidden + ' more in this stage', () => { scope(false); detail.querySelector('h4').focus({ preventScroll: true }); })]),
-          el('div', 'gd-step', [i > 0 && button('', 'Previous stage', () => pick(stages[i - 1].id, true)), i < stages.length - 1 && button('', 'Next stage', () => pick(stages[i + 1].id, true))]),
+          el('div', 'gd-step', [i > 0 && button('turn', '←', () => pick(stages[i - 1].id, true), 'Previous stage: ' + stages[i - 1].title), i < stages.length - 1 && button('turn', '→', () => pick(stages[i + 1].id, true), 'Next stage: ' + stages[i + 1].title)]),
         );
       }
       draw();
-      root.append(head('Roadmap', 'Choose a topic to see what it needs first and what it leads to. A lesson counts when you press "Mark as understood" under its notes.'), bar, map, said, detail);
+      root.append(head('Roadmap', 'Choose any topic to see what it needs first and what it leads to.'), bar, map, said, detail);
       root.leave = () => watch.disconnect();
       return root;
     }

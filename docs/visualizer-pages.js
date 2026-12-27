@@ -114,6 +114,10 @@
       lesson(id);
       window.loadStar.openQuiz();
     });
+    // A few understood lessons a day, taken in turn.
+    const learnt=[...known].filter(id=>names.has(id)), day=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+    const today=learnt.length>3?[0,1,2].map(i=>learnt[(day*3+i)%learnt.length]):learnt;
+    const review=today.length&&el('div','ls-review',[el('b','','Review today'),...today.map(id=>button('ls-link',nameOf(id).split(' · ')[0],()=>{lesson(id);window.loadStar.openQuiz();},'Review '+nameOf(id)))]);
     root.append(...[
       el('section','ls-intro',[
         el('div','ls-copy',[
@@ -139,7 +143,7 @@
         })
       ]),
       library,
-      el('div','ls-footer',[prep,(opened.length||kept.length) && button('ls-link','Recent & saved',()=>library.showModal()),button('ls-link','Site guide',()=>go('guide'))])
+      el('div','ls-footer',[review||prep,(opened.length||kept.length) && button('ls-link','Recent & saved',()=>library.showModal()),button('ls-link','Site guide',()=>go('guide'))])
     ].filter(Boolean));
     root.leave=()=>{if(library.open)library.close();star.stop();};
     return root;
@@ -203,11 +207,13 @@
     const list = el('ol', 'pr-list pp-list'), more = button('', 'Show more', () => { if (chosen) { fresh(); return; } const old = list.children.length; most += 120; draw(); const next = list.children[old]; if (next) next.querySelector('.pr-open').focus(); });
     const open = button('gd-link', '', () => lesson(topic));
     const one = button('main', 'Pick one for me', () => { const a = fits().filter((q) => !practice.done(q.slug)); if (a.length) { chosen = a[Math.floor(Math.random() * a.length)].slug; draw(); list.firstChild.querySelector('.pr-open').focus(); } });
+    // Problems whose main idea is an understood lesson come first.
+    const known = G.known(), ready = (q) => Number(known.size > 0 && uses.get(q.slug).some(([id, main]) => main && known.has(id)));
     const fits = () => {
       const words = pick.text.trim().toLowerCase().split(/\s+/).filter(Boolean);
       const own = topic && new Map(data.lessons[topic].q.map(([slug, fit, how]) => [slug, { fit, how }]));
       return everything.filter((q) => (!own || own.has(q.slug)) && (!pick.level || q.level === pick.level) && (!pick.state || practice.done(q.slug) === (pick.state === 'done')) && words.every((w) => (/^\d+$/.test(w) ? q.number === w || q.title.includes(w) : q.title.toLowerCase().includes(w))))
-        .map((q) => (own ? { ...q, how: own.get(q.slug).how, main: own.get(q.slug).fit } : q)).sort((a, b) => (own ? b.main - a.main || a.rank - b.rank : 0));
+        .map((q) => (own ? { ...q, how: own.get(q.slug).how, main: own.get(q.slug).fit } : q)).sort((a, b) => (own ? b.main - a.main || a.rank - b.rank : ready(b) - ready(a) || (ready(a) ? a.rank - b.rank : 0)));
     };
     const chipsOf = (q) => {
       const chip = ([id, fit]) => { const b = button('pp-topic' + (fit ? ' main-idea' : ''), nameOf(id).split(' · ')[0], () => lesson(id), nameOf(id) + (fit ? ', main idea' : ', one part of the solution')); b.title = nameOf(id); return b; };
@@ -218,7 +224,7 @@
     function draw() {
       const all = fits(), solved = all.filter((q) => practice.done(q.slug)).length;
       const picked = chosen && all.find((q) => q.slug === chosen), seen = picked ? [picked] : all.slice(0, most);
-      count.textContent = picked ? 'Picked from ' + spaced(all.length) + '. Open the topics only when you are stuck.' : all.length ? spaced(all.length) + (all.length === 1 ? ' question' : ' questions') + (solved ? ', ' + solved + ' solved' : '') : 'No question fits. Change the topic or the difficulty.';
+      count.textContent = picked ? 'Picked from ' + spaced(all.length) + '. Open the topics only when you are stuck.' : all.length ? spaced(all.length) + (all.length === 1 ? ' question' : ' questions') + (solved ? ', ' + solved + ' solved' : '') + (!topic && ready(all[0]) ? '. First those from lessons you understood.' : '') : 'No question fits. Change the topic or the difficulty.';
       list.replaceChildren(...seen.map((q) => practice.row(q, redraw, chipsOf(q))));
       more.hidden = !picked && all.length <= most;
       more.textContent = picked ? 'Back to the list' : 'Show more';

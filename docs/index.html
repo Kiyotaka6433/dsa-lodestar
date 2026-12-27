@@ -67,8 +67,6 @@
           <div id="category"></div>
           <output id="position"></output>
           <div class="lesson-nav">
-            <button type="button" id="btn-prev-lesson" title="Previous lesson ([)">Previous</button>
-            <button type="button" id="btn-next-lesson" title="Next lesson (])">Next</button>
             <button type="button" id="btn-save" aria-pressed="false" title="Keep this lesson at the top of the list">Save</button>
           </div>
         </div>
@@ -95,11 +93,13 @@
     <p class="notice" id="notice" hidden></p>
 
     <section class="frame control algo-only" aria-label="Playback">
+      <button type="button" id="btn-prev-lesson" class="turn">←</button>
       <div class="caption">
         <p class="note" id="note" aria-live="polite"></p>
         <p class="why" id="why" hidden></p>
         <ul class="sums" id="sums" aria-label="Arithmetic of this step" hidden></ul>
       </div>
+      <button type="button" id="btn-next-lesson" class="turn">→</button>
       <div class="scrub-row">
         <label for="scrub">Step</label>
         <input type="range" id="scrub" min="0" max="0" value="0" step="1">

@@ -23,19 +23,22 @@
     networks:'M2 12h20m-4-4 4 4-4 4M2 12c8 0 5-8 12-8h4M2 12c8 0 5 8 12 8h4',
     geometry:'M3 20 11 3l10 17z M7 12h10M11 3v17M11 16h4v4',
     roadmap:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17m6-14v17',
-    practice:'M3 12l6 6L21 5M3 19l3 3M11 21l10-11',
+    practice:['M2 12.5l5 5L17 6','M12 17.5l1 1L23 8'],
     notes:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
     code:'m7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18',
     star:'M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4Z'
   };
   function icon(key) {
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    const path=document.createElementNS(svg.namespaceURI,'path');
     svg.setAttribute('viewBox','0 0 24 24');
     svg.setAttribute('aria-hidden','true');
     svg.classList.add('ls-icon');
-    path.setAttribute('d',symbols[key]);
-    svg.append(path);
+    [].concat(symbols[key]).forEach((d,i)=>{
+      const path=document.createElementNS(svg.namespaceURI,'path');
+      path.setAttribute('d',d);
+      if(i) path.classList.add('second');
+      svg.append(path);
+    });
     return svg;
   }
   const controls = {}, handles = {};
@@ -173,10 +176,51 @@
     notes.querySelector('.nt-body').scrollTop=0;
     if(narrow.matches) window.scrollTo(0,0);
   });
-  window.loadStar={icon,openQuiz(){
+  const openQuiz=()=>{
     set('notes',true);
     requestAnimationFrame(()=>notes.querySelector('.nt-tools button').click());
-  }};
+  };
+  window.loadStar={icon,openQuiz};
+
+  // The last step says what to do next. It takes the place of controls that have no use there.
+  const player=window.dsaPlayer, transport=shell.querySelector('.transport');
+  const predict=[...shell.querySelectorAll('.pl-tools button')].find(b=>b.textContent==='Predict');
+  const offered=()=>{try{return localStorage.getItem('dsa-predict-offered')==='1';}catch(e){return true;}};
+  let watched=false, offer=false;
+  const next=el('div','what-next');
+  next.setAttribute('role','group');
+  next.setAttribute('aria-label','What next');
+  const quizLink=button('ls-link','Test yourself',openQuiz);
+  const inputLink=button('ls-link','Try your input',()=>{
+    set('code',true);
+    const first=$('fields').querySelector('input,textarea,select');
+    if(first) requestAnimationFrame(()=>{first.focus();first.select?.();});
+  });
+  const practiseLink=button('ls-link','Practise',()=>nav.querySelector('.pr-jump')?.click());
+  const predictLink=button('ls-link','Predict each step',()=>{offer=false;player.go(0);predict.click();},'Replay it and guess each step before it is shown');
+  next.append(el('span','','Next'),predictLink,quizLink,inputLink,practiseLink);
+  next.hidden=true;
+  transport.append(next);
+  predict?.addEventListener('click',()=>{
+    if(predict.getAttribute('aria-pressed')==='true'){next.hidden=true;transport.classList.remove('ended');}
+  });
+  document.addEventListener('viz:lesson',()=>{watched=offer=false;});
+  document.addEventListener('viz:step',()=>{
+    const total=player.total(), end=total>1&&player.index()===total-1;
+    if(!end&&player.playing()) watched=true;
+    if(end&&watched&&predict&&!offered()){
+      offer=true;
+      try{localStorage.setItem('dsa-predict-offered','1');}catch(e){/* offered again next time */}
+    }
+    if(!end&&!player.playing()&&player.index()===0) offer=false;
+    next.hidden=!end||predict?.getAttribute('aria-pressed')==='true';
+    transport.classList.toggle('ended',!next.hidden);
+    predictLink.hidden=!offer;
+    inputLink.hidden=offer;
+    practiseLink.hidden=offer||!questionsOf(player.algorithm()?.id);
+    quizLink.hidden=notes.querySelector('.nt-tools button').hidden;
+  });
+  const questionsOf=id=>window.DSA_PROBLEMS?.lessons[id]?.q.length||0;
 
   // The roadmap owns the complete taxonomy. The independent clue finder keeps its deep links.
   const clues=window.dsaTree;
@@ -212,9 +256,7 @@
   const tally=node=>node===root?all.length:new Set(node.items.flatMap(child=>child.items?child.items.map(x=>x.id):[child.id])).size;
   window.dsaTree=arg=>{
     if(arg && !arg.startsWith('map.')) {
-      const old=clues(arg==='clues'?'':arg);
-      old.prepend(button('ls-link','← Browse all patterns',()=>window.dsaPages.go('patterns')));
-      return old;
+      return clues(arg==='clues'?'':arg);
     }
     let branch=arg?find(arg.split('.')[1]):null;
     let part=branch?.items[Number(arg.split('.')[2])];

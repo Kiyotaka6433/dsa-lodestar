@@ -4,9 +4,9 @@ html:not([data-theme=eva]) {
   --rule:color-mix(in srgb,var(--unit00) 10%,transparent);
   --graph:linear-gradient(90deg,var(--rule) 1px,transparent 1px) center / 24px 24px,
           linear-gradient(var(--rule) 1px,transparent 1px) center / 24px 24px;
-  --cornflower:#3859d5;
+  --cornflower:#8c5c12;--tick:var(--unit01);
 }
-html[data-theme=dark] {--cornflower:#8abfff}
+html[data-theme=dark] {--cornflower:#8abfff;--tick:#ffca59}
 html[data-theme=dark] .ls-copy em {color:#ffcc62}
 html[data-theme=dark] .ls-copy em::after {filter:hue-rotate(175deg) saturate(.85)}
 html[data-theme=dark] .ls-route:first-child .ls-icon {color:var(--cornflower)}

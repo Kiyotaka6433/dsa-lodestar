@@ -71,174 +71,120 @@
     const table = core.index(F, C, nameOf, titleOf);
     const ROOTS = { array: 'Array', string: 'String', list: 'Linked list', matrix: 'Matrix', tree: 'Tree', graph: 'Graph or maze', interval: 'Intervals', small: 'Small set', count: 'One number', plane: 'Geometry', design: 'Design a class' };
     const countOf = (id) => (data.lessons[id] ? data.lessons[id].q.length : 0);
-    const small = window.matchMedia('(max-width: 1159px)'), slim = window.matchMedia('(max-width: 819px)');
-    const SVG = 'http://www.w3.org/2000/svg';
-    let query = '', whole = false;
+    let query = '';
 
     return function draw(arg) {
       let path = core.follow(F, arg);
-      const start = F.start.options;
-      if (!path.length) path = [start[0][1]];
-      const root = el('div', 'tr');
+      const root = el('div', 'tr'), page = document.getElementById('page');
       const input = el('input');
       input.type = 'search'; input.id = 'tr-find'; input.placeholder = 'contiguous, k-th, palindrome …'; input.autocomplete = 'off'; input.spellcheck = false; input.value = query;
-      const label = el('label', '', 'Words from the problem, or the whole statement');
+      const label = el('label', '', 'Or type words from the problem');
       label.htmlFor = 'tr-find';
-      const all = button('', 'Whole tree', () => { whole = !whole; query = input.value = ''; render(); });
       const said = el('p', 'tr-said');
       said.setAttribute('role', 'status');
-      const roots = el('ol', 'tr-roots');
-      roots.setAttribute('aria-label', F.start.ask);
-      const tree = el('div', 'tr-tree');
-      const detail = el('aside', 'tr-detail');
-      detail.setAttribute('aria-label', 'The algorithm for this branch');
-      const first = el('div', 'tr-first', [el('h4', '', F.start.ask), roots]);
-      const body = el('div', 'tr-body', [tree, detail]);
-
-      const rootButtons = new Map(start.map(([text, id]) => {
-        const b = button('tr-root', [el('b', '', ROOTS[id]), el('span', '', text)], () => { path = [id]; query = input.value = ''; whole = false; keep(); render(); if (slim.matches) tree.scrollIntoView({ block: 'start' }); });
-        roots.append(el('li', '', b));
-        return [id, b];
-      }));
-      const keep = () => window.dsaPages.note('patterns', path.join('.'));
-
-      // One branch as nested lists. only: the paths to show, or null for all of them.
-      const fits = (key, only) => !only || only.some((k) => k === key || k.startsWith(key + '.'));
-      const count = (id, at, only) => (F[id].options ? F[id].options.reduce((n, [, to]) => n + count(to, at.concat(to), only), 0) : fits(at.join('.'), only) ? 1 : 0);
-      function entries(options, at, only) {
-        const list = el('ul', 'tr-kids');
-        for (const [text, to] of options) {
-          const way = at.concat(to), next = F[to], item = el('li', 'tr-item');
-          item.dataset.way = way.join('.');
-          if (next.options) {
-            item.classList.add('fork');
-            const kids = entries(next.options.filter((o) => count(o[1], way.concat(o[1]), only)), way, only);
-            const node = button('tr-node', [el('b', '', rich(text)), el('span', '', next.ask)], () => {
-              kids.hidden = !kids.hidden;
-              node.setAttribute('aria-expanded', String(!kids.hidden));
-              connect(item.closest('.tr-plant'));
-            });
-            node.setAttribute('aria-expanded', 'true');
-            item.append(node, kids);
-          }
-          else item.append(button('tr-leaf', [el('span', '', rich(text)), el('b', '', nameOf(next.lessons[0][0]))], () => choose(way)));
-          list.append(item);
-        }
-        return list;
-      }
-      function plant(id, only) {
-        const lines = document.createElementNS(SVG, 'svg');
-        lines.setAttribute('class', 'tr-lines');
-        lines.setAttribute('aria-hidden', 'true');
-        return el('section', 'tr-plant', [lines, el('div', 'tr-base', [el('h4', '', ROOTS[id]), el('span', '', F[id].ask)]), entries(F[id].options.filter(([, to]) => count(to, [id, to], only)), [id], only)]);
-      }
-
-      /* The lines are drawn behind the boxes, from the places the page gave them. */
-      function connect(plantNode) {
-        const lines = plantNode.querySelector('.tr-lines'), base = plantNode.querySelector('.tr-base'), box = plantNode.getBoundingClientRect();
-        if (!box.width) return;
-        const round = v => Math.round(v * 10) / 10;
-        const spot = x => {
-          const r = x.getBoundingClientRect();
-          return { x: (r.left + r.right) / 2 - box.left, top: r.top - box.top, bottom: r.bottom - box.top, left: r.left - box.left };
-        };
-        lines.replaceChildren();
-        lines.setAttribute('viewBox', '0 0 ' + box.width + ' ' + box.height);
-        const join = (from, list) => {
-          if (list.hidden || !list.children.length) return;
-          const a = spot(from), rail = spot(list).left + 5;
-          const first = spot(list.firstElementChild.firstElementChild).top;
-          const split = (a.bottom + first) / 2;
-          for (const item of list.children) {
-            const c = spot(item.firstElementChild), line = document.createElementNS(SVG, 'path');
-            const d = ['M', a.x, a.bottom, 'V', split];
-            // Subsequent rows use the empty left gutter, never a path through a card.
-            if (c.top > first + 1) d.push('H', rail, 'V', c.top - 13);
-            d.push('H', c.x, 'V', c.top);
-            line.setAttribute('d', d.map((v) => (typeof v === 'number' ? round(v) : v)).join(' '));
-            line.dataset.way = item.dataset.way;
-            lines.append(line);
-            const kids = item.querySelector(':scope > .tr-kids');
-            if (kids) join(item.firstElementChild, kids);
-          }
-        };
-        join(base, plantNode.querySelector(':scope > .tr-kids'));
-        light(plantNode);
-      }
-      function light(plantNode) {
-        const key = path.join('.');
-        for (const x of [...plantNode.querySelectorAll('.tr-lines path')]) {
-          const on = key === x.dataset.way || key.startsWith(x.dataset.way + '.');
-          x.classList.toggle('on', on);
-          if (on) x.parentNode.append(x); // drawn last, so nothing covers the chosen way
-        }
-      }
-      const connectAll = () => { for (const x of tree.querySelectorAll('.tr-plant')) connect(x); };
-      const watch = window.ResizeObserver ? new ResizeObserver(() => requestAnimationFrame(connectAll)) : null;
-      function choose(way) {
+      const trail = el('nav', 'tr-trail'), view = el('div', 'tr-view');
+      trail.setAttribute('aria-label', 'Your way so far');
+      const nodeAt = (way) => (way.length ? F[way[way.length - 1]] : F.start);
+      const wordFor = (way) => {
+        if (!way.length) return 'Clues';
+        const id = way[way.length - 1];
+        return way.length === 1 ? ROOTS[id] : nodeAt(way.slice(0, -1)).options.find((o) => o[1] === id)[0];
+      };
+      function open(way) {
         path = way;
-        keep();
-        mark();
-        detail.scrollTop = 0;
-        // On small screens the answer covers the lower part, so the leaf moves up.
-        if (small.matches) tree.querySelector('.tr-leaf[aria-pressed="true"]').scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        query = input.value = '';
+        window.dsaPages.note('patterns', path.join('.') || 'clues');
+        render();
+        view.lastElementChild.querySelector('h4').focus({ preventScroll: true });
       }
-      function mark() {
-        const key = path.join('.');
-        for (const item of tree.querySelectorAll('.tr-item')) {
-          const on = key === item.dataset.way || key.startsWith(item.dataset.way + '.');
-          item.classList.toggle('on', on);
-          const leaf = item.querySelector(':scope > .tr-leaf');
-          if (leaf) leaf.setAttribute('aria-pressed', String(on));
-        }
-        for (const x of tree.querySelectorAll('.tr-plant')) light(x);
-        for (const [id, b] of rootButtons) if (id === path[0] && !query && !whole) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
-        tell();
+
+      /* One card. A leaf also names its algorithm. */
+      function card(way, text, small, chosen) {
+        const next = nodeAt(way), leaf = !next.options;
+        const b = button('tr-card' + (leaf ? ' leaf' : ''), [el('span', 'tr-text', [el('b', '', rich(text)), small && el('span', '', rich(small))]), !leaf && el('i', '', '›')], () => open(way));
+        if (chosen) b.setAttribute('aria-current', 'true');
+        return el('li', '', b);
       }
-      function tell() {
-        const leaf = table.list.find((x) => x.key === path.join('.'));
-        detail.classList.toggle('empty', !leaf);
-        if (!leaf) {
-          detail.replaceChildren(el('h4', '', 'How to read it'), el('ol', 'tr-help', [
-            'Pick what the problem gives you.', 'Follow the line to the sentence that is true for your problem.', 'The last box names the algorithm. Click it to see why it fits and when it does not.'].map((t) => el('li', '', t))));
-          return;
-        }
+      function level(way, chosen) {
+        const node = nodeAt(way), title = el('h4', '', node.ask);
+        title.tabIndex = -1;
+        return el('section', 'tr-level' + (way.length ? '' : ' first'), [title, el('ol', 'tr-cards', node.options.map(([text, to]) => {
+          const next = way.concat(to), small = way.length ? !F[to].options && nameOf(F[to].lessons[0][0]) : text;
+          return card(next, way.length ? text : ROOTS[to], small, to === chosen);
+        }))]);
+      }
+      function answer(leaf) {
         const [first, ...others] = leaf.node.lessons.filter(([id]) => G.names.has(id));
-        const [slug] = C[leaf.id] || [], q = slug && data.problems[slug];
-        const n = countOf(first[0]);
+        const [slug] = C[leaf.id] || [], q = slug && data.problems[slug], n = countOf(first[0]);
         const classic = q && (() => {
           const name = q[0] + '. ' + q[1];
           if (G.vscode) return button('tr-classic', name, () => G.vscode.postMessage({ type: 'practice', slug }));
           const a = el('a', 'tr-classic', name); a.href = 'https://leetcode.com/problems/' + slug + '/'; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a;
         })();
-        detail.replaceChildren(...[
-          button('tr-close', 'Close', () => { const b = tree.querySelector('.tr-leaf[aria-pressed="true"]'); path = [path[0]]; keep(); mark(); if (b) b.focus(); }),
-          el('p', 'tr-way', leaf.said.map((t) => el('span', '', rich(t)))),
-          heading('h4', nameOf(first[0])), p(first[1], 'gd-why'),
-          el('div', 'tr-do', [button('main', 'See how it works', () => window.dsaPages.lesson(first[0])), n > 0 && button('', 'Practice · ' + n, () => window.dsaPages.go('practice', first[0]))]),
-          q && el('div', 'tr-try', [el('h5', '', 'A typical question'), classic, el('span', 'pr-level l-' + ['easy', 'medium', 'hard'][q[2]], ['Easy', 'Medium', 'Hard'][q[2]])]),
-          others.length > 0 && el('div', 'tr-more', [el('h5', '', 'Also worth a look'), el('ol', '', others.map(([id, why]) => el('li', '', G.lessonButton(id, '', why))))]),
-          el('div', 'gd-call check', [el('h5', '', 'When this is wrong'), p(leaf.node.check)]),
-        ].filter(Boolean));
+        const title = heading('h4', nameOf(first[0]));
+        title.tabIndex = -1;
+        return el('section', 'tr-answer', [
+          el('div', 'tr-main', [title, p(first[1], 'gd-why'),
+            el('div', 'tr-do', [button('main', 'See how it works', () => window.dsaPages.lesson(first[0])), n > 0 && button('ls-link', 'Practice · ' + n, () => window.dsaPages.go('practice', first[0]))]),
+            el('div', 'gd-call check', [el('h5', '', 'When this is wrong'), p(leaf.node.check)])]),
+          el('div', 'tr-also', [
+            q && el('div', 'tr-try', [el('h5', '', 'A typical question'), classic, el('span', 'pr-level l-' + ['easy', 'medium', 'hard'][q[2]], ['Easy', 'Medium', 'Hard'][q[2]])]),
+            others.length > 0 && el('div', 'tr-more', [el('h5', '', 'Also worth a look'), el('ol', '', others.map(([id, why]) => el('li', '', G.lessonButton(id, '', why))))])])]);
+      }
+
+      /* The parents stay above their children while both fit the window. Otherwise the children get all of it. */
+      const over = () => page.scrollHeight > page.clientHeight + 1 || document.documentElement.scrollHeight > window.innerHeight + 1;
+      function settle() {
+        if (!root.isConnected) return;
+        const above = view.children.length > 1 && view.firstElementChild, below = view.lastElementChild;
+        below.classList.toggle('hung', Boolean(above)); // its spacing counts in the measurement
+        root.classList.remove('tight', 'tiny');
+        if (above) above.hidden = false;
+        if (above && over()) { above.hidden = true; below.classList.remove('hung'); }
+        if (over()) root.classList.add('tight');
+        if (over()) root.classList.add('tiny');
+        const from = above && !above.hidden && above.querySelector('[aria-current]');
+        below.classList.remove('stem');
+        if (!from) return;
+        const r = from.getBoundingClientRect(), v = below.getBoundingClientRect();
+        const clear = ![...above.querySelectorAll('.tr-card')].some((c) => { const k = c.getBoundingClientRect(); return k.top > r.bottom && k.left < r.right && k.right > r.left; });
+        below.classList.toggle('stem', clear); // no line through another card
+        below.style.setProperty('--from', (r.left + r.right) / 2 - v.left + 'px');
       }
       function render() {
         const found = query.trim() ? core.search(table, query) : null;
-        all.setAttribute('aria-pressed', String(whole && !found));
         said.hidden = !found;
-        if (found) said.textContent = found.mode === 'all' ? found.hits.length + (found.hits.length === 1 ? ' branch fits' : ' branches fit') : found.hits.length ? 'No branch has all these words. These come closest, so check the sentences yourself.' : 'No branch uses these words. Pick what the problem gives you and follow the sentences.';
-        const only = found && found.hits.length ? found.hits.map((x) => x.key) : null;
-        const shown = only ? start.filter(([, id]) => only.some((k) => k.startsWith(id + '.'))) : whole ? start : start.filter(([, id]) => id === path[0]);
-        tree.replaceChildren(...shown.map(([, id]) => plant(id, only)));
-        if (watch) { watch.disconnect(); watch.observe(tree); } else requestAnimationFrame(connectAll);
-        mark();
+        root.classList.toggle('found', Boolean(found));
+        root.classList.toggle('deep', path.length > 0 && !found);
+        if (found) {
+          const seen = new Set(), hits = found.hits.filter((x) => !seen.has(x.id) && seen.add(x.id)), most = hits.slice(0, 9);
+          said.textContent = found.mode === 'all' ? (hits.length === 1 ? 'One method fits' : hits.length + ' methods fit') + (hits.length > most.length ? '. The first ' + most.length + ' are shown: one more word narrows it down.' : '') : hits.length ? 'No method has all these words. These come closest.' : 'No method uses these words. Choose what the problem gives you instead.';
+          trail.hidden = true;
+          view.replaceChildren(hits.length ? el('section', 'tr-level', el('ol', 'tr-cards', most.map((x) => {
+            const last = x.said[x.said.length - 1], ask = x.asks[x.asks.length - 1];
+            return card(x.path, nameOf(x.node.lessons[0][0]), /^(yes|no)\b/i.test(last) ? ask + ' ' + last : last);
+          }))) : level([]));
+          settle();
+          return;
+        }
+        trail.hidden = false;
+        trail.replaceChildren(button('ls-link', 'Pattern tree', () => window.dsaPages.go('patterns')), ...[[], ...path.map((x, i) => path.slice(0, i + 1))].map((way) => {
+          if (way.length === path.length) { const here = el('span', '', rich(wordFor(way))); here.setAttribute('aria-current', 'step'); return here; }
+          return button('ls-link', rich(wordFor(way)), () => open(way));
+        }));
+        const leaf = !nodeAt(path).options && table.list.find((x) => x.key === path.join('.'));
+        view.replaceChildren(...[path.length > 0 && level(path.slice(0, -1), path[path.length - 1]), leaf ? answer(leaf) : level(path)].filter(Boolean));
+        settle();
       }
-      input.addEventListener('input', () => { query = input.value; whole = false; render(); });
-      const moved = () => { if (root.isConnected) render(); };
-      slim.addEventListener('change', moved);
+      input.addEventListener('input', () => { query = input.value; render(); });
+      window.addEventListener('resize', settle);
+      const top = G.head('Find by problem clues', 'Choose what is true for your problem, one step at a time.');
+      top.append(el('div', 'tr-field', [label, input]));
       render();
-      root.append(G.head('Pattern tree', 'Which algorithm does this problem want? Start with what you are given and follow the sentences that are true.'),
-        el('div', 'tr-bar', [el('div', 'tr-field', [label, input]), all]), first, said, body);
-      root.leave = () => { slim.removeEventListener('change', moved); if (watch) watch.disconnect(); };
+      root.append(top, trail, said, view);
+      // Measured as soon as the page holds it, before the first picture is drawn.
+      queueMicrotask(settle);
+      root.leave = () => window.removeEventListener('resize', settle);
       return root;
     };
   }

@@ -247,3 +247,13 @@ html[data-theme=eva] {--star-light:255 92 66;--star-gold:206 62 68;--star-pale:2
   #page .hm .ls-tools .ls-link {min-height:32px}
   #page .hm .ls-route {padding:9px 0}
 }
+
+/* Two or three understood lessons a day. */
+.ls-review {margin-right:auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px;font-size:15px}
+.ls-review b {color:var(--bone);font-weight:600}
+@media(max-width:800px) {
+  .ls-review {gap:0 14px;font-size:14px;width:100%}
+  #page .hm .ls-review .ls-link {overflow:hidden;text-overflow:ellipsis;max-width:42%}
+  .ls-review .ls-link:nth-of-type(3) {display:none}
+  #page .hm .ls-footer:has(.ls-review) {row-gap:0;padding-top:2px}
+}
