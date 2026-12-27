@@ -504,6 +504,8 @@
   },
   "license": "MIT",
   "icon": "media/icon.png",
+  "galleryBanner": { "color": "#0e0d10", "theme": "dark" },
+  "homepage": "https://github.com/Kiyotaka6433/dsa-lodestar#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/Kiyotaka6433/dsa-lodestar.git"
