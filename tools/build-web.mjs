@@ -43,6 +43,13 @@ base = base.replace(/(href|src)="([\w-]+\.(?:css|js|svg))"/g, (_, a, f) => `${a}
 base = must(base, /<title>[\s\S]*?<meta property="og:type"[^>]*>\n/, '<!--HEAD-->\n');
 base = base.replace(/href="#(\w+)" data-go/g, (_, p) => `href="${p === 'home' ? '/' : '/' + p + '/'}" data-go`);
 
+// Visitor counts for the hosted site only (Cloudflare Web Analytics: totals, no cookies). Without a token nothing is added.
+if (config.analytics) {
+  if (!/^[0-9a-f]{32}$/.test(config.analytics)) throw new Error('"analytics" in site.config.json must be a Cloudflare Web Analytics token');
+  base = must(base, "script-src 'self';", "script-src 'self' https://static.cloudflareinsights.com; connect-src https://cloudflareinsights.com;");
+  base = must(base, '</body>', `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${config.analytics}"}'></script>\n</body>`);
+}
+
 function page(to, { title, about, picture = 'home', body = '', hide = false }) {
   const image = existsSync(path.join(out, 'previews', picture + '.jpg')) ? picture : 'home', has = site && existsSync(path.join(out, 'previews', image + '.jpg'));
   const head = [`<title>${esc(title)}</title>`, `<meta name="description" content="${esc(about)}">`, `<meta property="og:title" content="${esc(title)}">`, `<meta property="og:description" content="${esc(about)}">`,
