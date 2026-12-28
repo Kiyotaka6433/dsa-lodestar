@@ -68,10 +68,7 @@
   const center = shell.querySelector('.center');
   const drawing = center.querySelector('.stage-frame');
   const fit = new ResizeObserver(() => requestAnimationFrame(() => {
-    if(narrow.matches || !center.clientHeight) return;
-    const others = [...center.children].filter(x=>x!==drawing && !x.classList.contains('pr') && x.offsetHeight);
-    const used = others.reduce((sum,x)=>sum+x.offsetHeight,4) + others.length * parseFloat(getComputedStyle(center).rowGap);
-    center.style.setProperty('--drawing-height',Math.max(240,center.clientHeight-used)+'px');
+    if(!narrow.matches && !window.dsaPlayer.playing()) window.dsaPlayer.makeRoom();
   }));
   for(const node of [center,...center.children]) if(node!==drawing) fit.observe(node);
   const open = key => shell.classList.contains('view-' + key);
@@ -223,7 +220,7 @@
 
   // The last step says what to do next. It takes the place of controls that have no use there.
   const player=window.dsaPlayer, transport=shell.querySelector('.transport');
-  const predict=[...shell.querySelectorAll('.pl-tools button')].find(b=>b.textContent==='Predict');
+  const predict=shell.querySelector('.pl-toggle');
   const offered=()=>{try{return localStorage.getItem('dsa-predict-offered')==='1';}catch(e){return true;}};
   let watched=false, offer=false;
   const next=el('div','what-next');

@@ -62,14 +62,11 @@ test('history lists only real changes and starts where the item first appears', 
   }
 });
 
-test('changed variables, heat and series agree with the steps', () => {
+test('changed variables and series agree with the steps', () => {
   assert.deepEqual(play.changedVars({ vars: [['i', '1'], ['j', '2']] }, { vars: [['i', '1'], ['j', '3'], ['k', '0']] }), [{ name: 'j', from: '2', to: '3' }, { name: 'k', from: null, to: '0' }]);
   for (const [a, steps] of runs) {
-    const h = play.heat(steps);
-    assert.equal(h.length, steps.length, a.id);
-    assert.deepEqual(h[0], { values: 0, marks: 0, vars: 0 });
     for (const s of play.series(steps)) {
-      assert.equal(s.values.length, steps.length);
+      assert.equal(s.values.length, steps.length, a.id);
       s.values.forEach((v, i) => { if (v !== null) assert.equal(String(v), String(Number(new Map(steps[i].vars).get(s.name)))); });
     }
   }

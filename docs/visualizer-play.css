@@ -1,4 +1,4 @@
-/* Hands-on tools for the stage: inspect, predict, watch, drag and zoom, change strip. Loaded after visualizer.css. */
+/* Hands-on tools for the stage: inspect, predict, watch, drag and zoom. Loaded after visualizer.css. */
 .pl-sr { position: fixed; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Tools */
@@ -83,21 +83,9 @@
 .pl-spark .veil { fill: var(--plug); }
 .pl-spark .now { stroke: var(--magi); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 
-/* Change strip */
-.pl-heat { display: flex; align-items: stretch; height: 34px; margin-top: 8px; border-bottom: 1px solid var(--seam); cursor: pointer; touch-action: none; }
-.pl-heat i { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; border-right: 1px solid transparent; background-clip: padding-box; opacity: .55; }
-.pl-heat i[data-pl-past] { opacity: .9; }
-.pl-heat i:hover { background-color: var(--armor); opacity: 1; }
-.pl-heat i[data-pl-now] { opacity: 1; background-color: color-mix(in srgb, var(--magi) 30%, var(--plug)); box-shadow: 0 2px 0 var(--magi); }
-.pl-heat u { display: block; flex: none; text-decoration: none; }
-.h-values { background: var(--unit08); }
-.h-marks { background: var(--atfield); }
-.h-vars { background: var(--lcl); }
-
 @media (max-width: 520px) {
   .pl-tools { margin-left: 0; width: 100%; }
   .pl-tools button, .pl-options button, .pl-chip, .pl-dock-head button { min-height: 36px; }
-  .pl-tools .pl-toggle { margin-left: auto; }
   .pl-dock-head { flex-wrap: wrap; }
   .pl-dock-head span { order: 3; flex: 1 0 100%; white-space: normal; }
   .pl-dock-head button { margin-left: auto; }

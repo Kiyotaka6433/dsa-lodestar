@@ -1,4 +1,4 @@
-// Hands-on tools for the stage: inspect, predict, watch, drag and zoom, and the change strip.
+// Hands-on tools for the stage: inspect, predict, watch, drag and zoom.
 // Loaded after visualizer.js; the page must work without it. It reads steps from window.dsaPlayer and never writes them.
 // The page redraws the stage itself, so this file only adds data-pl-* attributes and inline styles there, never children.
 (function () {
@@ -116,29 +116,6 @@
       return out;
     }
 
-    // How much each step changes: values written, marks moved, variables changed.
-    function heat(steps) {
-      let prev = null;
-      return steps.map((s) => {
-        const h = { values: 0, marks: 0, vars: 0 };
-        const maps = s.view.map((p) => new Map(itemsOf(p).map((x) => [x.key, x])));
-        if (prev) {
-          maps.forEach((m, k) => {
-            const old = prev.maps[k] || new Map();
-            for (const [key, x] of m) {
-              const o = old.get(key);
-              if (!o || o.value !== x.value || o.tag !== x.tag) h.values++;
-              if ((o ? o.state : '') !== x.state) h.marks++;
-            }
-            for (const key of old.keys()) if (!m.has(key)) h.values++;
-          });
-          h.vars = changedVars(prev.s, s).length;
-        }
-        prev = { maps, s };
-        return h;
-      });
-    }
-
     function changedVars(a, b) {
       if (!a || !b) return [];
       const old = new Map(a.vars);
@@ -237,7 +214,7 @@
       return best;
     }
 
-    return { itemsOf, connections, related, history, heat, changedVars, series, question, edgeShape, edgeDistance, numberOf, shuffled };
+    return { itemsOf, connections, related, history, changedVars, series, question, edgeShape, edgeDistance, numberOf, shuffled };
   }
 
   /* ====================================================================== */
@@ -261,7 +238,7 @@
     };
     const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 
-    const run = { first: null, steps: [], heat: null, series: [] };
+    const run = { first: null, steps: [], series: [] };
     const ui = { hover: null, pin: null, roving: null, moving: false, moved: new Map(), zoom: new Map(), predict: false, asked: null, streak: 0, right: 0, total: 0, best: 0, feedback: null };
     try { ui.best = Math.max(0, parseInt(localStorage.getItem('dsa-predict-best'), 10) || 0); } catch (e) { /* storage may be blocked */ }
 
@@ -282,9 +259,9 @@
       button('Fit', 'Fit the whole drawing (0)', fitAll), resetButton);
     netTools.children[0].setAttribute('aria-label', 'Zoom out');
     netTools.children[1].setAttribute('aria-label', 'Zoom in');
-    tools.append(netTools, predictButton);
+    tools.append(netTools);
     const bar = document.querySelector('.stage-bar');
-    if (bar) bar.append(tools); else stage.before(tools);
+    if (bar) { bar.prepend(predictButton); bar.append(tools); } else { stage.before(tools); tools.append(predictButton); }
 
     const tip = el('div', 'pl-tip', null, { 'aria-hidden': 'true' });
     tip.hidden = true;
@@ -299,11 +276,6 @@
     ask.hidden = true;
     const note = $('note');
     if (note) note.before(ask);
-
-    const strip = el('div', 'pl-heat', null, { role: 'slider', tabindex: '0', 'aria-label': 'What each step changes', 'aria-valuemin': '1' });
-    strip.title = '';
-    const row = document.querySelector('.scrub-row');
-    if (row) row.before(strip);
 
     const sparks = el('div', 'pl-sparks', null, { role: 'group', 'aria-label': 'Variables over time' });
     if ($('vars')) $('vars').after(sparks);
@@ -951,77 +923,19 @@
       });
     }
 
-    /* ---------- change strip ---------- */
-    let bins = [];
-    function buildHeat() {
-      strip.textContent = '';
-      strip.hidden = run.steps.length < 2;
-      const n = run.steps.length;
-      const width = Math.max(1, strip.clientWidth || 600);
-      const count = Math.min(n, Math.max(1, Math.floor(width / 3)));
-      bins = Array.from({ length: count }, () => ({ values: 0, marks: 0, vars: 0 }));
-      run.heat.forEach((h, i) => { const b = bins[Math.floor((i * count) / n)]; for (const k of ['values', 'marks', 'vars']) b[k] = Math.max(b[k], h[k]); });
-      const top = {};
-      for (const k of ['values', 'marks', 'vars']) top[k] = Math.max(1, ...bins.map((b) => b[k]));
-      for (const b of bins) {
-        const col = el('i');
-        for (const k of ['values', 'marks', 'vars']) { const x = el('u', 'h-' + k); x.style.height = b[k] ? (6 + 24 * Math.sqrt(b[k] / top[k])).toFixed(1) + '%' : '0'; col.append(x); }
-        strip.append(col);
-      }
-      strip.setAttribute('aria-valuemax', String(n));
-    }
-    const heatText = (i) => { const h = run.heat[i]; const t = [h.values && plural(h.values, 'value'), h.marks && plural(h.marks, 'mark'), h.vars && plural(h.vars, 'variable')].filter(Boolean); return t.length ? t.join(', ') + ' changed' : 'nothing changed'; };
-    function drawHeat() {
-      const at = player.index(), n = run.steps.length;
-      if (!run.heat || !bins.length) return;
-      const k = Math.floor((at * bins.length) / n);
-      Array.from(strip.children).forEach((x, i) => { x.toggleAttribute('data-pl-now', i === k); x.toggleAttribute('data-pl-past', i < k); });
-      strip.setAttribute('aria-valuenow', String(at + 1));
-      strip.setAttribute('aria-valuetext', 'Step ' + (at + 1) + ', ' + heatText(at));
-    }
-    const stripStep = (e) => { const r = strip.getBoundingClientRect(); return Math.max(0, Math.min(run.steps.length - 1, Math.floor(((e.clientX - r.left) / r.width) * run.steps.length))); };
-    let scrubbing = false;
-    strip.addEventListener('pointermove', (e) => {
-      if (!run.heat) return;
-      const i = stripStep(e);
-      if (scrubbing) player.go(i);
-      const hidden = ui.predict && i > player.index(); // no peeking
-      tip.className = 'pl-tip wide';
-      tip.textContent = '';
-      tip.append(el('strong', '', 'Step ' + (i + 1)), el('div', 'soft', hidden ? 'Hidden while you predict' : heatText(i)));
-      if (!hidden) tip.append(el('div', '', run.steps[i].note));
-      tip.hidden = false;
-      const r = strip.getBoundingClientRect(), t = tip.getBoundingClientRect();
-      tip.style.left = Math.max(6, Math.min(innerWidth - t.width - 6, e.clientX - t.width / 2)) + 'px';
-      tip.style.top = Math.max(4, r.top - t.height - 8) + 'px';
-    });
-    strip.addEventListener('pointerdown', (e) => { if (e.button !== 0 || !run.heat) return; scrubbing = true; try { strip.setPointerCapture(e.pointerId); } catch (err) { /* the pointer may be gone */ } player.go(stripStep(e)); });
-    for (const t of ['pointerup', 'pointercancel']) strip.addEventListener(t, () => { scrubbing = false; });
-    strip.addEventListener('pointerleave', hideTip);
-    // Left, right, Home and End are the page's own keys. These two jump between steps that write a value.
-    strip.addEventListener('keydown', (e) => {
-      if ((e.key !== 'PageDown' && e.key !== 'PageUp') || !run.heat) return;
-      e.preventDefault();
-      const d = e.key === 'PageDown' ? 1 : -1;
-      for (let i = player.index() + d; i >= 0 && i < run.heat.length; i += d) if (run.heat[i].values) { player.go(i); return; }
-    });
-    if (typeof ResizeObserver !== 'undefined') { let w = 0, wait = 0; new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(() => { if (run.heat && live() && Math.abs(strip.clientWidth - w) > 8) { w = strip.clientWidth; buildHeat(); drawHeat(); } }, w ? 120 : 0); }).observe(strip); }
-
     /* ---------- after every drawn step ---------- */
     function decorate() {
       const ready = live();
-      for (const x of [tools, strip, sparks]) x.hidden = !ready;
+      for (const x of [tools, predictButton, sparks]) x.hidden = !ready;
       if (!ready) { ui.pin = null; ui.hover = null; hideTip(); drawDock(); drawAsk(); map = new Map(); cards = []; run.first = null; return; }
       if (run.first !== player.step(0)) {
         // A new lesson or new input. Pins, moved nodes and zoom belong to the old one.
         run.first = player.step(0);
         run.steps = Array.from({ length: player.total() }, (_, i) => player.step(i));
-        run.heat = core.heat(run.steps);
         run.series = core.series(run.steps, 6);
         ui.pin = null; ui.hover = null; ui.roving = null; ui.moved.clear(); ui.zoom.clear(); ui.feedback = null; ui.streak = 0; ui.right = 0; ui.total = 0;
         hideTip();
         buildSparks();
-        buildHeat();
       }
       const focused = document.activeElement && stage.contains(document.activeElement) && document.activeElement !== stage;
       index();
@@ -1038,8 +952,6 @@
       drawDock();
       drawVars();
       sparks.hidden = !run.series.length;
-      strip.hidden = run.steps.length < 2;
-      drawHeat();
       drawAsk();
     }
     document.addEventListener('viz:step', decorate);

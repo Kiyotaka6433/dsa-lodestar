@@ -64,8 +64,6 @@ html:not([data-theme=eva]) .shell .nt-link[aria-current] {color:var(--violet,#76
 .pane-close:hover {color:var(--unit01)}
 #algo-form h3 {display:flex;align-items:center}
 .shell .lesson-nav {flex-wrap:wrap}
-.lesson-nav .pane-toggle {color:var(--unit01);--edge:var(--unit01);font-weight:600}
-.lesson-nav .pane-toggle[aria-pressed=true] {--fill:var(--unit01);color:var(--plug)}
 .shell[data-mode=algo]:not([data-page]) #topic-notes {display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto}
 /* The whole panel scrolls under its tabs, so a low window still shows a full page of reading. */
 #topic-notes .nt-body {flex:1 0 auto;overflow:visible}
@@ -135,7 +133,6 @@ html[data-theme=dark]{--violet:#ffca59}
 .shell .lesson-nav button {min-height:31px}
 html:not([data-theme=eva]) .lesson-nav .pr-jump {--fill:var(--cage);--edge:var(--seam)}
 html:not([data-theme=eva]) .site-nav a:hover {background:none;color:var(--unit01)}
-html:not([data-theme=eva]) .lesson-nav .pane-toggle:hover {--fill:var(--unit01);color:var(--plug)}
 
 #page .ls-route:hover {background:color-mix(in srgb,var(--unit01) 5%,transparent)}
 .ls-copy .hm-do {align-items:center;gap:22px}
@@ -209,9 +206,13 @@ html[data-theme=dark] .map-parent .ls-icon {color:#25243a;fill:#25243a}
   #page .ls-intro .hm-do .ls-link {font-size:14px}
   .ls-copy .hm-do button {width:auto}
 }
-.star-link {display:inline-flex;align-items:center;gap:7px;flex:none;min-height:34px;padding:0 12px;border:1px solid var(--seam);border-radius:9px;background:var(--plug);color:var(--white);font:600 14px system-ui,sans-serif;text-decoration:none}
+.star-link {display:inline-flex;align-items:center;gap:7px;flex:none;min-height:34px;padding:0 13px;border:1px solid var(--star-edge);border-radius:9px;background:var(--star-fill);color:var(--star-ink);font:600 14px system-ui,sans-serif;text-decoration:none}
 .star-link[hidden] {display:none}
-.star-link:hover,.star-link:focus-visible {border-color:var(--unit01);color:var(--unit01)}
+.star-link {--star-fill:#f2c75c;--star-edge:#c4922c;--star-ink:#43183a;transition:background-color .16s,box-shadow .16s}
+html[data-theme=dark] .star-link {--star-fill:#d3a03c;--star-edge:#f0c667;--star-ink:#1b1408}
+html[data-theme=eva] .star-link {--star-fill:#b8964a;--star-edge:#d9bb74;--star-ink:#0c0a11;border-radius:0}
+.star-link:hover {background:color-mix(in srgb,var(--star-fill) 82%,#fff);box-shadow:0 2px 0 var(--star-edge)}
+.star-link:focus-visible {outline:2px solid var(--unit01);outline-offset:2px}
 .star-link svg {width:17px;height:17px}
 @media(max-width:1239px) {.star-link {width:36px;padding:0;justify-content:center} .star-link span {display:none}}
 

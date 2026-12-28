@@ -15,63 +15,77 @@
     // parts: a title and lesson ids in reading order. A star marks the essential path.
     const STAGES = [
       { id: 'arrays', label: 'Arrays', title: 'Arrays and sorting', needs: [],
+        what: 'An array keeps values side by side, so you can jump to any position at once. Sorting puts those values in order, which makes many later questions easy to answer.',
         why: 'Every later bound is a count of array reads and writes, so the counting starts here. Merge sort and quicksort also bring the two moves that return in every stage: solve halves and combine them, or fix one element and split around it.',
         gate: 'Why does merge sort cost Θ(n log n) on every input while quicksort does not, and which of the two keeps equal keys in order?',
         parts: [['Scan and swap', '*linear-search *insertion bubble selection shell-sort'], ['Divide', '*merge *quick'], ['Sort without comparing', '*counting-sort radix-sort bucket-sort cyclic-sort'], ['Rearrange in place', '*dutch-flag *rotate-array *next-permutation spiral-matrix fisher-yates']] },
       { id: 'hashing', label: 'Hashing', title: 'Hashing, prefix sums and bits', needs: ['arrays'],
+        what: 'A hash table finds a stored value directly, without searching for it. A prefix sum stores the total up to each position, so the sum of any range is one subtraction. Bits let one number hold many yes-or-no answers.',
         why: 'All of these trade memory for a second pass. A table answers "seen before?" without a scan, a prefix array turns a range sum into one subtraction, and XOR cancels pairs without storing them. Later stages use them as ready parts.',
         gate: 'Count the subarrays with sum k when negative numbers are allowed. Why does a sliding window fail there, and what does the hash map hold instead?',
         parts: [['Tables', '*frequency *hash-probing mex *majority-vote'], ['Prefix and difference', '*prefix-sums *difference-array *prefix-2d difference-2d compression'], ['Bits', '*popcount *single-number two-singles'], ['Streams', 'reservoir-sampling']] },
       { id: 'pointers', label: 'Pointers', title: 'Two pointers and binary search', needs: ['arrays', 'hashing'],
+        what: 'Two pointers are two positions that move through the data and never go back. Binary search looks at the middle of a sorted range and throws away the half that cannot hold the answer.',
         why: 'Both rest on one property, monotonicity: when a comparison rules out a whole block of candidates, the block never has to be read. Learn to name the property first. The loop follows from it.',
         gate: 'State the invariant of your binary search in one sentence. Does it still hold for an empty array, and when every element is smaller than the target?',
         parts: [['Two ends', '*two-pointers *container-water *trapping-rain'], ['Window', '*sliding-window'], ['Halving', '*binary-search *answer-search *quickselect ternary-search']] },
       { id: 'stacks', label: 'Stacks', title: 'Linked lists, stacks and queues', needs: ['arrays', 'hashing'],
+        what: 'A linked list is a chain in which each item points to the next one. A stack gives back the newest item first, like a pile of plates. A queue gives back the oldest first, like a line at a counter.',
         why: 'A linked list gives up indexing to get O(1) splicing. Stacks and queues give up everything except one end, and that restriction is what makes them provable: a stack holds the work that is still open, in order. The next stage hides the same stack inside recursion.',
         gate: 'A monotonic stack has a while loop inside a for loop. Why is the total O(n), and which index does each pop settle?',
         parts: [['Links', '*reverse-list *floyd-cycle *doubly-linked-list'], ['Stacks', '*stack *brackets *min-stack *monotonic-stack *histogram-rectangle zero-rectangle expression'], ['Queues', '*queue *min-queue'], ['Built from both', '*lru-cache lfu-cache']] },
       { id: 'trees', label: 'Trees', title: 'Recursion, trees and heaps', needs: ['stacks'],
+        what: 'Recursion solves a problem by solving smaller copies of it. A tree has that shape: every node is the top of a smaller tree. A heap is a tree that always keeps its smallest or largest value on top.',
         why: 'A tree is the shape of a recursive call. Once a function can assume that its two subtrees are solved, tree DP, divide and conquer and segment trees are the same habit with other data. A heap is a tree that keeps only the order it needs.',
         gate: 'Which traversal can compute subtree heights, and why can preorder not do it without a second visit?',
         parts: [['Traversals', '*tree-preorder *tree-inorder *tree-postorder *tree-levelorder morris-inorder'], ['Answers from subtrees', '*tree-diameter *lca *tree-serialize'], ['Search trees and tries', '*bst-insert *trie trie-xor'], ['Heaps', '*heap *heapsort *top-k *merge-k-lists *running-median sliding-median sliding-mode huffman']] },
       { id: 'choice', label: 'Choice', title: 'Backtracking and greedy', needs: ['trees'],
+        what: 'Backtracking tries a choice, goes on, and takes the choice back when it leads nowhere. Greedy takes the choice that looks best now and never takes it back.',
         why: 'These are the two extremes of making choices. Backtracking walks the whole decision tree and undoes each step. Greedy walks one path and needs a proof, usually an exchange argument, that no other path does better. Dynamic programming sits between them, so both ends come first.',
         gate: 'Sort intervals by start instead of by end. Give the smallest input where the greedy choice loses.',
         parts: [['Enumerate', '*subsets *permutations combinations *combination-sum *bracket-generation gray-code submasks'], ['Prune', '*word-search *n-queens sudoku graph-coloring meet-middle'], ['Greedy with a proof', '*interval-scheduling *merge-intervals *meeting-rooms *jump-game *gas-station deadline-admission smith-rule johnson-rule']] },
       { id: 'graphs', label: 'Graphs', title: 'Graph traversal', needs: ['stacks', 'trees'],
+        what: 'A graph is a set of points, called nodes, joined by lines, called edges. Traversal means visiting every node you can reach exactly once: level by level (BFS), or one path to its end first (DFS).',
         why: 'A graph is a tree that may return to where it was, so the only new idea is the visited mark. The order of the frontier then decides what you learn: a queue gives distances in edges, a stack gives finishing times, in-degrees give a valid order.',
         gate: 'Why must BFS mark a node when it enters the queue and not when it leaves? Which bound breaks otherwise?',
         parts: [['Two frontiers', '*graph-bfs *graph-dfs *bfs *dfs *islands *components *multi-source-bfs bidirectional-bfs'], ['Structure', '*bipartite *directed-cycle *topo-sort *dag-longest-path critical-path functional-graph graph-girth euler-path de-bruijn'], ['Merging sets', '*union-find']] },
       { id: 'paths', label: 'Paths', title: 'Shortest paths and spanning trees', needs: ['graphs', 'trees'],
+        what: 'When each edge has a cost, a shortest path is the cheapest way from one node to another. A spanning tree joins all nodes without a circle; the minimum one does it at the lowest total cost.',
         why: 'Weights break BFS, because fewer edges no longer means cheaper. Each algorithm here repairs that under one assumption, and the assumption picks the algorithm: weights of 0 and 1, no negative edge, a bound on edges, or all pairs at once.',
         gate: 'Build three nodes and one negative edge for which Dijkstra with a visited set returns a wrong distance.',
         parts: [['One source', '*sparse-dijkstra *dijkstra *zero-one-bfs *bellman-ford negative-cycle pape a-star'], ['All pairs', '*floyd-warshall johnson-apsp'], ['Spanning trees', '*kruskal *prim boruvka second-mst kruskal-reconstruction']] },
       { id: 'dp', label: 'DP', title: 'Dynamic programming', needs: ['choice', 'graphs'],
+        what: 'Dynamic programming splits a problem into smaller ones that keep coming back, solves each of them once, and stores the answer for later use.',
         why: 'Dynamic programming is a longest or shortest path through a DAG of states. The work is to choose a state that forgets everything the future does not need. Then the cost is the number of states times the choices in each.',
         gate: 'In 0/1 knapsack with one array, why does the capacity loop run downwards? What problem does the upward loop solve?',
         parts: [['One dimension', '*fibonacci *house-robber *kadane *stock-states *word-break'], ['Knapsack family', '*coin-change *subset-sum *knapsack'], ['Two sequences and grids', '*grid-paths *lcs *edit-distance distinct-subsequences common-substring regex-matching'], ['Subsequences', '*lis lis-reconstruct *palindrome-subsequence'], ['Intervals', '*range-dp matrix-chain burst-balloons egg-drop'], ['Trees', '*tree-dp rerooting tree-painting'], ['Masks, digits, profiles', '*bitmask-dp hamiltonian-path digit-dp profile-tiling']] },
       { id: 'ranges', label: 'Ranges', title: 'Range queries and faster DP', needs: ['trees', 'dp', 'hashing'],
+        what: 'A range query asks about one part of an array, such as the sum or minimum from position l to r. These structures answer it quickly even when the values change. Some of them also speed up dynamic programming.',
         why: 'Prefix sums die at the first update. These structures store answers for blocks, so an update touches O(log n) blocks and a query joins O(log n) of them. The only demand is that two block answers can be combined. The same structures then remove a factor of n from many DP transitions.',
         gate: 'Which property must an operation have for a sparse table to answer in O(1), and why does sum not have it?',
         parts: [['Core structures', '*fenwick *segment-tree *lazy-segment-tree *sparse-table fenwick-updates segment-tree-descent fenwick-2d dynamic-segment-tree segment-tree-beats'], ['Order inside a range', 'merge-sort-tree persistent-tree wavelet-tree cartesian-rmq interval-tree'], ['Blocks and offline order', 'sqrt-decomposition sqrt-tree mos-algorithm cdq parallel-binary-search'], ['Sweeps', 'segment-union rectangle-union'], ['Faster transitions', 'sum-over-subsets divide-conquer-dp knuth-dp convex-hull-trick li-chao slope-trick aliens-trick']] },
       { id: 'strings', label: 'Strings', title: 'Strings', needs: ['arrays', 'hashing', 'dp'],
+        what: 'A string is a row of characters. The central question is where a pattern occurs in a text, and how to find it without comparing the same characters again and again.',
         why: 'Naive matching forgets what it has just compared. Each algorithm here keeps a different summary of the text already read: a hash, a border length, a palindrome radius, or an automaton of all suffixes.',
         gate: 'After a mismatch KMP never moves the text pointer back. What exactly does the prefix function promise about the characters it skips?',
         parts: [['One pattern', '*rabin-karp *kmp *z-function horspool'], ['Many patterns, sets', 'aho-corasick set-hashing bloom-filter'], ['Palindromes', '*manacher even-manacher palindromic-tree'], ['All suffixes', 'suffix-array suffix-automaton suffix-tree'], ['Rotations and repeats', 'minimal-rotation lyndon repetitions']] },
       { id: 'numbers', label: 'Numbers', title: 'Number theory, counting and games', needs: ['arrays', 'dp'],
+        what: 'Number theory studies whole numbers: divisors, primes and remainders. Counting finds how many ways there are without listing them. Game theory decides who wins when both players play perfectly.',
         why: 'When n reaches 10^18 no loop over n survives, and the answer has to come from structure: divisibility, a closed form, a repeated squaring. Counting problems then ask for the result modulo a prime, which is why inverses belong here.',
         gate: 'Why does a^(p−2) invert a modulo a prime p, and what does it return when p divides a?',
         parts: [['Divisors and primes', '*gcd *extended-gcd *sieve *trial-prime *factorization divisors totient linear-sieve totient-sieve segmented-sieve mobius'], ['Modular arithmetic', '*binary-power *inverse congruence diophantine crt garner factorial-mod fermat-test miller-rabin pollard-rho primitive-root discrete-log discrete-root montgomery factoring-exponentiation'], ['Counting', '*binomial *catalan *stars-bars *inclusion-exclusion factorial-power lucas burnside bishops labeled-graphs'], ['Linear recurrences', '*matrix-recurrence'], ['Games', '*nim grundy game-graph alpha-beta josephus puzzle-parity']] },
       { id: 'networks', label: 'Networks', title: 'Connectivity, flows and tree machinery', needs: ['paths', 'ranges'],
+        what: 'Connectivity asks what falls apart when one node or edge is removed. A flow sends as much as possible from a source to a target through edges of limited capacity. Tree machinery answers questions about paths in a tree.',
         why: 'Contest and advanced interview material. Low links find what a single failure would cut. Flow turns matching, covering and cutting into one problem. Path decompositions let the range structures of stage 10 work on trees.',
         gate: 'Why must a flow residual graph contain reverse edges? Give a network where a greedy first path blocks the optimum without them.',
         parts: [['Weak points and components', '*bridges *articulation biconnected block-cut-tree *tarjan-scc scc condensation *two-sat strong-orientation online-bridges offline-deletion'], ['Flow', '*max-flow ford-fulkerson dinic push-relabel preflow mpm flow-demands min-cost-flow project-selection edge-connectivity vertex-connectivity stoer-wagner'], ['Matching', '*kuhn hopcroft-karp konig-cover path-cover hungarian stable-matching'], ['Paths in trees', '*binary-lifting *euler-tour tarjan-lca fcb-lca heavy-light centroid-decomposition small-to-large painted-path virtual-tree sqrt-queries link-cut-tree'], ['Tree shape', 'prufer tree-isomorphism kirchhoff fixed-walk-count fixed-walk-cost steiner-tree'], ['Balanced trees', 'treap avl red-black-tree splay-tree b-tree skip-list randomized-heap']] },
       { id: 'geometry', label: 'Geometry', title: 'Geometry, transforms and numerics', needs: ['numbers', 'pointers'],
+        what: 'Geometry here means computing with points, lines and circles. Transforms, such as the FFT, multiply long polynomials quickly. Numerics solves systems of linear equations.',
         why: 'It comes last because its difficulty is precision, not ideas. One integer cross product answers left, right or on the line without a rounding error, and most of the stage is built on it. Transforms and elimination complete the toolbox.',
         gate: 'Coordinates lie between −10^9 and 10^9. Does the cross product of two difference vectors still fit in 64 bits, and at which coordinate bound does it stop fitting?',
         parts: [['Cross and dot product', '*orientation projection line-equation line-intersection *segment-intersection segment-overlap *polygon-area pick lattice-scan point-in-polygon'], ['Hulls and closest points', '*convex-hull convex-location rotating-calipers minkowski *closest-pair manhattan minimum-circle'], ['Circles', 'circle-line circle-circle circle-tangents'], ['Sweeps and subdivisions', 'segment-sweep vertical-decomposition half-planes voronoi delaunay planar-faces planar-location'], ['Three dimensions', 'vectors-3d three-planes'], ['Linear algebra', '*gaussian determinant matrix-rank crout *xor-basis'], ['Polynomials and big numbers', 'big-add big-multiply polynomial fft ntt'], ['Numerics and fractions', 'newton simpson annealing stern-brocot farey continued-fraction balanced-ternary']] },
     ];
-    const MORE = { id: 'more', label: 'More', title: 'More lessons', needs: [], why: 'Lessons that joined the page after this roadmap was written. Use the search box or the side list to see where they belong.', gate: '' };
+    const MORE = { id: 'more', label: 'More', title: 'More lessons', needs: [], what: '', why: 'Lessons that joined the page after this roadmap was written. Use the search box or the side list to see where they belong.', gate: '' };
 
     /** Every id of `ids` exactly once. A lesson that no stage names goes to "More", so nothing can get lost. */
     function roadmap(ids) {
@@ -551,12 +565,12 @@
       const root = el('div', 'gd-roadmap');
       const bar = el('div', 'gd-go');
       const detail = el('section', 'gd-stage');
-      // The chosen topic stands between what it needs and what builds on it. Everything else waits below the line.
+      // The chosen topic stands between what it needs and what builds on it. Its definition and lessons follow, then all other topics.
       const SVG = 'http://www.w3.org/2000/svg', lines = document.createElementNS(SVG, 'svg');
       lines.setAttribute('class', 'rd-lines'); lines.setAttribute('aria-hidden', 'true');
       const zone = (cls, title) => { const name = heading('h4', title), list = el('ol'), note = el('p', 'rd-note'); return { name, list, note, node: el('section', 'rd-zone ' + cls, [name, note, list]) }; };
       const before = zone('rd-before', 'Prerequisites'), here = zone('rd-here', 'Your topic'), after = zone('rd-after', 'Followed by'), rest = zone('rd-rest', 'All other topics');
-      const map = el('div', 'rd-map', [el('div', 'rd-flow', [lines, before.node, here.node, after.node]), rest.node]);
+      const map = el('div', 'rd-map', [el('div', 'rd-flow', [lines, before.node, here.node, after.node]), detail, rest.node]);
       const said = el('p', 'gd-sr'); said.setAttribute('role', 'status');
       const cells = new Map(stages.map((s, i) => {
         const bar = el('i', 'rd-bar'), b = button('rd-card', [window.loadStar ? window.loadStar.icon(s.id) : '', el('span', 'rd-name', [el('small', '', 'Stage ' + (i + 1)), el('b', '', s.title)]), el('span', 'rd-count'), bar], () => pick(s.id));
@@ -644,13 +658,16 @@
         const i = stages.indexOf(topic);
         const hidden = essential ? core.lessonsOf(topic).length - core.lessonsOf(topic, true).length : 0;
         const go2 = core.next([topic], known, essential);
-        fill(detail, el('div', 'gd-stage-top', [el('span', 'gd-big', String(i + 1)), heading('h4', topic.title)]),
+        const title = heading('h4', topic.title);
+        title.className = 'gd-sr'; // the card above already shows it
+        fill(detail, title,
           el('div', 'gd-stage-text', [
-            p(topic.why, 'gd-why'),
+            topic.what && el('div', 'rd-what', [el('h5', '', 'What it is'), p(topic.what)]),
+            el('div', '', [el('h5', '', 'Why it comes here'), p(topic.why)]),
             topic.gate && el('div', 'gd-call gate', [el('h5', '', 'Move on when you can answer'), p(topic.gate)]),
-            go2 && (!total.done || !go || go.stage !== topic.id) && button('', [core.progress([topic], known, essential).done ? 'Continue here' : 'Start here'], () => openLesson(go2.id)),
+            go2 && (!total.done || !go || go.stage !== topic.id) && button('main', [core.progress([topic], known, essential).done ? 'Continue here' : 'Start here'], () => openLesson(go2.id)),
           ]),
-          el('div', 'gd-parts', [...topic.parts.map((x) => {
+          el('div', 'gd-parts', [el('h5', 'rd-title', 'Lessons in this topic'), ...topic.parts.map((x) => {
             const list = x.lessons.filter((l) => !essential || l.core);
             return list.length > 0 && el('div', 'gd-part', [el('h5', '', x.title), el('ol', '', list.map((l) => el('li', '', lessonButton(l.id, !essential && l.core ? 'core' : ''))))]);
           }), hidden > 0 && button('gd-more', hidden + ' more in this stage', () => { scope(false); detail.querySelector('h4').focus({ preventScroll: true }); })]),
@@ -658,7 +675,7 @@
         );
       }
       draw();
-      root.append(head('Roadmap', 'Choose any topic to see what it needs first and what it leads to.'), bar, map, said, detail);
+      root.append(head('Roadmap', 'Choose any topic to see what it needs first and what it leads to.'), bar, map, said);
       root.leave = () => watch.disconnect();
       return root;
     }

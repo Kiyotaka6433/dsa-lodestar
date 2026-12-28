@@ -7,7 +7,7 @@ Open [visualizer.html](media/visualizer.html) in a browser, or press `Alt+D` the
 ## Using it
 
 - **Your input**: change the example and press **Run**. **Random**, **Example** and the preset buttons fill the input for you.
-- **Playback**: `Space` plays, the arrows step, `Home` and `End` jump. The coloured strip shows every step and can be clicked.
+- **Playback**: `Space` plays, the arrows step, `Home` and `End` jump. Drag the slider to reach any step.
 - **Predict**: the page stops before a step and asks what happens next.
 - **Drawing**: zoom and drag graphs, hover for values, and edit graphs and arrays directly where the lesson allows it.
 - **Notes**: every lesson except the six basic sorts opens with a beginner explanation: the question, the words, the slow way, the trick and a small example by hand. Derivation, proof, mistakes and recall questions follow.

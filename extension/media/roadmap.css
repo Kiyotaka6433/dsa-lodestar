@@ -1,47 +1,55 @@
-/* Roadmap: prerequisites, the chosen topic, what follows, and the rest below a line. */
-.rd-map {--in:var(--cornflower,var(--unit00));--out:var(--paint,var(--magi));display:grid;gap:30px}
-.rd-flow {position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr) minmax(0,1fr);column-gap:clamp(40px,6.5vw,92px);align-items:center;isolation:isolate;scroll-margin:18px}
+/* Roadmap: prerequisites, the chosen topic and what follows; then its definition and lessons; then all other topics. */
+.rd-map {--in:var(--cornflower,var(--unit00));--out:var(--paint,var(--magi));display:grid;gap:22px}
+.rd-flow {position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1fr);column-gap:clamp(40px,6.5vw,92px);align-items:center;isolation:isolate;scroll-margin:18px}
 .rd-lines {position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;overflow:visible}
 .rd-lines path {fill:none;stroke-width:1.75;stroke-linecap:round;opacity:.6}
 .rd-lines .in {stroke:var(--in)}
 .rd-lines .out {stroke:var(--out)}
-.rd-zone {min-width:0;display:grid;gap:11px;align-content:center}
-#page .rd-zone h4 {font:600 13px/1.4 "Segoe UI",system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--ash)}
+.rd-zone {min-width:0;display:grid;gap:7px;align-content:center}
+#page .rd-zone h4 {font:600 12px/1.4 "Segoe UI",system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--ash)}
 #page .rd-before h4 {color:var(--in)}
 #page .rd-after h4 {color:var(--out)}
 #page .rd-here h4 {text-align:center;color:var(--unit01)}
 #page .rd-note {font-size:14.5px;line-height:1.5}
-.rd-zone ol {display:grid;gap:9px}
+.rd-zone ol {display:grid;gap:7px}
 .rd-zone li {display:grid;min-width:0}
 .rd-zone ol[hidden],.rd-note[hidden] {display:none}
 #page .rd-card {
   position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;
-  width:100%;min-height:58px;padding:9px 14px 11px;overflow:hidden;text-align:left;clip-path:none;
+  width:100%;min-height:46px;padding:5px 12px 7px;overflow:hidden;text-align:left;clip-path:none;
   background:var(--plug);border:1px solid var(--seam);border-radius:9px;color:var(--bone);
   transition:border-color .16s,background-color .16s,box-shadow .16s;
 }
 #page .rd-card::before,#page .rd-card::after {content:none}
-#page .rd-card .ls-icon {width:24px;height:24px;color:var(--ash)}
+#page .rd-card .ls-icon {width:21px;height:21px;color:var(--ash)}
 #page .rd-before .rd-card .ls-icon {color:var(--in)}
 #page .rd-after .rd-card .ls-icon {color:var(--out)}
 .rd-name {display:grid;min-width:0}
-.rd-name small {font:12px/1.4 "Segoe UI",system-ui,sans-serif;letter-spacing:0;color:var(--ash)}
-.rd-name b {font:600 15.5px/1.3 "Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--white);text-wrap:balance}
+.rd-name small {font:11.5px/1.35 "Segoe UI",system-ui,sans-serif;letter-spacing:0;color:var(--ash)}
+.rd-name b {font:600 14.5px/1.25 "Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--white);text-wrap:balance}
 .rd-count {font:13px/1 var(--mono);color:var(--ash)}
 .rd-bar {position:absolute;left:0;bottom:0;height:3px;width:var(--p,0%);background:var(--berserk)}
 .rd-card.full .rd-count {color:var(--berserk);font-weight:600}
 #page .rd-card:hover {border-color:var(--unit01);background:color-mix(in srgb,var(--unit01) 6%,var(--plug))}
 #page .rd-card:focus-visible {outline:2px solid var(--unit01);outline-offset:3px}
-#page .rd-here .rd-card {grid-template-columns:minmax(0,1fr);justify-items:center;gap:8px;padding:22px 18px 21px;text-align:center;border:2px solid var(--unit01);border-radius:13px;box-shadow:0 10px 34px color-mix(in srgb,var(--unit01) 16%,transparent);z-index:2}
-#page .rd-here .rd-card .ls-icon {width:38px;height:38px;color:var(--unit01)}
-.rd-here .rd-name b {font:normal 27px/1.16 Georgia,serif;letter-spacing:-.03em}
-html[data-theme=eva] .rd-here .rd-name b {font:700 25px/1.16 var(--label)}
-.rd-here .rd-name small,.rd-here .rd-count {font-size:13.5px}
+#page .rd-here .rd-card {padding:11px 17px 12px;gap:14px;border:2px solid var(--unit01);border-radius:12px;box-shadow:0 6px 20px color-mix(in srgb,var(--unit01) 14%,transparent);z-index:2}
+#page .rd-here .rd-card .ls-icon {width:30px;height:30px;color:var(--unit01)}
+.rd-here .rd-name b {font:normal 21px/1.15 Georgia,serif;letter-spacing:-.025em}
+html[data-theme=eva] .rd-here .rd-name b {font:700 20px/1.15 var(--label)}
 .rd-rest {padding-top:22px;border-top:1px solid var(--seam)}
 .rd-rest ol {grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr))}
 #page .rd-rest .rd-card {min-height:54px;background:none}
-#page .gd-roadmap>.gd-stage {margin-top:4px;scroll-margin-top:10px}
-@media(max-width:999px) {.rd-flow,#page .gd-roadmap>.gd-stage {scroll-margin-top:150px}}
+#page .rd-map>.gd-stage {position:relative;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px 44px;padding-top:20px;scroll-margin-top:10px}
+#page .rd-map .gd-stage-text {gap:15px}
+#page .rd-map .gd-stage-text h5 {margin-bottom:3px;font-size:14.5px;color:var(--unit01)}
+#page .rd-map .gd-stage-text p {font-size:15px;line-height:1.55}
+#page .rd-map .rd-what p {font-size:17px;color:var(--white)}
+#page .rd-map .gd-parts {display:block;columns:2 240px;column-gap:24px}
+#page .rd-map .gd-part {break-inside:avoid;padding-bottom:16px}
+#page .rd-map .rd-title {column-span:all;margin-bottom:8px}
+#page .rd-map .rd-title {font-size:14.5px;color:var(--unit01)}
+@media(max-width:860px) {#page .rd-map>.gd-stage {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:999px) {.rd-flow,#page .rd-map>.gd-stage {scroll-margin-top:150px}}
 /* On narrow screens the same order runs from top to bottom. */
 @media(max-width:860px) {
   .rd-map {gap:22px}
@@ -54,7 +62,6 @@ html[data-theme=eva] .rd-here .rd-name b {font:700 25px/1.16 var(--label)}
   #page .rd-here::before,#page .rd-here::after {content:'';justify-self:center;width:1.75px;height:20px;background:var(--in);opacity:.6}
   #page .rd-here::after {background:var(--out)}
   #page .rd-card {gap:9px;padding:9px 10px 11px}
-  #page .rd-here .rd-card {padding:15px 12px 16px}
 }
 @media(max-width:480px) {
   .rd-name b {font-size:14px}

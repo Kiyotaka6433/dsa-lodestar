@@ -85,6 +85,7 @@
           <label for="tool">Draw on the grid</label>
           <select id="tool"></select>
         </div>
+        <p class="step-now">Step <output id="counter" for="scrub"></output></p>
       </div>
       <div class="stage" id="stage" tabindex="0" role="group" aria-label="Current step"></div>
     </section>
@@ -99,17 +100,16 @@
         <ul class="sums" id="sums" aria-label="Arithmetic of this step" hidden></ul>
       </div>
       <button type="button" id="btn-next-lesson" class="turn">→</button>
-      <div class="scrub-row">
-        <label for="scrub">Step</label>
-        <input type="range" id="scrub" min="0" max="0" value="0" step="1">
-        <output id="counter" for="scrub"></output>
-      </div>
       <div class="transport">
-        <button type="button" id="btn-first" aria-label="First step" title="First step (Home)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button>
-        <button type="button" id="btn-prev" aria-label="Step back" title="Step back (left arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3v10L4 8z"/></svg></button>
-        <button type="button" id="btn-play" class="main" title="Play or pause (space)">Play</button>
-        <button type="button" id="btn-next" aria-label="Step forward" title="Step forward (right arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10l7-5z"/></svg></button>
-        <button type="button" id="btn-last" aria-label="Last step" title="Last step (End)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3v10l7-5zM11 3h2v10h-2z"/></svg></button>
+        <input type="range" id="scrub" aria-label="Step" min="0" max="0" value="0" step="1">
+        <ul class="counts" id="counts" aria-label="Counts so far"></ul>
+        <div class="play-row">
+          <button type="button" id="btn-first" aria-label="First step" title="First step (Home)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button>
+          <button type="button" id="btn-prev" aria-label="Step back" title="Step back (left arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3v10L4 8z"/></svg></button>
+          <button type="button" id="btn-play" class="main" title="Play or pause (space)">Play</button>
+          <button type="button" id="btn-next" aria-label="Step forward" title="Step forward (right arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10l7-5z"/></svg></button>
+          <button type="button" id="btn-last" aria-label="Last step" title="Last step (End)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3v10l7-5zM11 3h2v10h-2z"/></svg></button>
+        </div>
         <span class="speed">
           <label for="speed">Speed</label>
           <select id="speed">
@@ -120,7 +120,6 @@
             <option value="10">10×</option>
           </select>
         </span>
-        <ul class="counts" id="counts" aria-label="Counts so far"></ul>
       </div>
     </section>
   </div>

@@ -13,17 +13,8 @@
   .shell[data-mode=algo] .legend {flex:1 1 0;min-width:0;gap:1px 13px;padding-top:4px}
   .shell[data-mode=algo] .stage-bar .pl-tools {flex:none;flex-wrap:nowrap;margin:0}
   .shell[data-mode=algo] .stage-bar .pl-tools button {min-height:27px;padding:2px 9px;font-size:13px}
-  /* Playback: buttons left, step chart and slider right */
   .shell[data-mode=algo] .control {padding:9px 14px}
   .shell[data-mode=algo] .control .caption p {max-width:none}
-}
-@container center (min-width:720px) {
-  .shell[data-mode=algo] .control {display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:20px;align-items:center}
-  .shell[data-mode=algo] .control>* {grid-column:1/-1}
-  .shell[data-mode=algo] .control .transport {grid-column:1;grid-row:3 / span 2;flex-wrap:nowrap}
-  .shell[data-mode=algo] .control :is(.pl-heat,.scrub-row) {grid-column:2}
-  .shell[data-mode=algo] .control .pl-heat {grid-row:3}
-  .shell[data-mode=algo] .control .scrub-row {grid-row:4;margin:2px 0}
 }
 @container center (min-width:720px) and (max-width:940px) {
   html .shell[data-mode=algo] #about {grid-column:1/-1}
@@ -77,10 +68,8 @@
     .shell[data-mode=algo] .stage-bar {padding:4px 9px 3px 11px}
     .shell[data-mode=algo] .control {padding:6px 11px}
     .shell[data-mode=algo] .control .caption p {font-size:13.5px;line-height:1.35}
-    .shell[data-mode=algo] .control .pl-heat {height:16px;margin-top:2px}
-    .shell[data-mode=algo] .control .scrub-row {margin:0}
-    .shell[data-mode=algo] .control .transport {gap:5px;margin:0}
-    .shell[data-mode=algo] .control .transport button {min-height:29px;padding-block:2px}
+    .shell[data-mode=algo] .control .transport {row-gap:3px;margin:0}
+    .shell[data-mode=algo] .control .play-row button {min-height:31px;padding-block:2px}
   }
 }
 /* Set by the page when a grid would be taller than the drawing area. */
@@ -102,13 +91,12 @@
 .shell .what-next .ls-link::before {content:none}
 .shell .what-next .ls-link:hover {text-decoration:underline;text-underline-offset:4px}
 .shell .what-next .ls-link:focus-visible {outline:2px solid var(--unit01);outline-offset:3px;border-radius:3px}
-.transport.ended :is(#btn-next,#btn-last,.speed) {display:none}
+.transport.ended .speed {display:none}
 @keyframes next-in {from {opacity:0}}
 @container center (max-width:719px) {
   .shell[data-mode=algo] .control .caption {margin-inline:38px}
   .shell[data-mode=algo] #btn-prev-lesson {left:3px}
   .shell[data-mode=algo] #btn-next-lesson {right:3px}
-  .transport.ended .counts {display:none}
   .what-next {gap:4px 11px}
   .shell .what-next .ls-link {font-size:13.5px}
 }
@@ -119,15 +107,83 @@
   .shell[data-mode=algo] #btn-next-lesson {right:2px}
 }
 @media(max-width:520px) {
-  .transport.ended .counts,.what-next span,.transport.ended #btn-first {display:none}
-  .what-next {gap:4px 10px;margin-left:2px}
+  .what-next span {display:none}
   .shell .what-next .ls-link {font-size:13px}
 }
 @media(prefers-reduced-motion:reduce) {.what-next {animation:none}}
-/* Beside one open pane the links and the counters do not fit one line: the counters go below. */
-@container center (min-width:720px) and (max-width:940px) {
-  .shell[data-mode=algo] .control:has(.transport.ended .counts:not(:empty)) .transport {flex-wrap:wrap;gap:1px 6px;width:462px}
-  .shell[data-mode=algo] .transport.ended .counts {order:9;margin:0;flex-basis:100%;gap:0 14px;line-height:1.2}
-  .shell[data-mode=algo] .transport.ended .what-next {gap:4px 12px}
-  .transport.ended:has(.counts:not(:empty)) .what-next span {display:none}
+
+/* Playback: the slider on top; below it the counters, the buttons around Play in the centre, and the speed. */
+.shell .control .transport {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:7px 14px;margin-top:6px}
+.transport #scrub {grid-column:1/-1;width:100%;min-width:0;height:22px;margin:0;accent-color:var(--magi)}
+.play-row {grid-column:2;grid-row:2;display:flex;align-items:center;gap:7px}
+.shell .control .play-row .main {min-width:104px;min-height:40px;margin-inline:5px;font-size:15.5px}
+html:not([data-theme=eva]) .shell .control .play-row .main,html:not([data-theme=eva]) .shell .control .play-row .main::before {border-radius:20px}
+.shell .control .transport .counts {grid-column:1;grid-row:2;margin:0}
+.shell .control .transport :is(.speed,.what-next) {grid-column:3;grid-row:2;justify-self:end;margin:0}
+/* Too narrow for the links beside centred buttons: they get their own line. */
+@container center (max-width:1040px) {.what-next span {display:none}}
+@container center (max-width:900px) {
+  .shell .control .transport .what-next {grid-column:1/-1;grid-row:3;justify-self:center}
+  .shell .control .transport.ended .speed {display:flex}
+}
+@media(max-width:999px) {
+  .shell .control .transport .what-next {grid-column:1/-1;grid-row:3;justify-self:center}
+  .shell .control .transport.ended .speed {display:flex}
+}
+/* A phone: three large buttons; the slider reaches the first and the last step. */
+@media(max-width:520px) {
+  .play-row :is(#btn-first,#btn-last) {display:none}
+  .shell .control .transport {column-gap:4px}
+  .play-row {gap:5px}
+  .shell .control .play-row button {min-width:44px}
+  .shell .control .play-row .main {min-width:84px;margin-inline:2px}
+  .shell .control .transport .speed select {width:48px;padding-inline:2px}
+  .shell .control .transport .counts {grid-column:1/-1;grid-row:4;justify-content:center}
+}
+/* The step number closes the drawing's bar on the right. */
+.step-now {order:9;flex:none;display:flex;align-items:baseline;gap:7px;margin:0;padding:2px 0 0 12px;border-left:1px solid var(--seam);font-size:13px;line-height:25px;color:var(--ash)}
+.step-now output {min-width:3.4em;text-align:right;font:600 16px/25px "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--white);white-space:nowrap}
+@media(max-width:999px) {
+  .shell[data-mode=algo] .stage-bar {display:flex;flex-wrap:wrap;align-items:center;gap:7px 10px}
+  .shell[data-mode=algo] .stage-bar .pl-tools {order:1;width:auto;margin-left:auto}
+  .step-now {order:2}
+  .shell[data-mode=algo] .stage-bar :is(.tool,.legend) {order:3}
+  .shell[data-mode=algo] .stage-bar .legend {flex:1 0 100%}
+}
+/* The tools look like Play. A gold line marks the one that is on. */
+.shell :is(.lesson-nav .pane-toggle,.stage-bar .pl-toggle,.stage-bar .enlarge-stage) {--fill:var(--unit01);--edge:var(--unit01);color:var(--plug);font-weight:600}
+.shell :is(.lesson-nav .pane-toggle,.stage-bar .pl-toggle,.stage-bar .enlarge-stage):hover {--fill:color-mix(in srgb,var(--unit01) 84%,var(--white));color:var(--plug)}
+.shell :is(.lesson-nav .pane-toggle,.stage-bar .pl-toggle,.stage-bar .enlarge-stage)[aria-pressed=true]::before {box-shadow:inset 0 -4px 0 var(--on,#f2c14e)}
+html[data-theme=dark] {--on:#b8391e}
+html[data-theme=eva] .shell :is(.lesson-nav .pane-toggle,.stage-bar .pl-toggle,.stage-bar .enlarge-stage) {--fill:linear-gradient(100deg,var(--blood),color-mix(in srgb,var(--blood) 60%,var(--gash)));--edge:var(--nerv);color:var(--white)}
+html[data-theme=eva] .shell :is(.lesson-nav .pane-toggle,.stage-bar .pl-toggle,.stage-bar .enlarge-stage):hover {--fill:color-mix(in srgb,var(--blood) 55%,var(--gash))}
+.shell .stage-bar .pl-toggle {flex:none;min-height:27px;padding:2px 11px;font-size:13px}
+@media(max-width:520px) {.step-now {margin-left:auto;padding-left:0;border:0}}
+
+/* A drawing taller than its place: the player follows it instead of lying on it. */
+@media(min-width:1000px) {
+  .shell[data-mode=algo]:not([data-page]) .center:has(#stage[style*="--stage-floor"])>.control {position:relative}
+}
+/* A low window, such as a laptop with enlarged text: the bars give their height to the drawing. */
+@media(min-width:1000px) and (max-height:720px) {
+  .shell[data-mode=algo] .center {row-gap:6px}
+  .shell[data-mode=algo] .stage-bar {padding-block:3px 2px}
+  .shell[data-mode=algo] .control {padding-block:6px}
+  .shell[data-mode=algo] .control .caption {min-height:0}
+  .shell[data-mode=algo] .control .caption p {line-height:1.35}
+  .shell[data-mode=algo] .control .caption .why {margin-top:1px}
+  .shell[data-mode=algo] .control .caption .sums {margin-top:1px}
+  .shell[data-mode=algo] .control>.turn {top:5px;min-height:32px}
+  .shell .control .transport {row-gap:2px;margin-top:2px}
+  .transport #scrub {height:18px}
+  .shell .control .play-row button {min-height:31px;padding-block:2px}
+  .shell .control .play-row .main {min-height:34px}
+  .shell .control .transport .speed select {min-height:30px;padding-block:2px}
+  @container center (min-width:900px) {
+    .shell[data-mode=algo] .center>.head {grid-template-columns:minmax(0,1fr) auto auto}
+    html .shell[data-mode=algo] .center>.head .cost {grid-column:2;grid-row:1}
+    .shell[data-mode=algo] .lesson-nav {grid-column:3}
+    html .shell[data-mode=algo] .head-text #title {margin:0}
+    .shell[data-mode=algo] #about {grid-column:1/-1;font-size:14px;line-height:1.35}
+  }
 }

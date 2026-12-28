@@ -111,7 +111,7 @@ html[data-theme=eva] {--star-light:255 92 66;--star-gold:206 62 68;--star-pale:2
 
 /* Give the player more room. Its measured layout still decides how much fits. */
 .shell[data-mode=algo] .stage-frame {container-type:inline-size}
-.enlarge-stage {margin-left:4px;min-height:30px;font-weight:600;font-size:13px;color:var(--unit01)}
+.enlarge-stage {margin-left:4px;min-height:30px;font-size:13px}
 @container (min-width:920px) {
   #stage .p-bars {max-width:min(95cqw,1500px)}
   #stage .p-bars:not(.many) .bar-val {font-size:16px}
@@ -179,7 +179,6 @@ html[data-theme=eva] {--star-light:255 92 66;--star-gold:206 62 68;--star-pale:2
 }
 @media(min-width:1000px) and (max-height:850px) {
   .center:has(#stage .net-wrap) .control .sums:empty {min-height:0;margin:0}
-  .center:has(#stage .net-wrap) .pl-heat {height:22px;margin-top:4px}
   .center:has(#stage .net-wrap) .control {padding-block:7px}
 }
 

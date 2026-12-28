@@ -52,7 +52,7 @@ button[aria-pressed="true"] { --edge: var(--magi); --fill: color-mix(in srgb, va
 .stage .p-label { color: var(--bone); font-weight: 600; }
 .stage .panel + .panel { padding-top: 8px; border-top: 1px solid var(--armor); }
 .control .caption { padding-left: 12px; border-left: 2px solid var(--magi); }
-.control #counter { font-variant-numeric: tabular-nums; color: var(--lcl); }
+.step-now output { font-variant-numeric: tabular-nums; color: var(--lcl); }
 .rail, .center, .side, .stage, .code { scrollbar-width: thin; scrollbar-color: var(--seam) transparent; }
 @media (max-width: 760px) {
   .shell .top { flex-wrap: wrap; }
@@ -198,9 +198,6 @@ h3::before, .rail h3::before { content: ""; width: 10px; height: 9px; background
 .why:not([hidden]) ~ .sums { margin-top: 4px; }
 .caption:has(.why:not([hidden])) .note { min-height: 21px; }
 .note { min-height: 42px; font-size: 15px; line-height: 1.4; color: var(--white); overflow-wrap: anywhere; }
-.scrub-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
-.scrub-row input { flex: 1; min-width: 0; accent-color: var(--magi); height: 22px; }
-.scrub-row output { font: 13px/1 var(--mono); color: var(--lcl); white-space: nowrap; }
 .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .transport svg { width: 16px; height: 16px; fill: currentColor; display: block; }
 .speed { display: flex; align-items: center; gap: 6px; margin-left: 6px; }

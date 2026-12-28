@@ -41,21 +41,24 @@ try {
       location.hash = 'algo=' + a; await wait(15);
       for (let i = 0; i < 40 && dsaPlayer.algorithm()?.id !== a; i++) await wait(10);
       await wait(30);
-      const n = dsaPlayer.total(), css = getComputedStyle(stage), worst = { id: a, steps: n, split: stage.classList.contains('split'), fit: stage.classList.contains('fit'), z: css.getPropertyValue('--z'), over: 0, side: 0, small: 9, at: -1, debug: ${!!verbose} && document.title[0] === '{' ? document.title : '' };
+      const n = dsaPlayer.total(), css = getComputedStyle(stage), worst = { id: a, steps: n, split: stage.classList.contains('split'), fit: stage.classList.contains('fit'), z: css.getPropertyValue('--z'), over: 0, side: 0, hid: 0, small: 9, at: -1, debug: ${!!verbose} && document.title[0] === '{' ? document.title : '' };
       const list = [...new Set(Array.from({ length: 9 }, (_, i) => Math.round((i * (n - 1)) / 8)))];
       for (const i of list) {
         dsaPlayer.go(i);
         const over = stage.scrollHeight - stage.clientHeight, side = stage.scrollWidth - stage.clientWidth;
         if (over > worst.over) { worst.over = over; worst.at = i; }
         if (side > worst.side) worst.side = side;
+        // The player stays at the bottom of the window: it must not lie on the drawing.
+        const hid = Math.round(document.querySelector('.stage-frame').getBoundingClientRect().bottom - document.querySelector('.control').getBoundingClientRect().top);
+        if (hid > worst.hid) { worst.hid = hid; worst.hidAt = i; }
         for (const svg of stage.querySelectorAll('svg.p-net')) { const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal; worst.small = Math.min(worst.small, r.width / v.width, r.height / v.height); }
       }
       out.push(worst);
     }
     return out;
   })()`);
-  const bad = rows.filter((r) => r.over > 3 || r.side > 3 || r.small < 0.6);
-  for (const r of verbose ? rows : bad) console.log(`${r.id}: ${r.fit ? (r.split ? 'side by side' : 'stacked') + ' z' + r.z : 'no fit'}${r.over > 3 ? ', ' + r.over + ' px below the edge at step ' + r.at : ''}${r.side > 3 ? ', ' + r.side + ' px too wide' : ''}${r.small < 9 ? ', picture ' + r.small.toFixed(2) : ''}${r.debug || ''}`);
+  const bad = rows.filter((r) => r.over > 3 || r.hid > 3 || r.side > 3 || r.small < 0.6);
+  for (const r of verbose ? rows : bad) console.log(`${r.id}: ${r.fit ? (r.split ? 'side by side' : 'stacked') + ' z' + r.z : 'no fit'}${r.hid > 3 ? ', ' + r.hid + ' px under the player at step ' + r.hidAt : ''}${r.over > 3 ? ', ' + r.over + ' px below the edge at step ' + r.at : ''}${r.side > 3 ? ', ' + r.side + ' px too wide' : ''}${r.small < 9 ? ', picture ' + r.small.toFixed(2) : ''}${r.debug || ''}`);
   console.log(`${rows.length} lessons at ${width} x ${height}: ${rows.filter((r) => r.fit).length} fitted, ${rows.filter((r) => r.split).length} side by side, ${bad.length} to look at`);
   ws.close();
 } finally { child.kill(); await new Promise((ok) => setTimeout(ok, 400)); try { rmSync(dir, { recursive: true, force: true }); } catch { /* the browser may still hold it */ } }

@@ -18,7 +18,7 @@ test('the roadmap holds every lesson exactly once, and needs only earlier stages
   assert.deepEqual(inStages(stages).sort(), [...ids].sort());
   assert.deepEqual(stages.filter((s) => s.id === 'more').flatMap((s) => guide.lessonsOf(s)), [], 'lessons without a stage');
   stages.forEach((s, i) => {
-    assert.ok(s.why && s.gate && guide.lessonsOf(s, true).length, s.id);
+    assert.ok(s.what && s.why && s.gate && guide.lessonsOf(s, true).length, s.id);
     for (const n of s.needs) assert.ok(stages.findIndex((x) => x.id === n) < i && stages.some((x) => x.id === n), s.id + ' needs ' + n);
   });
   const named = guide.STAGES.flatMap((s) => s.parts.flatMap(([, t]) => t.split(' ').map((x) => x.replace('*', ''))));

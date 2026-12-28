@@ -19317,7 +19317,7 @@ vector<int> modes(const vector<int>& a,int k) {
       $('counter').textContent = text;
       for (const id of ['btn-first', 'btn-prev']) $(id).setAttribute('aria-disabled', String(state.at === 0));
       for (const id of ['btn-next', 'btn-last']) $(id).setAttribute('aria-disabled', String(state.at === end));
-      patch($('counts'), Object.keys(s.counts).map((k) => h('li', '', [h('span', '', k + ' '), h('b', '', s.counts[k])], k === 'moves' ? { attrs: { title: 'Writes into the array. A swap counts as two.' } } : null)));
+      patch($('counts'), Object.keys(s.counts).filter((k) => k !== 'steps').map((k) => h('li', '', [h('span', '', k + ' '), h('b', '', s.counts[k])], k === 'moves' ? { attrs: { title: 'Writes into the array. A swap counts as two.' } } : null)));
       patch($('vars'), s.vars.length ? s.vars.map(([k, v]) => h('div', v.length > 14 ? 'long' : '', [h('dt', '', k), h('dd', '', v)])) : [h('div', 'long', [h('dt', '', 'none yet')])]);
       const box = $('code');
       Array.from(box.children).forEach((el, i) => {
@@ -19395,8 +19395,39 @@ vector<int> modes(const vector<int>& a,int k) {
       }
       return { sum, nets, broken };
     }
+    // The drawing gets the height that the title and the player leave.
+    let tallest = {};
+    function roomForStage() {
+      const frame = $('stage').parentElement, center = frame.parentElement, control = $('btn-play').closest('.control');
+      if (state.mode !== 'algo' || window.innerWidth < 1000 || !center.clientHeight) return;
+      // The player is as high as its longest caption: reserve that, so that no step pushes it over the drawing.
+      const key = [control.clientWidth, window.innerHeight, document.documentElement.dataset.theme].join();
+      if (tallest.steps !== state.steps || tallest.key !== key) {
+        const note = $('note'), sums = $('sums'), now = note.textContent, shown = [...sums.childNodes], transport = control.querySelector('.transport');
+        const top = (size) => state.steps.map((s) => [size(s), s]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([, s]) => s);
+        const maths = (s) => (s.math || []).join('').length + 40 * (s.math || []).length;
+        const live = note.getAttribute('aria-live');
+        note.setAttribute('aria-live', 'off');
+        let high = 0;
+        for (const s of new Set([...top((x) => x.note.length), ...top(maths), ...top((x) => x.note.length + maths(x))])) {
+          note.textContent = s.note;
+          sums.replaceChildren(...(s.math || []).map((x) => h('li', '', x)));
+          high = Math.max(high, control.offsetHeight - transport.offsetHeight);
+        }
+        note.textContent = now;
+        sums.replaceChildren(...shown);
+        if (live) note.setAttribute('aria-live', live);
+        // In a narrow column the links of the last step take a line of their own.
+        const row = control.querySelector('.play-row').offsetHeight + $('scrub').offsetHeight + (parseFloat(getComputedStyle(transport).rowGap) || 0);
+        tallest = { steps: state.steps, key, high: high + row + (center.clientWidth < 900 ? 37 : 0) };
+      }
+      const others = [...center.children].filter((x) => x !== frame && x !== control && !x.classList.contains('pr') && x.offsetHeight);
+      const used = others.reduce((sum, x) => sum + x.offsetHeight, tallest.high + 4) + (others.length + 1) * (parseFloat(getComputedStyle(center).rowGap) || 0);
+      center.style.setProperty('--drawing-height', Math.max(200, Math.floor(center.clientHeight - used)) + 'px');
+    }
     function fitStage() {
       const stage = $('stage'), css = stage.style, steps = state.steps;
+      roomForStage();
       for (const k of ['--z', '--zm', '--net-max', '--main-max', '--in', '--top', '--left', '--n', '--snug']) css.removeProperty(k);
       stage.classList.remove('split', 'fit', 'compact');
       stage.style.removeProperty('--stage-floor');
@@ -19450,6 +19481,8 @@ vector<int> modes(const vector<int>& a,int k) {
       let main = first.findIndex((x) => x.t === 'net');
       if (main < 0) first.forEach((x, k) => { if ((x.t === 'grid' || x.t === 'table') && (main < 0 || x.h > first[main].h)) main = k; });
       if (best && best.score < CLEAR * 0.8) best = null;
+      // Rows only, and too high for one column: the first list goes left, the others beside it.
+      if (!best && main < 0 && !hasNet) main = 0;
       if (main >= 0 && wide >= 520 && fixedKind(main)) {
         const pics = seen.map((m) => m[main]), others = seen.map((m) => m.filter((x, k) => k !== main));
         for (const part of [0.45, 0.5, 0.56, 0.62, 0.68]) {
@@ -19519,7 +19552,12 @@ vector<int> modes(const vector<int>& a,int k) {
         // A new outer scrollbar can rewrap the last row.
         if (overflow() > 1) css.setProperty('--stage-floor', stage.scrollHeight + 2 + 'px');
         if (known) fitted = stage.clientWidth + 'x' + stage.clientHeight;
+        if (state.timer) followPlayer();
       }
+    }
+    // The player stands below a drawing that is too tall for the window: keep it in view while playing.
+    function followPlayer() {
+      if ($('stage').style.getPropertyValue('--stage-floor') && window.innerWidth >= 1000) $('btn-play').closest('.control').scrollIntoView({ block: 'nearest' });
     }
     // Called once the graphs have their final size: a stage that grew for a larger one goes back.
     function resettle() {
@@ -19554,7 +19592,7 @@ vector<int> modes(const vector<int>& a,int k) {
     window.dsaPlayer = {
       go: (i) => manual(i), index: () => state.at, total: () => state.steps.length,
       step: (i) => state.steps[i === undefined ? state.at : i], algorithm: () => (state.mode === 'algo' ? state.algo : null),
-      playing: () => state.timer !== 0, pause: () => pause(), resettle,
+      playing: () => state.timer !== 0, pause: () => pause(), resettle, makeRoom: () => roomForStage(),
     };
     function pause() {
       clearTimeout(state.timer);
@@ -19578,6 +19616,7 @@ vector<int> modes(const vector<int>& a,int k) {
       if (state.at >= state.steps.length - 1) go(0);
       $('btn-play').textContent = 'Pause';
       $('shell').classList.add('playing');
+      followPlayer();
       $('note').setAttribute('aria-live', 'off');
       state.timer = setTimeout(tick, 450 / Number($('speed').value));
     }
