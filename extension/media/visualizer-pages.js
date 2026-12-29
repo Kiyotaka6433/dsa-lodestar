@@ -49,7 +49,7 @@
     shell.dataset.page = page;
     G.refresh();
     view = PAGES[page][1](arg);
-    box.replaceChildren(view);
+    box.replaceChildren(view, ...(page === 'home' ? [siteFooter()] : []));
     document.title = page === 'home' ? site : PAGES[page][0] + ' · ' + site;
     mark(page);
     scroller().scrollTop = back ? places[page] || 0 : 0;
@@ -92,12 +92,28 @@
   });
 
   /* ---------- home ---------- */
-  function madeBy() {
-    const to = window.dsaSite.linkedin;
-    if (!to) return null;
-    const a = el('a', 'ls-link', 'Made by Aryan Mori');
-    a.href = to; a.target = '_blank'; a.rel = 'noopener noreferrer';
-    return a;
+  function draw(kind) { // the drawing board for the visitor's own test case
+    const pick = document.getElementById('picker');
+    pick.value = kind;
+    pick.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function siteFooter() {
+    const { github, linkedin, extension } = window.dsaSite;
+    const to = (text, address) => {
+      if (!address) return null;
+      const a = el('a', 'ls-link', text);
+      a.href = address; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      return a;
+    };
+    const at = (text, page, arg) => button('ls-link', text, () => go(page, arg));
+    const part = (title, links) => el('section', '', [el('h3', '', title), el('ul', '', links.filter(Boolean).map((x) => el('li', '', x)))]);
+    return el('footer', 'site-footer', el('div', 'sf-in', [
+      el('div', 'sf-about', [el('b', '', site), p('Data structures and algorithms you can watch, one step at a time. Free and open source.')]),
+      part('Learn', [at('Roadmap', 'roadmap'), at('Topics', 'topics'), at('Pattern tree', 'patterns'), at('Practice', 'practice')]),
+      part('Tools', [at('Input limits', 'guide', 'limits'), at('Complexity', 'guide', 'cost'), at('C++ reference', 'guide', 'cpp'), button('ls-link', 'Draw a test case', () => draw('case'))]),
+      part('Project', [to('GitHub', github), to('VS Code extension', extension), to('Report a problem', github && github + '/issues'), at('Site guide', 'guide')]),
+      el('p', 'sf-end', ['© 2026 Aryan Mori · MIT licence', to('LinkedIn', linkedin)].filter(Boolean))
+    ]));
   }
   function drawHome() {
     const known = G.known(), next = G.core.next(G.stages, known, true);
@@ -109,7 +125,7 @@
     const startId = last && !known.has(last) ? last : next?.id || last || 'linear-search';
     const star = window.createLodestar({ el, root });
     const quick = (symbol, title, text, action) => button('ls-route', [
-      window.loadStar.icon(symbol), el('span','',[el('b','',title),el('span','',text)]), el('i','','↗')
+      window.loadStar.icon(symbol), el('span','',[el('b','',title),el('span','',text)]), el('i','',[el('u','','Open'),' →'])
     ],action);
     const library=el('dialog','home-library');
     library.setAttribute('aria-label','Recent and saved lessons');
@@ -138,7 +154,7 @@
         ]), star.node]),
       el('section','ls-paths',[
         quick('roadmap','Roadmap',G.stages.length+' stages in a suggested order',()=>go('roadmap')),
-        quick('trees','Pattern tree','Find a method for your problem',()=>go('patterns')),
+        quick('trees','Pattern tree','Find the right method',()=>go('patterns')),
         quick('practice','Practice',spaced(total)+' free LeetCode problems',()=>go('practice'))
       ]),
       el('section','ls-tools',[
@@ -147,11 +163,11 @@
         button('ls-link',[window.loadStar.icon('numbers'),'Explore complexity'],()=>go('guide','cost')),
         button('ls-link',[window.loadStar.icon('code'),'C++ reference'],()=>go('guide','cpp')),
         button('ls-link',[window.loadStar.icon('graphs'),'Draw a test case'],()=>{
-        const pick=document.getElementById('picker'); pick.value='case'; pick.dispatchEvent(new Event('change',{bubbles:true}));
+          draw('case');
         })
       ]),
       library,
-      el('div','ls-footer',[review||prep,(opened.length||kept.length) && button('ls-link','Recent & saved',()=>library.showModal()),button('ls-link','Site guide',()=>go('guide')),madeBy()])
+      el('div','ls-footer',[review||prep,(opened.length||kept.length) && button('ls-link','Recent & saved',()=>library.showModal())])
     ].filter(Boolean));
     root.leave=()=>{if(library.open)library.close();star.stop();};
     return root;

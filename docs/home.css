@@ -256,3 +256,67 @@ html[data-theme=eva] {--star-light:255 92 66;--star-gold:206 62 68;--star-pale:2
   .ls-review .ls-link:nth-of-type(3) {display:none}
   #page .hm .ls-footer:has(.ls-review) {row-gap:0;padding-top:2px}
 }
+
+/* The three ways in are cards with a button on them; the headline leaves them the room. */
+@media(min-width:701px) {
+  #page .hm .ls-copy h2 {font-size:clamp(32px,min(3.7vw,7vh),54px)}
+  #page .hm .ls-paths {grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.4vw,20px);padding:0;border:0}
+  #page .hm .ls-route {justify-content:flex-start;gap:clamp(10px,1.1vw,18px);padding:clamp(11px,3vh,32px) clamp(12px,1.3vw,22px)}
+  .ls-route>span {min-width:0}
+}
+#page .hm .ls-route {
+  background:var(--plug);border:1.5px solid color-mix(in srgb,var(--unit01) 45%,var(--seam));border-radius:12px;
+  box-shadow:2px 3px 0 var(--seam);transition:transform .16s,box-shadow .16s,border-color .16s,background-color .16s;
+}
+#page .hm .ls-route:hover {background:color-mix(in srgb,var(--unit01) 7%,var(--plug));border-color:var(--unit01);box-shadow:3px 6px 0 var(--seam);transform:translateY(-3px)}
+#page .hm .ls-route:hover b {text-decoration:none}
+#page .hm .ls-route:active {transform:translateY(1px);box-shadow:none}
+#page .hm .ls-route.star-lit {background:color-mix(in srgb,rgb(var(--star-light)) 12%,var(--plug));box-shadow:2px 3px 0 rgb(var(--star-light))}
+#page .hm .ls-route i {
+  display:block;flex:none;padding:7px 14px;border-radius:20px;background:var(--unit01);color:var(--plug);
+  font:600 14.5px/1.3 "Segoe UI",system-ui,sans-serif;white-space:nowrap;
+}
+.ls-route i u {text-decoration:none}
+#page .hm .hm-do .ls-link {min-height:48px;padding:8px 20px;border:1.5px solid color-mix(in srgb,var(--unit01) 55%,var(--seam));border-radius:6px;background:var(--plug)}
+#page .hm .ls-tools .ls-link {padding:7px 13px;border:1px solid var(--seam);border-radius:8px;background:var(--plug)}
+#page .hm :is(.hm-do,.ls-tools) .ls-link:hover {border-color:var(--unit01);background:color-mix(in srgb,var(--unit01) 7%,var(--plug));text-decoration:none}
+html[data-theme=eva] #page .hm :is(.ls-route,.ls-route i,.hm-do .ls-link,.ls-tools .ls-link) {border-radius:0}
+html[data-theme=eva] #page .hm .ls-route i {background:var(--blood);color:var(--white)}
+@media(max-width:1140px) and (min-width:701px) {
+  .ls-route i u {display:none}
+  #page .hm .ls-route i {padding:5px 10px}
+}
+@media(max-width:999px) and (min-width:701px) and (min-height:621px) {#page .hm .ls-copy h2 {font-size:clamp(38px,5.4vw,52px)}}
+@media(max-width:700px) {
+  #page .hm .ls-paths {border:0;gap:8px}
+  #page .hm .ls-route {min-height:46px;gap:3px;padding-inline:9px 7px;justify-content:space-between}
+  #page .hm .ls-route b {font-size:13.5px;white-space:nowrap}
+  #page .hm .ls-route i {padding:0;background:none;color:var(--unit01)}
+  .ls-route i u {display:none}
+  #page .hm .hm-do .ls-link {min-height:44px;padding-inline:12px}
+  #page .hm .ls-tools {gap:6px;margin-top:3px}
+  #page .hm .ls-tools .ls-link {padding:4px 8px}
+}
+@media(prefers-reduced-motion:reduce) {#page .hm .ls-route,#page .hm .ls-route:hover {transition:none;transform:none}}
+
+/* The footer starts below the first screen. */
+#page>.site-footer {display:block;max-width:none;margin:0 -14px;padding:0;background:var(--plug);border-top:1px solid var(--seam)}
+.sf-in {max-width:1400px;margin:0 auto;padding:34px clamp(20px,5vw,74px) 18px;display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:26px 32px}
+.sf-about b {font:600 24px/1.2 Georgia,serif;letter-spacing:-.03em;color:var(--white)}
+#page .sf-about p {max-width:36ch;margin:9px 0 0;font-size:15px;line-height:1.55;color:var(--ash)}
+#page .site-footer h3 {margin:0 0 7px;font:600 14px/1.4 "Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--ash)}
+#page .site-footer h3::before {display:none}
+.site-footer ul {margin:0;padding:0;list-style:none}
+#page .site-footer .ls-link {display:inline-block;min-height:0;padding:5px 0;font-size:15px;font-weight:500;line-height:1.4;color:var(--bone);text-align:left;text-decoration:none}
+#page .site-footer .ls-link:hover {color:var(--unit01);text-decoration:underline}
+#page .sf-end {grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;max-width:none;margin:0;padding-top:12px;border-top:1px solid var(--seam);font-size:14px;color:var(--ash)}
+@media(max-width:999px) {
+  #page>.site-footer {margin-inline:-10px}
+  .sf-in {grid-template-columns:repeat(3,minmax(0,1fr));padding-inline:18px}
+  .sf-about {grid-column:1/-1}
+}
+@media(max-width:480px) {
+  .sf-in {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 18px}
+  #page .site-footer .ls-link {padding:8px 0}
+}
+@media(max-width:350px) {.ls-route i {display:none!important}}

@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   // Links shown on the site. An empty one is left out.
-  window.dsaSite = { github: 'https://github.com/Kiyotaka6433/dsa-lodestar', linkedin: 'https://www.linkedin.com/in/aryan-mori-5480b8428/' };
+  window.dsaSite = { github: 'https://github.com/Kiyotaka6433/dsa-lodestar', linkedin: 'https://www.linkedin.com/in/aryan-mori-5480b8428/', extension: 'https://marketplace.visualstudio.com/items?itemName=aryanmori.dsa-lodestar' };
 
   const folder = document.documentElement.dataset.hosted || '';
   const PAGES = ['roadmap', 'topics', 'patterns', 'practice', 'guide'];
